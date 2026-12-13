@@ -24,8 +24,7 @@ public static class ForestFarmTerrain
         terrain.GetComponent<TerrainCollider>().terrainData = data;
         terrain.name = "Shared Terrain — Farmstead and woodland";
         Object.DestroyImmediate(forest.Find("Cascade basin and rock ledges").gameObject);
-        var river = GameObject.Find("Continuous flowing channel").GetComponent<MeshFilter>();
-        var ribbon = river.sharedMesh.vertices;
+        Object.DestroyImmediate(GameObject.Find("Farm lake outlet river"));
         var terrainOrigin = terrain.transform.position;
         const float yard = -.03f;
         int n = data.heightmapResolution;
@@ -40,8 +39,7 @@ public static class ForestFarmTerrain
             float y=Mathf.Lerp(yard,Mathf.Max(original,.18f),clearing);
             float lake=new Vector2((x+15)/15.5f,(z-17)/13.7f).magnitude;
             float basin=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.83f,.985f,lake));
-            float channel=RiverBed(new Vector2(x,z),ribbon);
-            y=Mathf.Lerp(y,-1.15f,Mathf.Max(basin,channel));
+            y=Mathf.Lerp(y,-1.15f,basin);
             heights[iz,ix]=(y-terrainOrigin.y)/data.size.y;
         }
         data.SetHeights(0,0,heights);
@@ -59,7 +57,7 @@ public static class ForestFarmTerrain
             splat[iz,ix,2]*=clearing;
         }
         data.SetAlphamaps(0,0,splat);
-        FitWoodland(forest,source,terrain,ribbon);
+        FitWoodland(forest,source,terrain);
         Object.DestroyImmediate(GameObject.Find("Meadow base"));
         Object.DestroyImmediate(GameObject.Find("Farm to forest trail"));
         var mountain=GameObject.Find("Continuous mountain ridge");
@@ -82,23 +80,7 @@ public static class ForestFarmTerrain
         return Mathf.SmoothStep(0,1,Mathf.InverseLerp(.75f,1.28f,radius));
     }
 
-    static float RiverBed(Vector2 position,Vector3[] ribbon)
-    {
-        float result=0;
-        for(int i=0;i<ribbon.Length-2;i+=2)
-        {
-            var a=(ribbon[i]+ribbon[i+1])*.5f;
-            var b=(ribbon[i+2]+ribbon[i+3])*.5f;
-            var center=new Vector2(a.x,a.z);
-            var direction=new Vector2(b.x-a.x,b.z-a.z);
-            float t=Mathf.Clamp01(Vector2.Dot(position-center,direction)/direction.sqrMagnitude);
-            float width=Vector3.Distance(ribbon[i],ribbon[i+1])*.5f;
-            result=Mathf.Max(result,1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(width*.64f,width*1.10f,(position-center-direction*t).magnitude)));
-        }
-        return result;
-    }
-
-    static void FitWoodland(Transform forest,TerrainData source,Terrain terrain,Vector3[] ribbon)
+    static void FitWoodland(Transform forest,TerrainData source,Terrain terrain)
     {
         float Shift(Vector3 p)
         {
@@ -113,7 +95,7 @@ public static class ForestFarmTerrain
         foreach(Transform part in plants)
         {
             var p=part.position;
-            bool hide=Clearing(p.x,p.z)<.18f || RiverBed(new Vector2(p.x,p.z),ribbon)>.14f ||
+            bool hide=Clearing(p.x,p.z)<.18f ||
                 new Vector2((p.x+15)/16,(p.z-17)/14).magnitude<1.04f;
             if(part.name=="Tree trunk")
             {
@@ -136,5 +118,6 @@ public static class ForestFarmTerrain
         cave.position+=Vector3.up*Shift(cave.Find("Cave floor").position);
     }
 }
+
 
 
