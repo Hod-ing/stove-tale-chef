@@ -6,9 +6,11 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
     public Camera eyes;
     public CharacterController walker;
     public FarmhouseDoor door;
+    public Transform chef;
 
     public bool MenusOpen { get; set; }
     float pitch;
+    float verticalSpeed;
     bool walking;
 
     void Update()
@@ -26,9 +28,20 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
 
         transform.Rotate(0, Input.GetAxis("Mouse X") * 2.5f, 0);
         pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 2.5f, -75, 75);
-        eyes.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
+        var viewRotation = Quaternion.Euler(pitch, 0, 0);
+        eyes.transform.localRotation = viewRotation;
         var move = Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")), 1);
-        walker.Move((transform.TransformDirection(move) * 2.7f + Vector3.down * 5) * Time.deltaTime);
+        verticalSpeed = walker.isGrounded && verticalSpeed < 0 ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
+        walker.Move((transform.TransformDirection(move) * 2.7f + Vector3.up * verticalSpeed) * Time.deltaTime);
+        if (chef)
+        {
+            var anchor = new Vector3(0,1.42f,0);
+            var offset = viewRotation * Vector3.back * 3f;
+            Vector3 start = transform.TransformPoint(anchor);
+            float distance = Physics.Raycast(start,transform.TransformDirection(offset.normalized),out var wall,offset.magnitude,~0,QueryTriggerInteraction.Ignore)
+                ? Mathf.Max(.12f,wall.distance-.18f) : offset.magnitude;
+            eyes.transform.localPosition=anchor+offset.normalized*distance;
+        }
         if (Input.GetKeyDown(KeyCode.E) && Vector3.Distance(transform.position, door.transform.position) < 2.5f)
             door.Toggle();
     }
