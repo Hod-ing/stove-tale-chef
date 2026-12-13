@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!28 &2800000
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Moss color
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_ForcedFallbackFormat: 4
+  m_DownscaleFallback: 0
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 2
+  m_Width: 8
+  m_Height: 8
+  m_CompleteImageSize: 255
+  m_MipsStripped: 0
+  m_TextureFormat: 3
+  m_MipCount: 4
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 0
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 0
+    m_WrapV: 0
+    m_WrapW: 0
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 255
+  _typelessdata: 7b94467891457992457e98487d96477b94467b94467b9446748c43779044809a49829d4b799245748c427890447b94467992457a93467d96477e97487d97487891457b94467d97487d96477b9446768e437790447e98487c95477992457890457992457c9547789044779044799245799145768f447992457d9647809a497d97477d97487d97487d96477991457a93467a9245768e437890447d96477d97487991457a92467b95477c9547768e437a9245809a49819c4a7b94467c95477c95477790447e98487992447a93457a93457992457b95467a93467c95477a93457b93467891447890447b94467c96477b94467993457993457a93457a9345799345
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 
