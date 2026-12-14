@@ -8,6 +8,124 @@ public static class KitchenCuttingSetup
 {
     const string ScenePath="Assets/Scenes/HarvestFarm.unity";
 
+    public static void RefinePrepArea()
+    {
+        var scene=EditorSceneManager.OpenScene(ScenePath);
+        var board=UnityEngine.Object.FindObjectOfType<CuttingBoard>();
+        var station=board.transform;
+        var old=station.Find("Prep sink");
+        if(old) UnityEngine.Object.DestroyImmediate(old.gameObject);
+        var original=GameObject.Find("Chopping board");
+        foreach(Transform t in original.transform.parent)
+        {
+            if(!t.name.StartsWith("Chopping board •")) continue;
+            foreach(var r in t.GetComponentsInChildren<Renderer>()) r.enabled=false;
+        }
+        var planks=original.transform.parent.Cast<Transform>().Where(t=>t.name=="Countertop oak plank")
+            .Select(t=>t.GetComponent<Renderer>()).ToArray();
+        if(planks.Length==0) throw new InvalidOperationException("Prep countertop could not be located.");
+        var top=planks[0].bounds;
+        foreach(var plank in planks) top.Encapsulate(plank.bounds);
+        var work=new Vector3(top.center.x+.04f,top.max.y+.073f,top.center.z+.52f);
+        var sinkCenter=new Vector3(top.center.x,top.max.y,top.center.z-.65f);
+        station.position=work;
+        var wood=Mat("Honey oak");
+        var dark=Mat("Dark oak");
+        var stone=Mat("Warm limestone");
+        var iron=Mat("Iron");
+        var brass=AssetDatabase.LoadAssetAtPath<Material>("Assets/Scenery/FarmKitchen/Aged brass.mat");
+        var water=Mat("Lake turquoise");
+        var details=Point(station,"Detailed prep counter",work,Quaternion.identity);
+        const float xHalf=.225f,zHalf=.285f;
+        float xmin=sinkCenter.x-xHalf,xmax=sinkCenter.x+xHalf;
+        float zmin=sinkCenter.z-zHalf,zmax=sinkCenter.z+zHalf;
+        foreach(var plank in planks)
+        {
+            var b=plank.bounds;
+            float a=Mathf.Max(b.min.x,xmin),c=Mathf.Min(b.max.x,xmax);
+            float j=Mathf.Max(b.min.z,zmin),k=Mathf.Min(b.max.z,zmax);
+            if(a>=c || j>=k) continue;
+            plank.enabled=false;
+            Segment(b.min.x,b.max.x,b.min.z,j);
+            Segment(b.min.x,b.max.x,k,b.max.z);
+            Segment(b.min.x,a,j,k);
+            Segment(c,b.max.x,j,k);
+            void Segment(float x0,float x1,float z0,float z1)
+            {
+                if(x1-x0<.004f || z1-z0<.004f) return;
+                Block(details,"Countertop around sink",new Vector3((x0+x1)*.5f,b.center.y,(z0+z1)*.5f)-work,
+                    new Vector3(x1-x0,b.size.y,z1-z0),plank.sharedMaterial);
+            }
+        }
+        var sink=Point(details,"Left • recessed stone sink",sinkCenter,Quaternion.identity);
+        Block(sink,"Basin bottom",new Vector3(0,-.133f,0),new Vector3(.43f,.055f,.54f),stone);
+        foreach(int side in new[]{-1,1})
+        {
+            Block(sink,"Stone side wall",new Vector3(side*.211f,-.045f,0),new Vector3(.049f,.185f,.57f),stone);
+            Block(sink,"Stone end wall",new Vector3(0,-.045f,side*.267f),new Vector3(.45f,.185f,.047f),stone);
+            Block(sink,"Raised rim",new Vector3(side*.224f,.016f,0),new Vector3(.065f,.043f,.60f),stone);
+            Block(sink,"Raised rim",new Vector3(0,.016f,side*.282f),new Vector3(.47f,.043f,.057f),stone);
+        }
+        Disc(sink,"Iron drain",new Vector3(.04f,-.10f,.045f),.044f,.009f,iron);
+        Block(sink,"Shallow reflected water",new Vector3(0,-.091f,-.115f),new Vector3(.34f,.008f,.24f),water);
+        Disc(sink,"Tap escutcheon",new Vector3(-.255f,.025f,0),.068f,.022f,brass);
+        Pipe(sink,"Tap riser",new Vector3(-.255f,.035f,0),new Vector3(-.255f,.23f,0),.025f,brass);
+        Pipe(sink,"Tap arm",new Vector3(-.255f,.23f,0),new Vector3(-.105f,.23f,0),.025f,brass);
+        Pipe(sink,"Spout",new Vector3(-.105f,.23f,0),new Vector3(-.105f,.17f,0),.025f,brass);
+        Pipe(sink,"Tap handle",new Vector3(-.27f,.245f,-.085f),new Vector3(-.27f,.245f,.085f),.018f,wood);
+
+        var cutting=Point(details,"Right • hardwood cutting board",work-Vector3.up*.055f,Quaternion.identity);
+        Block(cutting,"Board body",Vector3.zero,new Vector3(.52f,.059f,.66f),dark);
+        Block(cutting,"Planed cutting face",new Vector3(0,.029f,0),new Vector3(.513f,.026f,.65f),wood);
+        for(int i=0;i<4;i++)
+            Block(cutting,"Wood grain seam",new Vector3(-.17f+i*.11f,.043f,0),new Vector3(.006f,.002f,.60f),dark);
+        Block(cutting,"Board handle",new Vector3(0,0,.35f),new Vector3(.135f,.048f,.125f),wood);
+        Disc(cutting,"Handle hanging eye",new Vector3(0,.026f,.383f),.021f,.003f,dark);
+        var knife=(GameObject)PrefabUtility.InstantiatePrefab(Model("菜刀"),scene);
+        knife.name="Resting kitchen knife";
+        knife.transform.SetParent(cutting,false);
+        knife.transform.localRotation=Quaternion.Euler(0,-26,90)*knife.transform.localRotation;
+        var knifeBounds=knife.GetComponentInChildren<Renderer>().bounds;
+        knife.transform.localScale*=.33f/Mathf.Max(knifeBounds.size.x,knifeBounds.size.y,knifeBounds.size.z);
+        knifeBounds=knife.GetComponentInChildren<Renderer>().bounds;
+        knife.transform.position+=new Vector3(work.x-.105f-knifeBounds.center.x,work.y-.009f-knifeBounds.min.y,work.z+.13f-knifeBounds.center.z);
+
+        var stance=station.Find("Cutting stance");
+        var camera=station.Find("Cutting camera");
+        var food=station.Find("Ingredient display");
+        stance.position=new Vector3(top.max.x+.61f,.52f,work.z);
+        camera.position=work+new Vector3(1.95f,1.10f,-.93f);
+        camera.rotation=Quaternion.LookRotation(work+Vector3.up*.19f-camera.position);
+        food.position=work;
+        var settings=new SerializedObject(board);
+        settings.FindProperty("restingKnife").objectReferenceValue=knife;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        if(sink.position.z>=cutting.position.z || Mathf.Abs(food.position.y-work.y)>.001f)
+            throw new InvalidOperationException("Prep station layout validation failed.");
+        if(!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Scene save failed.");
+        Debug.Log($"Prep area verified: left sink {sink.position}; right board {work}; stance {stance.position}.");
+    }
+
+    static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>("Assets/Scenery/HarvestFarm/"+name+".mat");
+
+    static Transform Disc(Transform parent,string title,Vector3 pos,float radius,float height,Material mat)
+    {
+        var obj=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        obj.name=title;
+        obj.transform.SetParent(parent,false);
+        obj.transform.localPosition=pos;
+        obj.transform.localScale=new Vector3(radius*2,height*.5f,radius*2);
+        obj.GetComponent<Renderer>().sharedMaterial=mat;
+        UnityEngine.Object.DestroyImmediate(obj.GetComponent<Collider>());
+        return obj.transform;
+    }
+
+    static void Pipe(Transform parent,string title,Vector3 a,Vector3 b,float radius,Material mat)
+    {
+        var stem=Disc(parent,title,(a+b)*.5f,radius,Vector3.Distance(a,b),mat);
+        stem.localRotation=Quaternion.FromToRotation(Vector3.up,b-a);
+    }
+
     public static void Apply()
     {
         if(!AssetDatabase.IsValidFolder("Assets/Data")) AssetDatabase.CreateFolder("Assets","Data");

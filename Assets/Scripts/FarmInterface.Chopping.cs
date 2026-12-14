@@ -114,7 +114,7 @@ public sealed partial class FarmInterface
         stationHint.gameObject.SetActive(true);
     }
 
-    public void ShowChopping(CuttingIngredient ingredient,int batch)
+    public void ShowChopping(CuttingIngredient ingredient,int batch,string controls)
     {
         Remove(ref choppingPanel);
         choppingPanel=Frame(canvas,"切菜",new Vector2(1,.5f),-145,0,250,450);
@@ -132,7 +132,7 @@ public sealed partial class FarmInterface
         Band("良好区",ingredient.green,Green,34);
         Band("完美区",ingredient.perfect,new Color32(120,160,69,255),34);
         marker=Plate(choppingPanel,"自动移动标记",new Vector2(.5f,.5f),0,-132,65,7,Ink);
-        choppingFeedback=Label(choppingPanel,"左键停止 · Esc 取消",18,Ink,0,-171,235,66);
+        choppingFeedback=Label(choppingPanel,controls,18,Ink,0,-171,235,66);
         choppingFeedback.horizontalOverflow=HorizontalWrapMode.Wrap;
     }
 
@@ -142,6 +142,14 @@ public sealed partial class FarmInterface
         marker.anchoredPosition=new Vector2(0,-132+248*Mathf.Clamp01(position));
     }
 
-    public void ChoppingResult(string result) => choppingFeedback.text=result;
+    public void ChoppingResult(string result,Action again,Action exit)
+    {
+        Remove(ref choppingPanel);
+        choppingPanel=Frame(canvas,"切菜结果",new Vector2(1,.5f),-186,0,326,235);
+        Label(choppingPanel,"切菜结果",27,Ink,0,79,290,36);
+        Label(choppingPanel,result,19,Ink,0,19,283,69);
+        if(again!=null) Action(choppingPanel,"继续切菜",0,-41,232,42,again,Green);
+        Action(choppingPanel,"退出",0,-88,232,38,exit);
+    }
     public void CloseChopping() => Remove(ref choppingPanel);
 }
