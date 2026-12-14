@@ -14,6 +14,7 @@ public sealed partial class FarmInterface
 
     void LoadChopping(bool resume)
     {
+        LoadWashing(resume);
         choppingExperience=resume?PlayerPrefs.GetInt(Save+"ChopXp"):0;
         for(int i=0;i<counts.Length;i++)
         for(int q=0;q<4;q++)
@@ -22,6 +23,7 @@ public sealed partial class FarmInterface
 
     void SaveChopping()
     {
+        SaveWashing();
         PlayerPrefs.SetInt(Save+"ChopXp",choppingExperience);
         for(int i=0;i<counts.Length;i++)
         for(int q=0;q<4;q++)
@@ -63,6 +65,7 @@ public sealed partial class FarmInterface
         int index=ingredient.inventoryIndex;
         if(!CanFitChopping(index,quantity)) return "背包或食材已改变，本轮未扣除";
         Output(quantity,quality,out int spent,out int added);
+        ConsumeWashed(index,spent);
         counts[index]-=spent;
         chopped[index,(int)quality]+=added;
         int xp=quality==ChopQuality.Failed?0:ingredient.experience+(int)quality-1;
@@ -98,11 +101,12 @@ public sealed partial class FarmInterface
         return shown;
     }
 
-    public void HintAtBoard(string text)
+    Component hintOwner;
+    public void HintAtBoard(string text,Component owner)
     {
         if(string.IsNullOrEmpty(text))
         {
-            if(stationHint) stationHint.gameObject.SetActive(false);
+            if(stationHint && hintOwner==owner) stationHint.gameObject.SetActive(false);
             return;
         }
         if(!stationHint)
@@ -110,6 +114,7 @@ public sealed partial class FarmInterface
             stationHint=Frame(canvas,"砧板交互提示",new Vector2(.5f,.5f),0,-130,460,74);
             hintText=Label(stationHint,text,20,Ink,0,0,440,64);
         }
+        hintOwner=owner;
         hintText.text=text;
         stationHint.gameObject.SetActive(true);
     }
@@ -142,14 +147,17 @@ public sealed partial class FarmInterface
         marker.anchoredPosition=new Vector2(0,-132+248*Mathf.Clamp01(position));
     }
 
-    public void ChoppingResult(string result,Action again,Action exit)
+    public void ChoppingResult(string result,Action again,Action exit) => KitchenResult("切菜结果",result,"继续切菜",again,exit);
+
+    public void KitchenResult(string title,string result,string repeat,Action again,Action exit)
     {
         Remove(ref choppingPanel);
-        choppingPanel=Frame(canvas,"切菜结果",new Vector2(1,.5f),-186,0,326,235);
-        Label(choppingPanel,"切菜结果",27,Ink,0,79,290,36);
+        choppingPanel=Frame(canvas,title,new Vector2(1,.5f),-186,0,326,235);
+        Label(choppingPanel,title,27,Ink,0,79,290,36);
         Label(choppingPanel,result,19,Ink,0,19,283,69);
-        if(again!=null) Action(choppingPanel,"继续切菜",0,-41,232,42,again,Green);
+        if(again!=null) Action(choppingPanel,repeat,0,-41,232,42,again,Green);
         Action(choppingPanel,"退出",0,-88,232,38,exit);
     }
     public void CloseChopping() => Remove(ref choppingPanel);
 }
+

@@ -21,7 +21,7 @@ public sealed class KitchenCameraController
         brain.enabled=true;
         brain.m_DefaultBlend=new CinemachineBlendDefinition(CinemachineBlendDefinition.Style.Cut,0);
         brain.m_UpdateMethod=CinemachineBrain.UpdateMethod.ManualUpdate;
-        rig=new GameObject("Cutting board live camera").AddComponent<CinemachineVirtualCamera>();
+        rig=new GameObject("Kitchen station live camera").AddComponent<CinemachineVirtualCamera>();
         rig.Priority=1000;
         rig.m_Lens=LensSettings.FromCamera(camera);
         rig.transform.SetPositionAndRotation(camera.transform.position,camera.transform.rotation);
@@ -70,4 +70,5 @@ public sealed class KitchenCameraController
         if(camera) camera.transform.SetLocalPositionAndRotation(originalLocalPosition,originalLocalRotation);
     }
 }
+
 

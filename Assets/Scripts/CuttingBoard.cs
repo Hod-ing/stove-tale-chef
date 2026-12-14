@@ -21,7 +21,7 @@ public sealed class CuttingBoard : MonoBehaviour
     [SerializeField, Min(1)] int maxClicks=30;
     [SerializeField] KeyCode confirm=KeyCode.Return;
 
-    readonly KitchenCameraController cameraMove=new KitchenCameraController();
+    readonly KitchenStationSession session=new KitchenStationSession();
     FarmInterface ui;
     Phase phase;
     CuttingIngredient current;
@@ -31,8 +31,6 @@ public sealed class CuttingBoard : MonoBehaviour
     float clickPosition;
     int clicks;
     GameObject food, knife;
-    Vector3 startPosition, originalCameraPosition;
-    Quaternion startRotation, originalCameraRotation;
     Transform arm, forearm, hand;
     Quaternion armRest, forearmRest;
     ChopQuality lastQuality;
@@ -64,7 +62,7 @@ public sealed class CuttingBoard : MonoBehaviour
         if(phase==Phase.Idle)
         {
             if(near && ui.CanApproachBoard) Offer();
-            else ui.HintAtBoard(null);
+            else Hint(null);
             return;
         }
         if(Input.GetKeyDown(cancel) && phase!=Phase.Returning)
@@ -78,13 +76,12 @@ public sealed class CuttingBoard : MonoBehaviour
         switch(phase)
         {
             case Phase.Entering:
-                MovePlayer(standingPoint.position,standingPoint.rotation,delta);
-                bool cameraReady=cameraMove.Tick(delta);
+                bool cameraReady=session.Enter(standingPoint,delta);
                 if(cameraReady)
                 {
                     if(Vector3.Distance(player.transform.position,standingPoint.position)>.22f)
                     {
-                        ui.HintAtBoard("请移到砧板前的空位");
+                        Hint("请移到砧板前的空位");
                         Return();
                     }
                     else Prepare();
@@ -94,7 +91,7 @@ public sealed class CuttingBoard : MonoBehaviour
                 if(phaseTime>=preparationSeconds)
                 {
                     SetPhase(Phase.Timing);
-                    ui.HintAtBoard(null);
+                    Hint(null);
                     timing=0;
                     clicks=0;
                     clickPosition=0;
@@ -137,8 +134,7 @@ public sealed class CuttingBoard : MonoBehaviour
                 if(knife && phaseTime>=sheathSeconds) StowKnife();
                 break;
             case Phase.Returning:
-                MovePlayer(startPosition,startRotation,delta);
-                if(cameraMove.Tick(delta)) Restore();
+                if(session.Exit(delta)) Restore();
                 break;
         }
     }
@@ -158,52 +154,37 @@ public sealed class CuttingBoard : MonoBehaviour
         int availableCount=ui.IngredientCount(ingredient.inventoryIndex);
         if(availableCount<1)
         {
-            ui.HintAtBoard("请先准备食材");
+            Hint("请先准备食材");
             return;
         }
         int quantity=Mathf.Min(ingredient.batchSize,availableCount);
         if(!ui.CanFitChopping(ingredient.inventoryIndex,quantity))
         {
-            ui.HintAtBoard("背包空间不足 · 滚轮更换食材");
+            Hint("背包空间不足 · 滚轮更换食材");
             return;
         }
-        ui.HintAtBoard($"鼠标右键：开始切菜\n{ingredient.displayName} ×{quantity}  ·  滚轮更换食材");
+        Hint($"鼠标右键：开始切菜\n{ingredient.displayName} ×{quantity}  ·  滚轮更换食材");
         if(!Input.GetKeyDown(begin)) return;
         BeginRound(ingredient,quantity);
     }
 
     void BeginRound(CuttingIngredient ingredient,int quantity)
     {
-        startPosition=player.transform.position;
-        startRotation=player.transform.rotation;
-        originalCameraPosition=player.eyes.transform.position;
-        originalCameraRotation=player.eyes.transform.rotation;
-        if(!cameraMove.Begin(player.eyes,cameraPoint,cameraSeconds,cameraObstacles))
+        if(!session.Begin(player,ui,cameraPoint,cameraSeconds,cameraObstacles))
         {
-            ui.HintAtBoard("镜头路径受阻，请到砧板正前方再试");
+            Hint("镜头路径受阻，请到砧板正前方再试");
             return;
         }
         current=ingredient;
         batch=quantity;
         settled=false;
-        ui.ChoppingActive=true;
-        player.MenusOpen=true;
-        player.SetCursor();
-        ui.HintAtBoard("正在进入切菜站位");
+        Hint("正在进入切菜站位");
         SetPhase(Phase.Entering);
-    }
-
-    void MovePlayer(Vector3 goal,Quaternion facing,float delta)
-    {
-        var root=player.transform;
-        var next=Vector3.MoveTowards(root.position,goal,3.5f*delta);
-        player.walker.Move(next-root.position);
-        root.rotation=Quaternion.RotateTowards(root.rotation,facing,440*delta);
     }
 
     void Prepare()
     {
-        ui.HintAtBoard("正在准备食材与菜刀");
+        Hint("正在准备食材与菜刀");
         if(food) Destroy(food);
         food=Prop(current.model,foodPoint,.21f);
         if(knifeModel && hand)
@@ -316,27 +297,22 @@ public sealed class CuttingBoard : MonoBehaviour
         ui.CloseChopping();
         if(food) Destroy(food);
         StowKnife();
-        cameraMove.Move(originalCameraPosition,originalCameraRotation,cameraSeconds);
+        session.Return(cameraSeconds);
         SetPhase(Phase.Returning);
     }
 
     void Restore()
     {
-        cameraMove.Dispose();
+        session.Restore();
         if(ui)
         {
             ui.CloseChopping();
-            ui.HintAtBoard(null);
-            ui.ChoppingActive=false;
-        }
-        if(player)
-        {
-            player.MenusOpen=false;
-            player.SetCursor();
+            Hint(null);
         }
         SetPhase(Phase.Idle);
     }
 
+    void Hint(string text) => ui.HintAtBoard(text,this);
     void SetPhase(Phase value) { phase=value; phaseTime=0; }
     void OnDisable()
     {
@@ -348,4 +324,5 @@ public sealed class CuttingBoard : MonoBehaviour
         }
     }
 }
+
 

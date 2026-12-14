@@ -463,7 +463,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             if(i==7 || counts[i]==0 || category==1 && i>=5 && i<=6 || category==2 && (i<5 || i>6)) continue;
             var tile=Frame(slots,"背包格",new Vector2(.5f,.5f),0,0,132,74);
             ItemIcon(tile,i,-39,1,43);
-            Label(tile,items[i]+"\n×"+counts[i],18,Ink,17,0,92,62);
+            Label(tile,items[i]+"\n×"+counts[i]+WashedLabel(i),16,Ink,17,0,92,67);
             slot++;
         }
         if(category!=2) slot+=ShowChoppedInventory(slots);
@@ -497,6 +497,7 @@ public sealed partial class FarmInterface : MonoBehaviour
                 Notice("背包空间不足");
                 return;
             }
+            ConsumeWashed(0,2);
             Persist();
             Open("菜谱");
             Notice("获得  盐炒萝卜 × 1");
@@ -586,6 +587,9 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void OnDestroy() => Time.timeScale=1;
 }
+
+
+
 
 
 
