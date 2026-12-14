@@ -12,6 +12,10 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
     public bool IsWalking => walking;
     float pitch;
     float verticalSpeed;
+    Vector3 planarVelocity;
+    float followDistance=3f, followVelocity;
+    Quaternion viewRotation=Quaternion.identity;
+    readonly RaycastHit[] cameraHits=new RaycastHit[24];
     bool walking;
 
     void Update()
@@ -19,37 +23,53 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
         if (MenusOpen) return;
         if (Input.GetKeyDown(KeyCode.F))
         {
-            walking = !walking;
-            overview.enabled = !walking;
-            eyes.enabled = walking;
-            Cursor.lockState = walking ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = !walking;
+            SetWalking(!walking);
         }
         if (!walking) return;
 
         transform.Rotate(0, Input.GetAxis("Mouse X") * 2.5f, 0);
         pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 2.5f, -75, 75);
-        var viewRotation = Quaternion.Euler(pitch, 0, 0);
-        eyes.transform.localRotation = viewRotation;
+        viewRotation = Quaternion.Euler(pitch, 0, 0);
         var move = Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")), 1);
         verticalSpeed = walker.isGrounded && verticalSpeed < 0 ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
-        walker.Move((transform.TransformDirection(move) * 2.7f + Vector3.up * verticalSpeed) * Time.deltaTime);
+        planarVelocity=Vector3.MoveTowards(planarVelocity,transform.TransformDirection(move)*2.7f,18f*Time.deltaTime);
+        walker.Move((planarVelocity + Vector3.up * verticalSpeed) * Time.deltaTime);
+        if (door && Input.GetKeyDown(KeyCode.E) && Vector3.Distance(transform.position, door.transform.position) < 2.5f)
+            door.Toggle();
+    }
+
+    void LateUpdate()
+    {
+        if (!walking || MenusOpen) return;
+        eyes.transform.localRotation = viewRotation;
         if (chef)
         {
             var anchor = new Vector3(0,1.42f,0);
-            var offset = viewRotation * Vector3.back * 3f;
+            var direction = viewRotation * Vector3.back;
             Vector3 start = transform.TransformPoint(anchor);
-            float distance = Physics.Raycast(start,transform.TransformDirection(offset.normalized),out var wall,offset.magnitude,~0,QueryTriggerInteraction.Ignore)
-                ? Mathf.Max(.12f,wall.distance-.18f) : offset.magnitude;
-            eyes.transform.localPosition=anchor+offset.normalized*distance;
+            int count=Physics.SphereCastNonAlloc(start,.10f,transform.TransformDirection(direction),cameraHits,3f,~0,QueryTriggerInteraction.Ignore);
+            float limit=3f;
+            for(int i=0;i<count;i++)
+            {
+                var hit=cameraHits[i];
+                if(hit.collider.transform.IsChildOf(transform)) continue;
+                limit=Mathf.Min(limit,Mathf.Max(.05f,hit.distance-.12f));
+            }
+            if(followDistance>limit)
+            {
+                followDistance=limit;
+                followVelocity=0;
+            }
+            else followDistance=Mathf.SmoothDamp(followDistance,limit,ref followVelocity,.15f);
+            eyes.transform.localPosition=anchor+direction*followDistance;
         }
-        if (Input.GetKeyDown(KeyCode.E) && Vector3.Distance(transform.position, door.transform.position) < 2.5f)
-            door.Toggle();
     }
 
     public void SetWalking(bool value)
     {
         walking = value;
+        planarVelocity=Vector3.zero;
+        verticalSpeed=0;
         overview.enabled = !value;
         eyes.enabled = value;
         SetCursor();

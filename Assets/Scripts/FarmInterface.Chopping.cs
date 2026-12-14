@@ -39,7 +39,7 @@ public sealed partial class FarmInterface
 
     public bool CanFitChopping(int index,int quantity)
     {
-        if(quantity<1 || counts[index]<quantity) return false;
+        if(quantity<1 || WashedCount(index)<quantity) return false;
         int currentSlots=UsedSlots();
         int rawSlots=(counts[index]+4)/5;
         for(int q=0;q<4;q++)
@@ -160,4 +160,5 @@ public sealed partial class FarmInterface
     }
     public void CloseChopping() => Remove(ref choppingPanel);
 }
+
 

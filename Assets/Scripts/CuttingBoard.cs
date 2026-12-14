@@ -146,15 +146,15 @@ public sealed class CuttingBoard : MonoBehaviour
         var scroll=Input.mouseScrollDelta.y;
         if(scroll!=0) selection=(selection+(scroll>0?1:ingredients.Length-1))%ingredients.Length;
         var ingredient=ingredients[selection];
-        if(ui.IngredientCount(ingredient.inventoryIndex)<1 && scroll==0)
+        if(ui.WashedCount(ingredient.inventoryIndex)<1 && scroll==0)
         {
-            int available=Array.FindIndex(ingredients,i=>ui.IngredientCount(i.inventoryIndex)>0);
+            int available=Array.FindIndex(ingredients,i=>ui.WashedCount(i.inventoryIndex)>0);
             if(available>=0) ingredient=ingredients[selection=available];
         }
-        int availableCount=ui.IngredientCount(ingredient.inventoryIndex);
+        int availableCount=ui.WashedCount(ingredient.inventoryIndex);
         if(availableCount<1)
         {
-            Hint("请先准备食材");
+            Hint("请先在左侧水槽洗净食材");
             return;
         }
         int quantity=Mathf.Min(ingredient.batchSize,availableCount);
@@ -170,6 +170,11 @@ public sealed class CuttingBoard : MonoBehaviour
 
     void BeginRound(CuttingIngredient ingredient,int quantity)
     {
+        if(!ui.CanFitChopping(ingredient.inventoryIndex,quantity))
+        {
+            Hint("请先在左侧水槽洗净食材，并留出背包空间");
+            return;
+        }
         if(!session.Begin(player,ui,cameraPoint,cameraSeconds,cameraObstacles))
         {
             Hint("镜头路径受阻，请到砧板正前方再试");
@@ -247,10 +252,10 @@ public sealed class CuttingBoard : MonoBehaviour
     void Repeat()
     {
         if(phase!=Phase.Result) return;
-        batch=Mathf.Min(current.batchSize,ui.IngredientCount(current.inventoryIndex));
+        batch=Mathf.Min(current.batchSize,ui.WashedCount(current.inventoryIndex));
         if(!ui.CanFitChopping(current.inventoryIndex,batch))
         {
-            ui.ChoppingResult(batch==0?"请先准备食材":"背包空间不足",null,Return);
+            ui.ChoppingResult(batch==0?"请先在左侧水槽洗净食材":"背包空间不足",null,Return);
             return;
         }
         StowKnife();
@@ -324,5 +329,6 @@ public sealed class CuttingBoard : MonoBehaviour
         }
     }
 }
+
 
 

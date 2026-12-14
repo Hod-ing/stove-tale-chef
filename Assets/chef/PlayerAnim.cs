@@ -7,6 +7,8 @@ public class PlayerAnim : MonoBehaviour
     Animator animator;
     CharacterController controller;
     FarmhouseWalkthrough walkthrough;
+    Vector3 modelOffset;
+    Quaternion modelFacing;
 
     void Awake()
     {
@@ -14,13 +16,17 @@ public class PlayerAnim : MonoBehaviour
         controller = GetComponentInParent<CharacterController>();
         walkthrough = GetComponentInParent<FarmhouseWalkthrough>();
         animator.applyRootMotion = false;
+        modelOffset=transform.localPosition;
+        modelFacing=transform.localRotation;
     }
 
     void LateUpdate()
     {
         if (!controller) return;
+        // Keep animation curves from moving the visible avatar away from its capsule.
+        transform.SetLocalPositionAndRotation(modelOffset,modelFacing);
         Vector3 velocity = controller.velocity;
         velocity.y = 0;
-        animator.SetFloat(Speed, walkthrough && walkthrough.MenusOpen ? 0 : velocity.magnitude);
+        animator.SetFloat(Speed, walkthrough && walkthrough.MenusOpen ? 0 : velocity.magnitude,.055f,Time.deltaTime);
     }
 }

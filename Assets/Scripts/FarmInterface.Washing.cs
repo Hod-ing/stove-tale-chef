@@ -9,6 +9,7 @@ public sealed partial class FarmInterface
     Text washProgress;
 
     public int UnwashedCount(int index) => Mathf.Max(0,counts[index]-washed[index]);
+    public int WashedCount(int index) => Mathf.Min(counts[index],washed[index]);
     public string MarkWashed(CuttingIngredient item,bool excellent)
     {
         int i=item.inventoryIndex;
