@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public sealed class FarmInterface : MonoBehaviour
+public sealed partial class FarmInterface : MonoBehaviour
 {
     const string Save = "KitchenStory.UI.";
     static readonly Color Ink = new Color32(76,43,25,255);
@@ -15,11 +15,11 @@ public sealed class FarmInterface : MonoBehaviour
     static readonly Color Green = new Color32(99,132,44,255);
     static readonly Color Amber = new Color32(213,117,25,255);
 
-    readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜","钓竿","铁锅","背包扩容"};
-    readonly int[] counts = new int[8];
-    readonly int[] prices = {8,10,5,20,0,55,75,45};
+    readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜","钓竿","铁锅","背包扩容","番茄","土豆"};
+    readonly int[] counts = new int[10];
+    readonly int[] prices = {8,10,5,20,0,55,75,45,9,10};
     readonly string[] modules = {"背包","菜谱","任务","商店"};
-    readonly string[] iconNames = {"Carrot","Apple","Salt","Fish","Dish","Rod","Pan","Bag"};
+    readonly string[] iconNames = {"Carrot","Apple","Salt","Fish","Dish","Rod","Pan","Bag","Apple","Carrot"};
     readonly Dictionary<string,Sprite> skin = new Dictionary<string,Sprite>();
     FarmhouseWalkthrough player;
     Font font;
@@ -78,6 +78,7 @@ public sealed class FarmInterface : MonoBehaviour
 
     void Update()
     {
+        if (ChoppingActive) return;
         if (playing && Input.GetKeyDown(KeyCode.Escape))
         {
             if (modal) Back();
@@ -235,6 +236,7 @@ public sealed class FarmInterface : MonoBehaviour
         capacity=resume?PlayerPrefs.GetInt(Save+"Capacity",8):8;
         for(int i=0;i<counts.Length;i++)
             counts[i]=resume?PlayerPrefs.GetInt(Save+"Item"+i):i==0?4:i==1?2:i==2?2:i==6?1:0;
+        LoadChopping(resume);
         playing=true;
         Remove(ref modal);
         Remove(ref menu);
@@ -296,8 +298,11 @@ public sealed class FarmInterface : MonoBehaviour
         if (!hud) return;
         balance.text="金币   "+coins;
         order.text=delivered?"当前订单已交付":"追踪 · 炒萝卜 × 1";
-        experience.text=delivered?"等级 2     经验 100 / 220":"等级 1     经验 0 / 100";
-        experienceFill.fillAmount=delivered?100f/220:0;
+        int xp=(delivered?100:0)+choppingExperience;
+        int level=xp>=220?3:xp>=100?2:1;
+        int next=xp>=220?370:xp>=100?220:100;
+        experience.text=$"等级 {level}     经验 {xp} / {next}";
+        experienceFill.fillAmount=Mathf.Clamp01((float)xp/next);
         for(int i=0;i<beltItems.Length;i++) beltCounts[i].text="×"+counts[beltItems[i]];
     }
 
@@ -313,6 +318,7 @@ public sealed class FarmInterface : MonoBehaviour
         PlayerPrefs.SetFloat(Save+"X",p.x);
         PlayerPrefs.SetFloat(Save+"Y",p.y);
         PlayerPrefs.SetFloat(Save+"Z",p.z);
+        SaveChopping();
         PlayerPrefs.Save();
         RefreshHud();
     }
@@ -427,7 +433,7 @@ public sealed class FarmInterface : MonoBehaviour
     {
         int used=0;
         foreach(int count in counts) used+=Mathf.CeilToInt(count/5f);
-        return used;
+        return used+ChoppedSlots();
     }
 
     void Inventory(RectTransform card)
@@ -435,22 +441,33 @@ public sealed class FarmInterface : MonoBehaviour
         Action(card,"全部",-252,134,130,47,()=>{category=0;Open("背包");},category==0?Amber:(Color?)null);
         Action(card,"食材",-252,75,130,47,()=>{category=1;Open("背包");},category==1?Amber:(Color?)null);
         Action(card,"工具",-252,16,130,47,()=>{category=2;Open("背包");},category==2?Amber:(Color?)null);
-        var slots=Rect(card,"Inventory grid",new Vector2(.5f,.5f),47,27,444,257);
+        var viewport=Rect(card,"Inventory viewport",new Vector2(.5f,.5f),47,26,444,305);
+        viewport.gameObject.AddComponent<Image>().color=Color.clear;
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var slots=Rect(viewport,"Inventory grid",new Vector2(.5f,1),0,0,430,305);
+        slots.pivot=new Vector2(.5f,1);
+        var scroll=viewport.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport=viewport;
+        scroll.content=slots;
+        scroll.horizontal=false;
+        scroll.movementType=ScrollRect.MovementType.Clamped;
         var grid=slots.gameObject.AddComponent<GridLayoutGroup>();
         grid.cellSize=new Vector2(132,74);
         grid.spacing=new Vector2(10,9);
         grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount=3;
         int slot=0;
-        for(int k=0;k<items.Length-1;k++)
+        for(int k=0;k<items.Length;k++)
         {
-            int i=selected==1?items.Length-2-k:k;
-            if(counts[i]==0 || category==1 && i>4 || category==2 && i<5) continue;
+            int i=selected==1?items.Length-1-k:k;
+            if(i==7 || counts[i]==0 || category==1 && i>=5 && i<=6 || category==2 && (i<5 || i>6)) continue;
             var tile=Frame(slots,"背包格",new Vector2(.5f,.5f),0,0,132,74);
             ItemIcon(tile,i,-39,1,43);
             Label(tile,items[i]+"\n×"+counts[i],18,Ink,17,0,92,62);
             slot++;
         }
+        if(category!=2) slot+=ShowChoppedInventory(slots);
+        slots.sizeDelta=new Vector2(430,Mathf.Max(305,Mathf.CeilToInt(slot/3f)*83));
         if(slot==0) Label(card,"这个分类还是空的",22,Ink,48,66,420,48);
         Label(card,$"容量  {UsedSlots()} / {capacity}",22,Ink,-118,-194,242,44);
         Action(card,selected==1?"按默认整理":"按类别整理",192,-194,161,49,()=>{selected=1-selected;Open("背包");},Green);
@@ -506,7 +523,7 @@ public sealed class FarmInterface : MonoBehaviour
 
     void Shop(RectTransform card)
     {
-        int[] stock={2,5,6,7,0,1};
+        int[] stock={2,5,6,7,0,1,8,9,3};
         for(int slot=0;slot<stock.Length;slot++)
         {
             int index=stock[slot];
@@ -569,3 +586,6 @@ public sealed class FarmInterface : MonoBehaviour
 
     void OnDestroy() => Time.timeScale=1;
 }
+
+
+

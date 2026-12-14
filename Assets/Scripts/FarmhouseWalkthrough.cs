@@ -9,6 +9,7 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
     public Transform chef;
 
     public bool MenusOpen { get; set; }
+    public bool IsWalking => walking;
     float pitch;
     float verticalSpeed;
     bool walking;
@@ -68,4 +69,5 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
         Cursor.visible = true;
     }
 }
+
 
