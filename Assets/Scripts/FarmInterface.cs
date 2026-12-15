@@ -63,6 +63,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             samples[i]=Mathf.Sin(i*.31f)*Mathf.Pow(1-i/(float)samples.Length,3)*.19f;
         feedback.clip=AudioClip.Create("UI button tap",samples.Length,1,22050,false);
         feedback.clip.SetData(samples,0);
+        InstallFishing();
         ShowMenu();
     }
 
