@@ -8,6 +8,7 @@ public class AnimalRandomBehaviour : MonoBehaviour
     public float runSpeed = 5f;
     public float changeIntervalMin = 2f;
     public float changeIntervalMax = 5f;
+    [SerializeField, Range(0,35)] float headDownDegrees = 18f;
 
     static readonly int Speed = Animator.StringToHash("Speed");
     float timer, currentSpeed;
@@ -15,6 +16,9 @@ public class AnimalRandomBehaviour : MonoBehaviour
     Quaternion heading;
     Terrain terrain;
     float hoofOffset;
+    Transform headBone;
+    Quaternion lastHeadPose, animationHeadPose;
+    bool headPoseApplied;
 
     void Awake()
     {
@@ -35,6 +39,7 @@ public class AnimalRandomBehaviour : MonoBehaviour
         PlaceOnTerrain(transform.position);
         if(head && hips)
         {
+            headBone=head;
             var facing=transform.InverseTransformDirection(head.position-hips.position);
             facing.y=0;
             if(facing.sqrMagnitude>.0001f) localHeading=facing.normalized;
@@ -57,7 +62,19 @@ public class AnimalRandomBehaviour : MonoBehaviour
         anim.SetFloat(Speed,speed);
     }
 
-    void LateUpdate() => transform.rotation=heading;
+    void LateUpdate()
+    {
+        transform.rotation=heading;
+        if(!headBone) return;
+        // Adjust the pose the Animator produced, without accumulating on skipped animation frames.
+        if(!headPoseApplied || Quaternion.Angle(headBone.localRotation,lastHeadPose)>.01f)
+            animationHeadPose=headBone.localRotation;
+        Vector3 right=Vector3.Cross(Vector3.up,heading*localHeading).normalized;
+        Vector3 axis=headBone.parent.InverseTransformDirection(right);
+        lastHeadPose=Quaternion.AngleAxis(headDownDegrees,axis)*animationHeadPose;
+        headBone.localRotation=lastHeadPose;
+        headPoseApplied=true;
+    }
 
     void PlaceOnTerrain(Vector3 position)
     {
