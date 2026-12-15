@@ -15,7 +15,11 @@ public sealed class FarmSceneUi : MonoBehaviour
         MainMenu.gameObject.SetActive(false);
         Hud.gameObject.SetActive(false);
         Module.gameObject.SetActive(false);
-        GetComponent<Canvas>().enabled=true;
+        var canvas=GetComponent<Canvas>();
+        canvas.enabled=true;
+        canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+        transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
+        transform.localScale=Vector3.one;
         gameObject.SetActive(true);
         return (RectTransform)transform;
     }
@@ -24,6 +28,9 @@ public sealed class FarmSceneUi : MonoBehaviour
     {
         var instance=Instantiate(template,transform,false);
         instance.name=template.name;
+        instance.anchorMin=Vector2.zero;
+        instance.anchorMax=Vector2.one;
+        instance.offsetMin=instance.offsetMax=Vector2.zero;
         var fallback=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         foreach(var text in instance.GetComponentsInChildren<Text>(true))
             if(!text.font || text.font==fallback) text.font=runtimeFont;
@@ -46,6 +53,30 @@ public sealed class FarmSceneUi : MonoBehaviour
     void PreviewModule() => Preview(Module);
     [ContextMenu("Preview / Hide All")]
     void HidePreview() => Preview(null);
+
+    [ContextMenu("Preview / Show All Beside Farm")]
+    public void ShowBesideFarm()
+    {
+        if(Application.isPlaying) return;
+        var canvas=GetComponent<Canvas>();
+        canvas.renderMode=RenderMode.WorldSpace;
+        canvas.enabled=true;
+        var root=(RectTransform)transform;
+        root.SetPositionAndRotation(new Vector3(84,7,-8),Quaternion.identity);
+        root.localScale=Vector3.one*.008f;
+        root.sizeDelta=new Vector2(1440,900);
+        PlacePreview(Module,-1510);
+        PlacePreview(MainMenu,0);
+        PlacePreview(Hud,1510);
+    }
+
+    static void PlacePreview(RectTransform page,float x)
+    {
+        page.anchorMin=page.anchorMax=new Vector2(.5f,.5f);
+        page.sizeDelta=new Vector2(1440,900);
+        page.anchoredPosition=new Vector2(x,0);
+        page.gameObject.SetActive(true);
+    }
 
     void Preview(RectTransform page)
     {
