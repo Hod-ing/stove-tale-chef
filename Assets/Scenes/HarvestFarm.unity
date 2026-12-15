@@ -376488,8 +376488,8 @@ Animator:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1269388410}
   m_Enabled: 1
-  m_Avatar: {fileID: 9000000, guid: 64c717e316675be4f996866a0e88488a, type: 3}
-  m_Controller: {fileID: 9100000, guid: 761218afbd86f36448cdeeeaafe280d8, type: 2}
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -565034,9 +565034,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 64c717e316675be4f996866a0e88488a, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1269388412}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 64c717e316675be4f996866a0e88488a, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1269388413}
   m_SourcePrefab: {fileID: 100100000, guid: 64c717e316675be4f996866a0e88488a, type: 3}
 --- !u!1 &1890294328
 GameObject:
@@ -651754,20 +651751,3 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.3189911, y: 0.79, z: 1.3393385}
   m_Center: {x: 0.030153662, y: 0, z: 0.000000029802322}
---- !u!114 &1269388413
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1269388410}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4416c7d116830c9499907dd6d721322d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  anim: {fileID: 1269388412}
-  walkSpeed: 2
-  runSpeed: 5
-  changeIntervalMin: 2
-  changeIntervalMax: 5
