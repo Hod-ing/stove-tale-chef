@@ -267,7 +267,8 @@ public sealed partial class FarmInterface : MonoBehaviour
         delivered=resume && PlayerPrefs.GetInt(Save+"Delivered")==1;
         capacity=resume?PlayerPrefs.GetInt(Save+"Capacity",8):8;
         for(int i=0;i<counts.Length;i++)
-            counts[i]=resume?PlayerPrefs.GetInt(Save+"Item"+i):i==0?4:i==1?2:i==2?2:i==6?1:0;
+            counts[i]=resume?Mathf.Max(0,PlayerPrefs.GetInt(Save+"Item"+i)):i==0?4:i==1?2:i==2?2:i==6?1:0;
+        inventorySelection=-1;
         LoadChopping(resume);
         if (garden) garden.Load(resume);
         playing=true;
@@ -532,15 +533,18 @@ public sealed partial class FarmInterface : MonoBehaviour
         grid.spacing=new Vector2(10,9);
         grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount=3;
+        var use=Action(card,"选择可食用物品",63,-194,181,49,EatInventoryFood,Green);
+        UpdateUseButton(use);
         int slot=0;
         for(int k=0;k<items.Length;k++)
         {
-            int i=selected==1?items.Length-1-k:k;
+            int i=reverseInventory?items.Length-1-k:k;
             if(i==7 || counts[i]==0 || category==1 && (i==5 || i==6 || i>=FirstSeed) || category==2 && i!=5 && i!=6) continue;
             var tile=Frame(slots,"背包格",new Vector2(.5f,.5f),0,0,132,74);
             ItemIcon(tile,i,-39,1,43);
             bool hasIcon=skin.ContainsKey(iconNames[i]);
             Label(tile,items[i]+"\n×"+counts[i]+WashedLabel(i),16,Ink,hasIcon?17:0,0,hasIcon?92:124,67);
+            BindInventoryFood(tile,i,use);
             slot++;
         }
         if(garden && category!=1)
@@ -555,8 +559,8 @@ public sealed partial class FarmInterface : MonoBehaviour
         if(category!=2) slot+=ShowChoppedInventory(slots);
         slots.sizeDelta=new Vector2(430,Mathf.Max(305,Mathf.CeilToInt(slot/3f)*83));
         if(slot==0) Label(card,"这个分类还是空的",22,Ink,48,66,420,48);
-        Label(card,$"容量  {UsedSlots()} / {capacity}",22,Ink,-118,-194,242,44);
-        Action(card,selected==1?"按默认整理":"按类别整理",192,-194,161,49,()=>{selected=1-selected;Open("背包");},Green);
+        Label(card,$"容量  {UsedSlots()} / {capacity}",22,Ink,-184,-194,215,44);
+        Action(card,reverseInventory?"默认顺序":"反向排序",234,-194,138,49,()=>{reverseInventory=!reverseInventory;Open("背包");},Green);
     }
 
     void Recipe(RectTransform card)
@@ -571,19 +575,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         Label(sheet,"切成薄片，热锅快炒，再撒一撮盐。",19,Ink,0,-60,366,48);
         Action(sheet,"烹饪一份",0,-123,208,51,() =>
         {
-            if(counts[0]<2 || counts[2]<1){Notice("食材不足");return;}
-            counts[0]-=2;
-            counts[2]--;
-            counts[4]++;
-            if(UsedSlots()>capacity)
-            {
-                counts[0]+=2;
-                counts[2]++;
-                counts[4]--;
-                Notice("背包空间不足");
-                return;
-            }
-            ConsumeWashed(0,2);
+            if(!TryCookCarrots()) return;
             Persist();
             Open("菜谱");
             Notice("获得  盐炒萝卜 × 1");
@@ -598,8 +590,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         Action(task,delivered?"已交付":"交付炒萝卜",189,-69,171,44,() =>
         {
             if(delivered)return;
-            if(counts[4]==0){Notice("先去菜谱制作一份盐炒萝卜");return;}
-            counts[4]--;
+            if(!TryRemoveItem(4,1)){Notice("先去菜谱制作一份盐炒萝卜");return;}
             delivered=true;
             coins+=30;
             Persist();
@@ -638,11 +629,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             int cost=prices[selected];
             if(coins<cost){Notice("金币不足");return;}
             if(selected==7) capacity+=4;
-            else
-            {
-                counts[selected]++;
-                if(UsedSlots()>capacity){counts[selected]--;Notice("背包空间不足");return;}
-            }
+            else if(!TryAddItem(selected)){Notice("背包空间不足");return;}
             coins-=cost;
             Persist();
             Open("商店");

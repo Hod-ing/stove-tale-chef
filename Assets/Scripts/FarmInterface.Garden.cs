@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public sealed partial class FarmInterface
 {
@@ -25,15 +25,9 @@ public sealed partial class FarmInterface
 
     internal string CropName(int item) => items[item];
     internal bool HasSeed(int crop) => counts[FirstSeed + crop] > 0;
-    internal void UseSeed(int crop) => counts[FirstSeed + crop]--;
+    internal bool TryUseSeed(int crop) => TryRemoveItem(FirstSeed + crop, 1);
     internal void SaveGardenProgress() => Persist();
     internal void GardenNotice(string text) => Notice(text);
 
-    internal bool TryPickCrop(int item)
-    {
-        counts[item]++;
-        if (UsedSlots() <= capacity) return true;
-        counts[item]--;
-        return false;
-    }
+    internal bool TryPickCrop(int item) => TryAddItem(item);
 }

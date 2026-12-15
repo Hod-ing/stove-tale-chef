@@ -42,7 +42,7 @@ public sealed partial class FarmInterface
     {
         int remove=Mathf.Min(quantity,washed[index]);
         washed[index]-=remove;
-        pristine[index]=Mathf.Max(0,pristine[index]-remove);
+        pristine[index]=Mathf.Min(pristine[index],washed[index]);
     }
 
     string WashedLabel(int index)

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 public sealed partial class FarmInterface
@@ -19,13 +19,7 @@ public sealed partial class FarmInterface
 
     internal bool TryStoreLakeFish()
     {
-        // Check the resulting stack count. A partially filled fish stack can still accept one.
-        counts[LakeFish]++;
-        if (UsedSlots() > capacity)
-        {
-            counts[LakeFish]--;
-            return false;
-        }
+        if (!TryAddItem(LakeFish)) return false;
         Persist();
         return true;
     }

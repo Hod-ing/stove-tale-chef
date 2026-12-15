@@ -217,8 +217,7 @@ public sealed class GardenPlots : MonoBehaviour
         var state = plot.state;
         if (state.crop < 0)
         {
-            if (!ui.HasSeed(seed)) return;
-            ui.UseSeed(seed);
+            if (!ui.TryUseSeed(seed)) return;
             state.crop = seed;
             state.readyAt = 0;
         }
