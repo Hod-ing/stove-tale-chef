@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 public sealed partial class FarmInterface
 {
-    readonly int[,] chopped = new int[10,4];
+    readonly int[,] chopped = new int[items.Length,4];
     int choppingExperience;
     RectTransform choppingPanel, stationHint, marker;
     Text choppingClock, choppingFeedback, hintText;

@@ -15,11 +15,11 @@ public sealed partial class FarmInterface : MonoBehaviour
     static readonly Color Green = new Color32(99,132,44,255);
     static readonly Color Amber = new Color32(213,117,25,255);
 
-    readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜","钓竿","铁锅","背包扩容","番茄","土豆"};
-    readonly int[] counts = new int[10];
-    readonly int[] prices = {8,10,5,20,0,55,75,45,9,10};
+    static readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜","钓竿","铁锅","背包扩容","番茄","土豆","卷心菜","南瓜","萝卜种子","番茄种子","卷心菜种子","南瓜种子"};
+    readonly int[] counts = new int[items.Length];
+    readonly int[] prices = {8,10,5,20,0,55,75,45,9,10,12,16,4,5,5,6};
     readonly string[] modules = {"背包","菜谱","任务","商店"};
-    readonly string[] iconNames = {"Carrot","Apple","Salt","Fish","Dish","Rod","Pan","Bag","Apple","Carrot"};
+    readonly string[] iconNames = {"Carrot","Apple","Salt","Fish","Dish","Rod","Pan","Bag","Apple","Carrot","Apple","Carrot","","","",""};
     readonly Dictionary<string,Sprite> skin = new Dictionary<string,Sprite>();
     FarmhouseWalkthrough player;
     Font font;
@@ -64,6 +64,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         feedback.clip=AudioClip.Create("UI button tap",samples.Length,1,22050,false);
         feedback.clip.SetData(samples,0);
         InstallFishing();
+        InstallGarden();
         ShowMenu();
     }
 
@@ -268,6 +269,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         for(int i=0;i<counts.Length;i++)
             counts[i]=resume?PlayerPrefs.GetInt(Save+"Item"+i):i==0?4:i==1?2:i==2?2:i==6?1:0;
         LoadChopping(resume);
+        if (garden) garden.Load(resume);
         playing=true;
         Remove(ref modal);
         Remove(ref menu);
@@ -370,6 +372,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         PlayerPrefs.SetFloat(Save+"Y",p.y);
         PlayerPrefs.SetFloat(Save+"Z",p.z);
         SaveChopping();
+        if (garden) garden.Save();
         PlayerPrefs.Save();
         RefreshHud();
     }
@@ -533,10 +536,20 @@ public sealed partial class FarmInterface : MonoBehaviour
         for(int k=0;k<items.Length;k++)
         {
             int i=selected==1?items.Length-1-k:k;
-            if(i==7 || counts[i]==0 || category==1 && i>=5 && i<=6 || category==2 && (i<5 || i>6)) continue;
+            if(i==7 || counts[i]==0 || category==1 && (i==5 || i==6 || i>=FirstSeed) || category==2 && i!=5 && i!=6) continue;
             var tile=Frame(slots,"背包格",new Vector2(.5f,.5f),0,0,132,74);
             ItemIcon(tile,i,-39,1,43);
-            Label(tile,items[i]+"\n×"+counts[i]+WashedLabel(i),16,Ink,17,0,92,67);
+            bool hasIcon=skin.ContainsKey(iconNames[i]);
+            Label(tile,items[i]+"\n×"+counts[i]+WashedLabel(i),16,Ink,hasIcon?17:0,0,hasIcon?92:124,67);
+            slot++;
+        }
+        if(garden && category!=1)
+        {
+            Action(slots,garden.HasCan?"收起浇水壶":"拿起浇水壶",0,0,132,74,()=>
+            {
+                garden.ToggleCan();
+                Open("背包");
+            });
             slot++;
         }
         if(category!=2) slot+=ShowChoppedInventory(slots);
@@ -597,17 +610,23 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Shop(RectTransform card)
     {
-        int[] stock={2,5,6,7,0,1,8,9,3};
+        Action(card,"杂货",-219,164,126,38,()=>SelectShopTab(false),seedShop?Paper:Amber);
+        Action(card,"种子",-87,164,126,38,()=>SelectShopTab(true),seedShop?Amber:Paper);
+        int[] stock=seedShop?SeedStock:GeneralStock;
+        if (System.Array.IndexOf(stock,selected)<0) selected=stock[0];
         for(int slot=0;slot<stock.Length;slot++)
         {
             int index=stock[slot];
-            var product=Action(card,items[index]+"  "+prices[index],-219+slot%2*132,137-slot/2*62,126,54,() =>
+            var product=Action(card,items[index]+"  "+prices[index],-219+slot%2*132,111-slot/2*60,126,54,() =>
             {
                 selected=index;
                 Open("商店");
             },index==selected?Amber:(Color?)null);
-            ItemIcon(product.transform,index,-43,2,26);
-            product.GetComponentInChildren<Text>().rectTransform.anchoredPosition=new Vector2(12,1);
+            if(skin.ContainsKey(iconNames[index]))
+            {
+                ItemIcon(product.transform,index,-43,2,26);
+                product.GetComponentInChildren<Text>().rectTransform.anchoredPosition=new Vector2(12,1);
+            }
         }
         var sheet=Plate(card,"Purchase details",new Vector2(.5f,.5f),152,15,343,365,Light);
         Label(sheet,"金币   "+coins,21,Ink,0,133,290,38);

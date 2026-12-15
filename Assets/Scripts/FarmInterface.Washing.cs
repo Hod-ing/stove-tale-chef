@@ -3,8 +3,8 @@ using UnityEngine.UI;
 
 public sealed partial class FarmInterface
 {
-    readonly int[] washed = new int[10];
-    readonly int[] pristine = new int[10];
+    readonly int[] washed = new int[items.Length];
+    readonly int[] pristine = new int[items.Length];
     Image washFill;
     Text washProgress;
 
