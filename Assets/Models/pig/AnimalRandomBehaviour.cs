@@ -12,17 +12,27 @@ public class AnimalRandomBehaviour : MonoBehaviour
     static readonly int Speed = Animator.StringToHash("Speed");
     float timer, currentSpeed;
     Vector3 localHeading = Vector3.forward;
+    Quaternion heading;
+    Terrain terrain;
+    float hoofOffset;
 
     void Awake()
     {
         if(!anim) anim=GetComponent<Animator>();
         anim.applyRootMotion=false;
+        heading=Quaternion.Euler(0,transform.eulerAngles.y,0);
+        transform.rotation=heading;
         Transform head=null, hips=null;
+        float lowestHoof=float.PositiveInfinity;
         foreach(var bone in GetComponentsInChildren<Transform>())
         {
             if(bone.name=="Head") head=bone;
             else if(bone.name=="Hips") hips=bone;
+            if(bone.name.EndsWith("ToeBase")) lowestHoof=Mathf.Min(lowestHoof,bone.position.y);
         }
+        terrain=Terrain.activeTerrain;
+        if(!float.IsInfinity(lowestHoof)) hoofOffset=transform.position.y-lowestHoof+.015f;
+        PlaceOnTerrain(transform.position);
         if(head && hips)
         {
             var facing=transform.InverseTransformDirection(head.position-hips.position);
@@ -43,16 +53,30 @@ public class AnimalRandomBehaviour : MonoBehaviour
     void Advance(float delta)
     {
         float speed=Mathf.Max(0,currentSpeed);
-        var forward=Vector3.ProjectOnPlane(transform.TransformDirection(localHeading),Vector3.up).normalized;
-        transform.position+=forward*(speed*delta);
+        PlaceOnTerrain(transform.position+heading*localHeading*(speed*delta));
         anim.SetFloat(Speed,speed);
+    }
+
+    void LateUpdate() => transform.rotation=heading;
+
+    void PlaceOnTerrain(Vector3 position)
+    {
+        if(terrain)
+        {
+            var origin=terrain.transform.position;
+            var size=terrain.terrainData.size;
+            position.x=Mathf.Clamp(position.x,origin.x+.25f,origin.x+size.x-.25f);
+            position.z=Mathf.Clamp(position.z,origin.z+.25f,origin.z+size.z-.25f);
+            position.y=terrain.SampleHeight(position)+origin.y+hoofOffset;
+        }
+        transform.position=position;
     }
 
     void SetRandomState()
     {
         int state=Random.Range(0,3);
         currentSpeed=state==0?0:state==1?walkSpeed:runSpeed;
-        if(currentSpeed>0) transform.Rotate(0,Random.Range(-90f,90f),0,Space.World);
+        if(currentSpeed>0) heading=Quaternion.Euler(0,Random.Range(-90f,90f),0)*heading;
         timer=Random.Range(changeIntervalMin,changeIntervalMax);
     }
 }
