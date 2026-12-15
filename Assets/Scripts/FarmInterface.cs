@@ -49,21 +49,11 @@ public sealed partial class FarmInterface : MonoBehaviour
     void Initialize(FarmhouseWalkthrough walkthrough)
     {
         player = walkthrough;
-        foreach (var sprite in Resources.LoadAll<Sprite>("FarmUiSkin"))
-            skin.Add(sprite.name,sprite);
-        font = Font.CreateDynamicFontFromOSFont(new[] {"Microsoft YaHei UI","Microsoft YaHei","SimHei","Noto Sans CJK SC","Arial"},32);
-        if (!font) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        LoadStyle();
+        var layout=FindObjectOfType<FarmSceneUi>(true);
+        if(layout) canvas=layout.StartRuntime();
+        else canvas=CreateCanvas(transform);
         if (!FindObjectOfType<EventSystem>()) new GameObject("UI Event System",typeof(EventSystem),typeof(StandaloneInputModule));
-        var overlay = new GameObject("Canvas • Screen Space Overlay",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
-        overlay.transform.SetParent(transform,false);
-        var layer = overlay.GetComponent<Canvas>();
-        layer.renderMode = RenderMode.ScreenSpaceOverlay;
-        layer.sortingOrder = 100;
-        var scaler = overlay.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1440,900);
-        scaler.matchWidthOrHeight = .5f;
-        canvas = (RectTransform)overlay.transform;
         AudioListener.volume = PlayerPrefs.GetFloat(Save+"Audio",.8f);
         soundVolume = PlayerPrefs.GetFloat(Save+"Effects",.8f);
         feedback=gameObject.AddComponent<AudioSource>();
@@ -74,6 +64,29 @@ public sealed partial class FarmInterface : MonoBehaviour
         feedback.clip=AudioClip.Create("UI button tap",samples.Length,1,22050,false);
         feedback.clip.SetData(samples,0);
         ShowMenu();
+    }
+
+    void LoadStyle()
+    {
+        foreach (var sprite in Resources.LoadAll<Sprite>("FarmUiSkin"))
+            skin.Add(sprite.name,sprite);
+        if(Application.isPlaying)
+            font = Font.CreateDynamicFontFromOSFont(new[] {"Microsoft YaHei UI","Microsoft YaHei","SimHei","Noto Sans CJK SC","Arial"},32);
+        if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+    }
+
+    static RectTransform CreateCanvas(Transform parent)
+    {
+        var overlay = new GameObject("Canvas • Screen Space Overlay",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+        if(parent) overlay.transform.SetParent(parent,false);
+        var layer = overlay.GetComponent<Canvas>();
+        layer.renderMode = RenderMode.ScreenSpaceOverlay;
+        layer.sortingOrder = 100;
+        var scaler = overlay.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1440,900);
+        scaler.matchWidthOrHeight = .5f;
+        return (RectTransform)overlay.transform;
     }
 
     void Update()
@@ -212,6 +225,27 @@ public sealed partial class FarmInterface : MonoBehaviour
         Remove(ref hud);
         Remove(ref modal);
         Remove(ref menu);
+        var layout=canvas.GetComponent<FarmSceneUi>();
+        if(layout)
+        {
+            menu=layout.Copy(layout.MainMenu,font);
+            Bind(menu,"开始游戏",RequestNewGame);
+            Bind(menu,"继续游戏",()=>StartGame(true)).interactable=PlayerPrefs.HasKey(Save+"Game");
+            Bind(menu,"设置",()=>Open("设置"));
+            Bind(menu,"退出游戏",()=>Confirm("确定退出游戏吗？",Quit));
+            return;
+        }
+        BuildMenuLayout();
+    }
+
+    void RequestNewGame()
+    {
+        if(PlayerPrefs.HasKey(Save+"Game")) Confirm("开始新游戏会覆盖现有进度。",()=>StartGame(false));
+        else StartGame(false);
+    }
+
+    void BuildMenuLayout()
+    {
         menu = Full("主菜单",new Color(.12f,.07f,.03f,.16f));
         var title = Frame(menu,"Title sign",new Vector2(.50f,.75f),0,0,560,174);
         ApplySkin(title,"Heading");
@@ -219,11 +253,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         var ribbon = Plate(title,"Title ribbon",new Vector2(.5f,.5f),0,-63,400,46,new Color32(153,63,33,255));
         Label(ribbon,"从厨房小白到大厨",25,Light,0,0,384,42);
         var links = Rect(menu,"Main menu actions",new Vector2(.77f,.42f),0,0,260,300);
-        Action(links,"开始游戏",0,102,240,62,() =>
-        {
-            if (PlayerPrefs.HasKey(Save+"Game")) Confirm("开始新游戏会覆盖现有进度。",() => StartGame(false));
-            else StartGame(false);
-        },Amber);
+        Action(links,"开始游戏",0,102,240,62,RequestNewGame,Amber);
         Action(links,"继续游戏",0,32,240,56,() => StartGame(true)).interactable=PlayerPrefs.HasKey(Save+"Game");
         Action(links,"设置",0,-34,240,56,() => Open("设置"));
         Action(links,"退出游戏",0,-100,240,56,() => Confirm("确定退出游戏吗？",Quit));
@@ -260,6 +290,23 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void BuildHud()
     {
+        var layout=canvas.GetComponent<FarmSceneUi>();
+        if(layout)
+        {
+            hud=layout.Copy(layout.Hud,font);
+            experience=FarmSceneUi.Find<Text>(hud,"经验文字");
+            experienceFill=FarmSceneUi.Find<Image>(hud,"Experience fill");
+            balance=FarmSceneUi.Find<Text>(hud,"金币文字");
+            order=FarmSceneUi.Find<Text>(hud,"订单文字");
+            mapMarker=FarmSceneUi.Find<RectTransform>(hud,"Player");
+            for(int i=0;i<beltCounts.Length;i++) beltCounts[i]=FarmSceneUi.Find<Text>(hud,"数量 "+(i+1));
+        }
+        else BuildHudLayout();
+        RefreshHud();
+    }
+
+    void BuildHudLayout()
+    {
         hud=Full("游戏 HUD",Color.clear);
         var status=Frame(hud,"等级与状态",new Vector2(0,1),190,-71,330,100);
         Plate(status,"Experience track",new Vector2(.5f,.5f),0,20,290,28,Light);
@@ -268,11 +315,14 @@ public sealed partial class FarmInterface : MonoBehaviour
         experienceFill.type=Image.Type.Filled;
         experienceFill.fillMethod=Image.FillMethod.Horizontal;
         experience=Label(status,"",19,Ink,0,20,275,29,TextAnchor.MiddleLeft);
+        experience.name="经验文字";
         Plate(status,"Stamina bar",new Vector2(.5f,.5f),0,-18,290,25,Green);
         Label(status,"体力 60 / 60",17,Light,0,-18,250,27);
         var wallet=Frame(hud,"金币和订单",new Vector2(1,1),-378,-76,255,110);
         balance=Label(wallet,"",22,Ink,0,22,215,33);
+        balance.name="金币文字";
         order=Label(wallet,"",18,Ink,0,-18,220,38);
+        order.name="订单文字";
         var map=Frame(hud,"简图",new Vector2(1,1),-143,-108,175,165);
         Plate(map,"Fields",new Vector2(.5f,.5f),0,0,146,136,new Color32(136,155,76,255));
         Plate(map,"Lake",new Vector2(.5f,.5f),-37,31,62,46,new Color32(89,155,157,255));
@@ -287,10 +337,10 @@ public sealed partial class FarmInterface : MonoBehaviour
             ItemIcon(slot,beltItems[i],-16,1,40);
             Label(slot,(i+1).ToString(),13,Ink,-39,20,22,16);
             beltCounts[i]=Label(slot,"",17,Ink,24,-4,48,34);
+            beltCounts[i].name="数量 "+(i+1);
         }
         Label(belt,"B 背包     R 菜谱     J 任务     M 商店     Esc 暂停",18,Light,0,62,730,30)
             .gameObject.AddComponent<Shadow>().effectColor=Ink;
-        RefreshHud();
     }
 
     void RefreshHud()
@@ -330,12 +380,34 @@ public sealed partial class FarmInterface : MonoBehaviour
         player.MenusOpen=true;
         player.SetCursor();
         if(playing) Time.timeScale=0;
+        var layout=canvas.GetComponent<FarmSceneUi>();
+        RectTransform card;
+        if(layout)
+        {
+            modal=layout.Copy(layout.Module,font);
+            card=FarmSceneUi.Find<RectTransform>(modal,"模块面板");
+            FarmSceneUi.Find<Text>(card,"模块标题").text=name;
+            Bind(card,"×",Back);
+        }
+        else card=BuildModuleLayout(name);
+        PopulateModule(name,card);
+    }
+
+    RectTransform BuildModuleLayout(string name)
+    {
         modal=Full(name,new Color(.14f,.08f,.03f,.44f));
-        var card=Frame(modal,name,new Vector2(.5f,.5f),0,0,730,540);
+        var card=Frame(modal,"模块面板",new Vector2(.5f,.5f),0,0,730,540);
         var heading=Plate(card,"Wooden heading",new Vector2(.5f,.5f),0,249,285,55,Wood);
         ApplySkin(heading,"Heading");
-        Label(heading,name,32,Light,0,0,275,52).fontStyle=FontStyle.Bold;
+        var title=Label(heading,name,32,Light,0,0,275,52);
+        title.name="模块标题";
+        title.fontStyle=FontStyle.Bold;
         Action(card,"×",329,235,42,42,Back,Edge);
+        return card;
+    }
+
+    void PopulateModule(string name,RectTransform card)
+    {
         switch(name)
         {
             case "游戏暂停":
@@ -587,6 +659,8 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void OnDestroy() => Time.timeScale=1;
 }
+
+
 
 
 
