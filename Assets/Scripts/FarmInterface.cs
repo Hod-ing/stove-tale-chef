@@ -67,6 +67,8 @@ public sealed partial class FarmInterface : MonoBehaviour
         InstallFishing();
         InstallGarden();
         LocateKitchen();
+        InstallVillagers();
+        InstallBench();
         ShowMenu();
     }
 
@@ -279,7 +281,9 @@ public sealed partial class FarmInterface : MonoBehaviour
         LoadChopping(resume);
         int previous = PlayerPrefs.GetInt(Save+"Delivered") == 1 ? 1 : 0;
         orders = new KitchenOrders(counts, chopped, resume ? PlayerPrefs.GetInt(Save+"Orders", previous) : 0);
+        saltClaimed = resume && PlayerPrefs.GetInt(Save+"MerchantSalt") == 1;
         selectedRecipe = orders.Current ?? KitchenOrders.StirFry;
+        LoadStamina(resume);
         if (garden) garden.Load(resume);
         playing=true;
         Remove(ref modal);
@@ -316,6 +320,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             for(int i=0;i<beltCounts.Length;i++) beltCounts[i]=FarmSceneUi.Find<Text>(hud,"数量 "+(i+1));
         }
         else BuildHudLayout();
+        BindStamina();
         RefreshHud();
     }
 
@@ -362,8 +367,9 @@ public sealed partial class FarmInterface : MonoBehaviour
         if (!hud) return;
         balance.text="金币   "+coins;
         order.text=orders == null ? "追踪 · 盐炒萝卜 × 1" : OrderHint();
-        int xp=(orders?.Experience ?? 0)+choppingExperience;
-        int level=xp>=220?3:xp>=100?2:1;
+        RefreshStamina();
+        int xp=Experience;
+        int level=Level;
         int next=xp>=220?370:xp>=100?220:100;
         experience.text=$"等级 {level}     经验 {xp} / {next}";
         experienceFill.fillAmount=Mathf.Clamp01((float)xp/next);
@@ -383,6 +389,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         PlayerPrefs.SetInt(Save+"Coins",coins);
         PlayerPrefs.SetInt(Save+"Delivered",orders.Completed > 0 ? 1 : 0);
         PlayerPrefs.SetInt(Save+"Orders",orders.Completed);
+        PlayerPrefs.SetInt(Save+"MerchantSalt", saltClaimed ? 1 : 0);
         PlayerPrefs.SetInt(Save+"Capacity",capacity);
         for(int i=0;i<counts.Length;i++) PlayerPrefs.SetInt(Save+"Item"+i,counts[i]);
         Vector3 p=player.transform.position;
@@ -390,6 +397,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         PlayerPrefs.SetFloat(Save+"Y",p.y);
         PlayerPrefs.SetFloat(Save+"Z",p.z);
         SaveChopping();
+        SaveStamina();
         if (garden) garden.Save();
         PlayerPrefs.Save();
         RefreshHud();
@@ -397,6 +405,7 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Open(string name)
     {
+        LeaveConversation();
         Remove(ref modal);
         screen=name;
         player.MenusOpen=true;
@@ -452,6 +461,7 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Back()
     {
+        LeaveConversation();
         Remove(ref modal);
         screen=null;
         Time.timeScale=1;
@@ -645,6 +655,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     void OnDestroy()
     {
         if (bell) Destroy(bell);
+        if (contactShade) Destroy(contactShade);
         Time.timeScale=1;
     }
 }

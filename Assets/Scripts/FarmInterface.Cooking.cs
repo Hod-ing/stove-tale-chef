@@ -53,6 +53,12 @@ public sealed partial class FarmInterface
             if (byWindow && byStove) hint = "R 打开灶台菜谱     J 查看窗口订单";
             else if (byWindow) hint = "交付窗 · J 查看订单并敲铃交付";
             else if (byStove) hint = "灶台 · R 选择菜谱并开锅";
+            else if (NearBench())
+            {
+                hint = stamina < staminaLimit ? "厨房长凳 · G 休息并恢复体力" : "厨房长凳 · 体力充沛";
+                if (stamina < staminaLimit && Input.GetKeyDown(KeyCode.G)) Rest();
+            }
+            else hint = VillagerHint();
         }
         HintAtBoard(hint, this);
     }
@@ -65,7 +71,7 @@ public sealed partial class FarmInterface
         if (orders.CanCook(recipe)) return "去灶台开锅 · R";
         int ingredient = orders.Prepared(KitchenOrders.Carrot) < recipe.Carrots ? KitchenOrders.Carrot :
             orders.Prepared(KitchenOrders.Fish) < recipe.FishFillets ? KitchenOrders.Fish : KitchenOrders.Salt;
-        if (ingredient == KitchenOrders.Salt) return "去商店买盐 · M";
+        if (ingredient == KitchenOrders.Salt) return CanClaimSalt ? "找铜扣领盐 · T" : "去商店买盐 · M";
         if (WashedCount(ingredient) > 0) return $"砧板切{items[ingredient]} · 右键";
         if (counts[ingredient] > 0) return $"水槽洗{items[ingredient]} · E";
         return ingredient == KitchenOrders.Fish ? "去栈桥钓鱼 · 右键" : "去菜地采萝卜 · 右键";
@@ -198,6 +204,9 @@ public sealed partial class FarmInterface
         Label(ticket, $"{recipe.Customer}的订单", 30, Ink, 0, 60, 520, 44).fontStyle = FontStyle.Bold;
         Label(ticket, $"{recipe.Name} × 1    普通及以上", 23, Ink, 0, 7, 520, 38);
         Label(ticket, $"基础奖励  {recipe.Coins} 金币    {recipe.Experience} 经验", 20, Wood, 0, -46, 520, 36);
+        Label(card, recipe == KitchenOrders.StirFry ? "面向屋前的萝卜婶按 T 交谈" :
+            CanClaimSalt ? "按 T 和栈桥边的阿鲤交谈，或向屋前货箱旁的铜扣领盐" : "面向栈桥边的阿鲤按 T 交谈",
+            17, Wood, 0, -211, 598, 32);
         if (orders.Dishes(recipe) == 0)
         {
             string request = recipe == KitchenOrders.StirFry

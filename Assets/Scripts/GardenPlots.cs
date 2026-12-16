@@ -209,7 +209,7 @@ public sealed class GardenPlots : MonoBehaviour
         string name = ui.CropName(Produce[state.crop]);
         if (state.readyAt == 0) return HasCan ? $"右键：给{name}浇水" : $"{name}等待浇水 · H 拿起浇水壶";
         long remaining = state.readyAt - now;
-        return remaining > 0 ? $"{name}生长中 · {remaining / 60}:{remaining % 60:00}" : $"右键：采摘{name}";
+        return remaining > 0 ? $"{name}生长中 · {remaining / 60}:{remaining % 60:00}" : $"右键：采摘{name} · 体力 −{FarmInterface.HarvestCost}";
     }
 
     void Interact(Plot plot, long now)
@@ -231,11 +231,7 @@ public sealed class GardenPlots : MonoBehaviour
         else if (state.readyAt <= now)
         {
             int item = Produce[state.crop];
-            if (!ui.TryPickCrop(item))
-            {
-                ui.GardenNotice("背包已满");
-                return;
-            }
+            if (!ui.TryPickCrop(item)) return;
             state.crop = -1;
             state.readyAt = 0;
             ui.GardenNotice($"获得 {ui.CropName(item)} ×1");

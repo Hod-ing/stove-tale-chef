@@ -28,6 +28,4 @@ public sealed partial class FarmInterface
     internal bool TryUseSeed(int crop) => TryRemoveItem(FirstSeed + crop, 1);
     internal void SaveGardenProgress() => Persist();
     internal void GardenNotice(string text) => Notice(text);
-
-    internal bool TryPickCrop(int item) => TryAddItem(item);
 }

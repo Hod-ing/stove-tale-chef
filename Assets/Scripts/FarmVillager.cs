@@ -1,0 +1,108 @@
+using UnityEngine;
+
+// The three rigs share bone names, but their unit scales, pivots and local axes differ.
+public sealed class FarmVillager : MonoBehaviour
+{
+    public enum Role { Aunt, Fisher, Merchant }
+    public Role Identity { get; private set; }
+    public Vector3 Face => head.position + Vector3.up * .09f;
+    public Transform Listener { get; set; }
+
+    Transform chest, head;
+    Quaternion restChest, restHead;
+    float phase, turn;
+
+    public static FarmVillager Spawn(Role role, Vector3 ground, float yaw, Transform listener)
+    {
+        string path = "Villagers/" + role;
+        var model = Resources.Load<GameObject>(path);
+        var fabric = Resources.Load<Material>(path + "Fabric");
+        if (!model || !fabric)
+        {
+            Debug.LogError($"缺少村民模型或材质 {path}");
+            return null;
+        }
+
+        string title = role == Role.Aunt ? "萝卜婶" : role == Role.Fisher ? "阿鲤" : "铜扣";
+        float height = role == Role.Aunt ? 1.60f : role == Role.Fisher ? 1.72f : 1.75f;
+        var actor = new GameObject(title).AddComponent<FarmVillager>();
+        actor.Identity = role;
+        actor.Listener = listener;
+        actor.phase = (int)role * 2.1f;
+        var body = Instantiate(model, actor.transform, false);
+        var skin = body.GetComponentInChildren<SkinnedMeshRenderer>();
+        if (!skin || !actor.Fit(body.transform, skin, height))
+        {
+            Debug.LogError($"{title} 的模型缺少蒙皮或必要的骨骼");
+            Discard(actor.gameObject);
+            return null;
+        }
+        skin.sharedMaterial = fabric;
+        if (body.TryGetComponent<Animator>(out var animator)) animator.enabled = false;
+        var capsule = actor.gameObject.AddComponent<CapsuleCollider>();
+        capsule.height = height;
+        capsule.radius = role == Role.Merchant ? .31f : .26f;
+        capsule.center = Vector3.up * (height * .5f);
+        actor.transform.SetPositionAndRotation(ground, Quaternion.Euler(0, yaw, 0));
+        return actor;
+    }
+
+    static void Discard(Object item)
+    {
+        if (Application.isPlaying) Destroy(item);
+        else DestroyImmediate(item);
+    }
+
+    bool Fit(Transform body, SkinnedMeshRenderer skin, float height)
+    {
+        var bones = body.GetComponentsInChildren<Transform>(true);
+        Transform Bone(string key) => System.Array.Find(bones, b => b.name == key);
+        head = Bone("Head");
+        chest = Bone("Spine2");
+        var left = Bone("LeftFoot");
+        var right = Bone("RightFoot");
+        var toeL = Bone("LeftToeBase");
+        var toeR = Bone("RightToeBase");
+        if (!head || !chest || !left || !right || !toeL || !toeR) return false;
+        restHead = head.localRotation;
+        restChest = chest.localRotation;
+
+        Vector3 forward = toeL.position - left.position + toeR.position - right.position;
+        forward.y = 0;
+        if (forward.sqrMagnitude < .000001f) return false;
+        body.rotation = Quaternion.Inverse(Quaternion.LookRotation(forward)) * body.rotation;
+
+        // The relaxed pose is the FBX bind pose. Map its vertical bounds to metres once.
+        // Using the skinned renderer's padded bounds can leave feet floating above the ground.
+        var bounds = skin.sharedMesh.bounds;
+        var m = skin.transform.localToWorldMatrix;
+        var e = bounds.extents;
+        float halfHeight = Mathf.Abs(m.m10 * e.x) + Mathf.Abs(m.m11 * e.y) + Mathf.Abs(m.m12 * e.z);
+        if (halfHeight < .001f) return false;
+        float bottom = m.MultiplyPoint3x4(bounds.center).y - halfHeight;
+        var anchor = (left.position + right.position) * .5f;
+        anchor.y = bottom;
+        float scale = height / (2 * halfHeight);
+        body.localScale *= scale;
+        body.localPosition = (body.localPosition - anchor) * scale;
+        return true;
+    }
+
+    void LateUpdate()
+    {
+        float wave = Mathf.Sin(Time.unscaledTime * 1.85f + phase);
+        float target = 0;
+        if (Listener)
+        {
+            var offset = transform.InverseTransformPoint(Listener.position);
+            offset.y = 0;
+            if (offset.z > 0 && offset.sqrMagnitude < 12.25f)
+                target = Mathf.Clamp(Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg, -27, 27);
+        }
+        turn = Mathf.MoveTowards(turn, target, 68 * Time.unscaledDeltaTime);
+        Vector3 axis = chest.parent.InverseTransformDirection(transform.right);
+        chest.localRotation = Quaternion.AngleAxis(.8f * wave, axis) * restChest;
+        head.localRotation = Quaternion.AngleAxis(turn, head.parent.InverseTransformDirection(Vector3.up))
+            * Quaternion.AngleAxis(-1.3f * wave, head.parent.InverseTransformDirection(transform.right)) * restHead;
+    }
+}

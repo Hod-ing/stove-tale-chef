@@ -51,9 +51,13 @@ public sealed partial class FarmInterface
     void EatInventoryFood()
     {
         int item = inventorySelection;
-        if (!CanEat(item) || !TryRemoveItem(item, 1)) return;
+        if (!CanEat(item)) return;
+        int energy = Mathf.Min(staminaLimit - stamina, FoodEnergy(item));
+        if (energy <= 0) { Notice("体力已满，食物留着稍后再吃吧"); return; }
+        if (!TryRemoveItem(item, 1)) return;
+        stamina += energy;
         Persist();
         Open("背包");
-        Notice($"已食用 {items[item]} ×1");
+        Notice($"食用 {items[item]} ×1 · 体力 +{energy}");
     }
 }

@@ -120,7 +120,7 @@ public sealed class LakesideFishing : MonoBehaviour
         {
             bool near = ui.CanApproachBoard &&
                 (player.transform.position - basePosition).sqrMagnitude <= interactionDistance * interactionDistance;
-            ui.HintAtBoard(near ? "鼠标右键：钓鱼" : null, this);
+            ui.HintAtBoard(near ? $"鼠标右键：钓鱼 · 抛竿消耗 {FarmInterface.CastCost} 体力" : null, this);
             if (near && Input.GetMouseButtonDown(1)) Begin();
             return;
         }
@@ -199,6 +199,7 @@ public sealed class LakesideFishing : MonoBehaviour
 
     void Cast()
     {
+        if (!ui.TryCast()) { Finish(null); return; }
         rod.rotation = Quaternion.AngleAxis(36, Vector3.Cross(Vector3.up, forward)) * restingRotation;
         tip = fallbackRod ? rod.TransformPoint(Vector3.up * 1.85f) : rod.position + forward * .8f + Vector3.up;
         bobber.position = tip;

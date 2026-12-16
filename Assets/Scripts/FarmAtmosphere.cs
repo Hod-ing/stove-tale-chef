@@ -30,6 +30,13 @@ public sealed class FarmAtmosphere : MonoBehaviour
 
     void Configure(Transform[] cloudPieces,Transform[] smokePuffs)
     {
+        // Keep detail in the chef's white hat and faces under the warm afternoon sun.
+        var sun = RenderSettings.sun;
+        if (sun && sun.name == "Late afternoon sun")
+        {
+            sun.intensity = .68f;
+            sun.color = new Color(1f, .91f, .79f);
+        }
         clouds=cloudPieces;
         smoke=smokePuffs;
         cloudOrigins=clouds.Select(cloud=>cloud.localPosition).ToArray();
