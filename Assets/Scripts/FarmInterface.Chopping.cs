@@ -18,7 +18,7 @@ public sealed partial class FarmInterface
         choppingExperience=resume?PlayerPrefs.GetInt(Save+"ChopXp"):0;
         for(int i=0;i<counts.Length;i++)
         for(int q=0;q<4;q++)
-            chopped[i,q]=resume?PlayerPrefs.GetInt(Save+$"Chop{i}.{q}"):0;
+            chopped[i,q]=resume?Mathf.Max(0,PlayerPrefs.GetInt(Save+$"Chop{i}.{q}")):0;
     }
 
     void SaveChopping()
@@ -28,13 +28,6 @@ public sealed partial class FarmInterface
         for(int i=0;i<counts.Length;i++)
         for(int q=0;q<4;q++)
             PlayerPrefs.SetInt(Save+$"Chop{i}.{q}",chopped[i,q]);
-    }
-
-    int ChoppedSlots()
-    {
-        int slots=0;
-        foreach(int count in chopped) slots+=(count+4)/5;
-        return slots;
     }
 
     public bool CanFitChopping(int index,int quantity)
@@ -160,5 +153,3 @@ public sealed partial class FarmInterface
     }
     public void CloseChopping() => Remove(ref choppingPanel);
 }
-
-

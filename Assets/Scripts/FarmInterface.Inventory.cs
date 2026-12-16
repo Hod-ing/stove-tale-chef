@@ -23,30 +23,7 @@ public sealed partial class FarmInterface
         return true;
     }
 
-    bool TryCookCarrots()
-    {
-        const int carrot = 0, salt = 2, dish = 4;
-        if (counts[carrot] < 2 || counts[salt] < 1)
-        {
-            Notice("食材不足");
-            return false;
-        }
-
-        int washedCarrots = Mathf.Max(0, 2 - UnwashedCount(carrot));
-        counts[carrot] -= 2;
-        counts[salt]--;
-        if (!TryAddItem(dish))
-        {
-            counts[carrot] += 2;
-            counts[salt]++;
-            Notice("背包空间不足");
-            return false;
-        }
-        ConsumeWashed(carrot, washedCarrots);
-        return true;
-    }
-
-    static bool CanEat(int item) => item == 0 || item == 1 || item == 4 || item == 8 || item == 10;
+    static bool CanEat(int item) => item == 0 || item == 1 || KitchenOrders.IsDish(item) || item == 8 || item == 10;
 
     void BindInventoryFood(RectTransform tile, int item, Button use)
     {
@@ -66,7 +43,9 @@ public sealed partial class FarmInterface
     {
         bool available = CanEat(inventorySelection) && counts[inventorySelection] > 0 && category != 2;
         use.interactable = available;
-        use.GetComponentInChildren<Text>().text = available ? $"食用 {items[inventorySelection]} ×1" : "选择可食用物品";
+        var caption = use.GetComponentInChildren<Text>();
+        caption.fontSize = available && KitchenOrders.IsDish(inventorySelection) ? 16 : 20;
+        caption.text = available ? $"食用 {items[inventorySelection]} ×1" : "选择可食用物品";
     }
 
     void EatInventoryFood()

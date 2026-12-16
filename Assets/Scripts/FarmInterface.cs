@@ -15,11 +15,12 @@ public sealed partial class FarmInterface : MonoBehaviour
     static readonly Color Green = new Color32(99,132,44,255);
     static readonly Color Amber = new Color32(213,117,25,255);
 
-    static readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜","钓竿","铁锅","背包扩容","番茄","土豆","卷心菜","南瓜","萝卜种子","番茄种子","卷心菜种子","南瓜种子"};
+    static readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜·普通","钓竿","铁锅","背包扩容","番茄","土豆","卷心菜","南瓜","萝卜种子","番茄种子","卷心菜种子","南瓜种子",
+        "炒萝卜·良好","炒萝卜·完美","清汤鱼·普通","清汤鱼·良好","清汤鱼·完美"};
     readonly int[] counts = new int[items.Length];
-    readonly int[] prices = {8,10,5,20,0,55,75,45,9,10,12,16,4,5,5,6};
+    readonly int[] prices = {8,10,5,20,0,55,75,45,9,10,12,16,4,5,5,6,0,0,0,0,0};
     readonly string[] modules = {"背包","菜谱","任务","商店"};
-    readonly string[] iconNames = {"Carrot","Apple","Salt","Fish","Dish","Rod","Pan","Bag","Apple","Carrot","Apple","Carrot","","","",""};
+    readonly string[] iconNames = {"Carrot","Apple","Salt","Fish","Dish","Rod","Pan","Bag","Apple","Carrot","Apple","Carrot","","","","","Dish","Dish","Dish","Dish","Dish"};
     readonly Dictionary<string,Sprite> skin = new Dictionary<string,Sprite>();
     FarmhouseWalkthrough player;
     Font font;
@@ -33,7 +34,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     CanvasGroup toast;
     float toastUntil, soundVolume;
     int coins, capacity, selected, category;
-    bool playing, delivered;
+    bool playing;
     string screen;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -65,6 +66,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         feedback.clip.SetData(samples,0);
         InstallFishing();
         InstallGarden();
+        LocateKitchen();
         ShowMenu();
     }
 
@@ -73,7 +75,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         foreach (var sprite in Resources.LoadAll<Sprite>("FarmUiSkin"))
             skin.Add(sprite.name,sprite);
         if(Application.isPlaying)
-            font = Font.CreateDynamicFontFromOSFont(new[] {"Microsoft YaHei UI","Microsoft YaHei","SimHei","Noto Sans CJK SC","Arial"},32);
+            font = Font.CreateDynamicFontFromOSFont(new[] {"Microsoft YaHei UI","Microsoft YaHei","SimHei","PingFang SC","Heiti SC","Noto Sans CJK SC","Arial"},32);
         if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     }
 
@@ -94,6 +96,11 @@ public sealed partial class FarmInterface : MonoBehaviour
     void Update()
     {
         if (ChoppingActive) return;
+        if (stoveRound != null)
+        {
+            UpdateCooking();
+            return;
+        }
         if (playing && Input.GetKeyDown(KeyCode.Escape))
         {
             if (modal) Back();
@@ -106,6 +113,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             else if (Input.GetKeyDown(KeyCode.J)) Open("任务");
             else if (Input.GetKeyDown(KeyCode.M)) Open("商店");
         }
+        UpdateKitchenHint();
         if (toast && toast.gameObject.activeSelf && Time.unscaledTime >= toastUntil) toast.gameObject.SetActive(false);
         if (mapMarker && playing)
         {
@@ -264,12 +272,14 @@ public sealed partial class FarmInterface : MonoBehaviour
     void StartGame(bool resume)
     {
         coins=resume?PlayerPrefs.GetInt(Save+"Coins"):60;
-        delivered=resume && PlayerPrefs.GetInt(Save+"Delivered")==1;
         capacity=resume?PlayerPrefs.GetInt(Save+"Capacity",8):8;
         for(int i=0;i<counts.Length;i++)
             counts[i]=resume?Mathf.Max(0,PlayerPrefs.GetInt(Save+"Item"+i)):i==0?4:i==1?2:i==2?2:i==6?1:0;
         inventorySelection=-1;
         LoadChopping(resume);
+        int previous = PlayerPrefs.GetInt(Save+"Delivered") == 1 ? 1 : 0;
+        orders = new KitchenOrders(counts, chopped, resume ? PlayerPrefs.GetInt(Save+"Orders", previous) : 0);
+        selectedRecipe = orders.Current ?? KitchenOrders.StirFry;
         if (garden) garden.Load(resume);
         playing=true;
         Remove(ref modal);
@@ -351,13 +361,19 @@ public sealed partial class FarmInterface : MonoBehaviour
     {
         if (!hud) return;
         balance.text="金币   "+coins;
-        order.text=delivered?"当前订单已交付":"追踪 · 炒萝卜 × 1";
-        int xp=(delivered?100:0)+choppingExperience;
+        order.text=orders == null ? "追踪 · 盐炒萝卜 × 1" : OrderHint();
+        int xp=(orders?.Experience ?? 0)+choppingExperience;
         int level=xp>=220?3:xp>=100?2:1;
         int next=xp>=220?370:xp>=100?220:100;
         experience.text=$"等级 {level}     经验 {xp} / {next}";
         experienceFill.fillAmount=Mathf.Clamp01((float)xp/next);
-        for(int i=0;i<beltItems.Length;i++) beltCounts[i].text="×"+counts[beltItems[i]];
+        for(int i=0;i<beltItems.Length;i++)
+        {
+            int count = beltItems[i] == 4 && orders != null
+                ? orders.Dishes(KitchenOrders.StirFry) + orders.Dishes(KitchenOrders.Soup)
+                : counts[beltItems[i]];
+            beltCounts[i].text="×"+count;
+        }
     }
 
     void Persist()
@@ -365,7 +381,8 @@ public sealed partial class FarmInterface : MonoBehaviour
         if (!playing) return;
         PlayerPrefs.SetInt(Save+"Game",1);
         PlayerPrefs.SetInt(Save+"Coins",coins);
-        PlayerPrefs.SetInt(Save+"Delivered",delivered?1:0);
+        PlayerPrefs.SetInt(Save+"Delivered",orders.Completed > 0 ? 1 : 0);
+        PlayerPrefs.SetInt(Save+"Orders",orders.Completed);
         PlayerPrefs.SetInt(Save+"Capacity",capacity);
         for(int i=0;i<counts.Length;i++) PlayerPrefs.SetInt(Save+"Item"+i,counts[i]);
         Vector3 p=player.transform.position;
@@ -506,12 +523,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         slider.onValueChanged.AddListener(value=>changed(value));
     }
 
-    int UsedSlots()
-    {
-        int used=0;
-        foreach(int count in counts) used+=Mathf.CeilToInt(count/5f);
-        return used+ChoppedSlots();
-    }
+    int UsedSlots() => KitchenOrders.UsedSlots(counts, chopped);
 
     void Inventory(RectTransform card)
     {
@@ -539,11 +551,13 @@ public sealed partial class FarmInterface : MonoBehaviour
         for(int k=0;k<items.Length;k++)
         {
             int i=reverseInventory?items.Length-1-k:k;
-            if(i==7 || counts[i]==0 || category==1 && (i==5 || i==6 || i>=FirstSeed) || category==2 && i!=5 && i!=6) continue;
+            bool tool = i==5 || i==6;
+            bool seed = i>=FirstSeed && i<FirstSeed+SeedStock.Length;
+            if(i==7 || counts[i]==0 || category==1 && (tool || seed) || category==2 && !tool) continue;
             var tile=Frame(slots,"背包格",new Vector2(.5f,.5f),0,0,132,74);
             ItemIcon(tile,i,-39,1,43);
             bool hasIcon=skin.ContainsKey(iconNames[i]);
-            Label(tile,items[i]+"\n×"+counts[i]+WashedLabel(i),16,Ink,hasIcon?17:0,0,hasIcon?92:124,67);
+            Label(tile,items[i]+"\n×"+counts[i]+WashedLabel(i),KitchenOrders.IsDish(i)?14:16,Ink,hasIcon?17:0,0,hasIcon?92:124,67);
             BindInventoryFood(tile,i,use);
             slot++;
         }
@@ -561,42 +575,6 @@ public sealed partial class FarmInterface : MonoBehaviour
         if(slot==0) Label(card,"这个分类还是空的",22,Ink,48,66,420,48);
         Label(card,$"容量  {UsedSlots()} / {capacity}",22,Ink,-184,-194,215,44);
         Action(card,reverseInventory?"默认顺序":"反向排序",234,-194,138,49,()=>{reverseInventory=!reverseInventory;Open("背包");},Green);
-    }
-
-    void Recipe(RectTransform card)
-    {
-        var recipeTab=Plate(card,"Selected recipe",new Vector2(.5f,.5f),-226,128,174,55,Amber);
-        Label(recipeTab,"盐炒萝卜",24,Light,0,0,165,48);
-        Label(card,"清汤鱼 · 未解锁\n\n菌菇炖肉 · 未解锁",21,Ink,-213,9,202,126,TextAnchor.UpperLeft);
-        var sheet=Plate(card,"Recipe sheet",new Vector2(.5f,.5f),104,5,407,357,Light);
-        ItemIcon(sheet,4,-109,116,67);
-        Label(sheet,"盐炒萝卜",32,Ink,35,117,262,50).fontStyle=FontStyle.Bold;
-        Label(sheet,$"所需食材\n萝卜  2 / 已有 {counts[0]}\n盐      1 / 已有 {counts[2]}",23,Ink,0,26,322,113,TextAnchor.MiddleLeft);
-        Label(sheet,"切成薄片，热锅快炒，再撒一撮盐。",19,Ink,0,-60,366,48);
-        Action(sheet,"烹饪一份",0,-123,208,51,() =>
-        {
-            if(!TryCookCarrots()) return;
-            Persist();
-            Open("菜谱");
-            Notice("获得  盐炒萝卜 × 1");
-        },Green);
-    }
-
-    void Tasks(RectTransform card)
-    {
-        var task=Plate(card,"Order",new Vector2(.5f,.5f),0,46,625,226,Light);
-        Label(task,"村民的晚饭",31,Ink,-104,70,350,47,TextAnchor.MiddleLeft).fontStyle=FontStyle.Bold;
-        Label(task,"萝卜婶要一份盐炒萝卜。\n奖励  30 金币    100 经验",23,Ink,-54,2,465,79,TextAnchor.MiddleLeft);
-        Action(task,delivered?"已交付":"交付炒萝卜",189,-69,171,44,() =>
-        {
-            if(delivered)return;
-            if(!TryRemoveItem(4,1)){Notice("先去菜谱制作一份盐炒萝卜");return;}
-            delivered=true;
-            coins+=30;
-            Persist();
-            Open("任务");
-            Notice("订单完成  +30 金币  +100 经验");
-        },Green).interactable=!delivered;
     }
 
     void Shop(RectTransform card)
@@ -664,13 +642,9 @@ public sealed partial class FarmInterface : MonoBehaviour
 #endif
     }
 
-    void OnDestroy() => Time.timeScale=1;
+    void OnDestroy()
+    {
+        if (bell) Destroy(bell);
+        Time.timeScale=1;
+    }
 }
-
-
-
-
-
-
-
-

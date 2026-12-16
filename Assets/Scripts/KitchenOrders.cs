@@ -1,0 +1,153 @@
+using System;
+
+// Pure gameplay rules. Existing saves use item 4 for the original, ungraded dish.
+public sealed class KitchenOrders
+{
+    public const int Carrot = 0, Salt = 2, Fish = 3;
+    public const int ItemCount = 21;
+
+    public sealed class Recipe
+    {
+        public readonly string Name, Customer;
+        public readonly int Carrots, FishFillets, Coins, Experience;
+        readonly int[] dishes;
+
+        internal Recipe(string name, string customer, int carrots, int fish, int coins, int xp, params int[] dishes)
+        {
+            Name = name;
+            Customer = customer;
+            Carrots = carrots;
+            FishFillets = fish;
+            Coins = coins;
+            Experience = xp;
+            this.dishes = dishes;
+        }
+
+        public int Dish(int grade) => dishes[grade - 1];
+        public int Reward(int grade) => Coins + (grade - 1) * 5;
+    }
+
+    // Never reorder the original raw material, tool and seed IDs (0–15).
+    public static readonly Recipe StirFry = new Recipe("盐炒萝卜", "萝卜婶", 2, 0, 30, 100, 4, 16, 17);
+    public static readonly Recipe Soup = new Recipe("清汤鱼", "阿鲤", 1, 1, 45, 120, 18, 19, 20);
+    public static bool IsDish(int item) => item == 4 || (item >= 16 && item < ItemCount);
+
+    readonly int[] stock;
+    readonly int[,] chopped;
+    public int Completed { get; private set; }
+    public Recipe Current => Completed == 0 ? StirFry : Completed == 1 ? Soup : null;
+    public int Experience => (Completed >= 1 ? StirFry.Experience : 0) + (Completed >= 2 ? Soup.Experience : 0);
+
+    public KitchenOrders(int[] stock, int[,] chopped, int completed)
+    {
+        this.stock = stock;
+        this.chopped = chopped;
+        Completed = Math.Max(0, Math.Min(2, completed));
+    }
+
+    public int Prepared(int item) => chopped[item, 1] + chopped[item, 2] + chopped[item, 3];
+    public int Dishes(Recipe recipe) => stock[recipe.Dish(1)] + stock[recipe.Dish(2)] + stock[recipe.Dish(3)];
+
+    public bool CanCook(Recipe recipe) =>
+        (recipe == StirFry || (recipe == Soup && Completed > 0)) &&
+        Prepared(Carrot) >= recipe.Carrots && Prepared(Fish) >= recipe.FishFillets && stock[Salt] >= 1;
+
+    // Use the best cuts first. Grade 0 is damaged and never goes into a dish.
+    static int TakeCuts(int[,] cuts, int item, int required)
+    {
+        int points = 0;
+        for (int grade = 3; grade > 0 && required > 0; grade--)
+        {
+            int take = Math.Min(required, cuts[item, grade]);
+            cuts[item, grade] -= take;
+            points += take * grade * 10;
+            required -= take;
+        }
+        return points;
+    }
+
+    public static int UsedSlots(int[] stock, int[,] cuts)
+    {
+        int slots = 0;
+        foreach (int count in stock) slots += (count + 4) / 5;
+        foreach (int count in cuts) slots += (count + 4) / 5;
+        return slots;
+    }
+
+    public enum Result { Success, Missing, PoorHeat, TooLate, Full }
+
+    public Result Finish(StoveRound round, int capacity, out int score, out int grade)
+    {
+        score = grade = 0;
+        if (!round.TryClose()) return Result.TooLate;
+        var recipe = round.Recipe;
+        if (!CanCook(recipe)) return Result.Missing;
+
+        // Stage the complete exchange so a freed stack can accommodate the dish.
+        var cuts = (int[,])chopped.Clone();
+        int prep = TakeCuts(cuts, Carrot, recipe.Carrots) + TakeCuts(cuts, Fish, recipe.FishFillets);
+        score = prep / (recipe.Carrots + recipe.FishFillets) + round.HeatPoints;
+        grade = score >= 85 ? 3 : score >= 65 ? 2 : score >= 40 ? 1 : 0;
+        if (grade == 0) return Result.PoorHeat;
+
+        var after = (int[])stock.Clone();
+        after[Salt]--;
+        after[recipe.Dish(grade)]++;
+        if (UsedSlots(after, cuts) > capacity) return Result.Full;
+        Array.Copy(after, stock, stock.Length);
+        Array.Copy(cuts, chopped, chopped.Length);
+        return Result.Success;
+    }
+
+    public bool TryDeliver(Recipe order, int grade, out int payment)
+    {
+        payment = 0;
+        if (order == null || order != Current || grade < 1 || grade > 3 || stock[order.Dish(grade)] < 1)
+            return false;
+        stock[order.Dish(grade)]--;
+        payment = order.Reward(grade);
+        Completed++;
+        return true;
+    }
+}
+
+public sealed class StoveRound
+{
+    public const float Low = .40f, High = .68f, ServeSeconds = 2.5f;
+    public readonly KitchenOrders.Recipe Recipe;
+    public readonly float Duration;
+    public float Heat { get; private set; } = .30f;
+    public float Elapsed { get; private set; }
+    public float GreenTime { get; private set; }
+    public bool InZone => Heat >= Low && Heat <= High;
+    public bool Ready => Elapsed >= Duration;
+    public bool Expired => Elapsed >= Duration + ServeSeconds;
+    public int HeatPoints => (int)Math.Round(70 * GreenTime / Duration);
+    bool closed;
+
+    public StoveRound(KitchenOrders.Recipe recipe)
+    {
+        Recipe = recipe;
+        Duration = recipe == KitchenOrders.Soup ? 7f : 5f;
+    }
+
+    public void Advance(float seconds, bool heating)
+    {
+        if (closed || seconds <= 0) return;
+        float dt = Math.Min(seconds, Math.Max(0, Duration - Elapsed));
+        float rate = heating ? .42f : -.26f;
+        float end = Heat + dt * rate;
+        // Count only the part of this frame in the target band, even on a slow frame.
+        float overlap = Math.Min(High, Math.Max(Heat, end)) - Math.Max(Low, Math.Min(Heat, end));
+        GreenTime += Math.Max(0, overlap) / Math.Abs(rate);
+        Heat = Math.Max(0, Math.Min(1, end));
+        Elapsed += seconds;
+    }
+
+    internal bool TryClose()
+    {
+        if (closed || !Ready || Expired) return false;
+        closed = true;
+        return true;
+    }
+}
