@@ -16,15 +16,19 @@ public sealed partial class FarmInterface : MonoBehaviour
     static readonly Color Amber = new Color32(179,80,36,255);
 
     static readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜·普通","钓竿","铁锅","背包扩容","番茄","土豆","卷心菜","南瓜","萝卜种子","番茄种子","卷心菜种子","南瓜种子",
-        "炒萝卜·良好","炒萝卜·完美","清汤鱼·普通","清汤鱼·良好","清汤鱼·完美"};
+        "炒萝卜·良好","炒萝卜·完美","清汤鱼·普通","清汤鱼·良好","清汤鱼·完美",
+        "鸡蛋","牛奶","牧场饲料","田园煎蛋·普通","田园煎蛋·良好","田园煎蛋·完美",
+        "鲜奶蒸蛋·普通","鲜奶蒸蛋·良好","鲜奶蒸蛋·完美","奶香南瓜羹·普通","奶香南瓜羹·良好","奶香南瓜羹·完美"};
     readonly int[] counts = new int[items.Length];
-    readonly int[] prices = {8,10,5,20,0,55,75,45,9,10,12,16,4,5,5,6,0,0,0,0,0};
+    readonly int[] prices = {8,10,5,20,0,55,75,45,9,10,12,16,4,5,5,6,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0};
     readonly string[] modules = {"背包","菜谱","任务","商店"};
     // Stable inventory IDs also index the save. Dishes share art only across quality grades.
     static readonly string[] iconNames = {
         "Root","RedApple","SaltJar","LakeFish","StirFry","FishingPole","Skillet","Satchel",
         "Tomato","Potato","Cabbage","Pumpkin","CarrotSeed","TomatoSeed","CabbageSeed","PumpkinSeed",
-        "StirFry","StirFry","FishSoup","FishSoup","FishSoup"
+        "StirFry","StirFry","FishSoup","FishSoup","FishSoup",
+        "FarmEgg","MilkBottle","GrainBag","FriedEgg","FriedEgg","FriedEgg",
+        "Custard","Custard","Custard","PumpkinSoup","PumpkinSoup","PumpkinSoup"
     };
     readonly Dictionary<string,Sprite> skin = new Dictionary<string,Sprite>();
     FarmhouseWalkthrough player;
@@ -103,6 +107,8 @@ public sealed partial class FarmInterface : MonoBehaviour
     void Update()
     {
         if (ChoppingActive) return;
+        if (care!=null) { TickPasture(); return; }
+        if (playing && !modal) TickPasture();
         if (stoveRound != null)
         {
             UpdateCooking();
@@ -272,6 +278,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         saltClaimed = resume && PlayerPrefs.GetInt(Save+"MerchantSalt") == 1;
         selectedRecipe = orders.Current ?? KitchenOrders.StirFry;
         LoadStamina(resume);
+        LoadPasture(resume);
         if (garden) garden.Load(resume);
         playing=true;
         Remove(ref modal);
@@ -327,6 +334,8 @@ public sealed partial class FarmInterface : MonoBehaviour
         {
             int count = beltItems[i] == 4 && orders != null
                 ? orders.Dishes(KitchenOrders.StirFry) + orders.Dishes(KitchenOrders.Soup)
+                    + orders.Dishes(KitchenOrders.Custard) + orders.Dishes(KitchenOrders.FriedEgg)
+                    + orders.Dishes(KitchenOrders.PumpkinSoup)
                 : counts[beltItems[i]];
             beltCounts[i].text="×"+count;
         }
@@ -348,6 +357,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         PlayerPrefs.SetFloat(Save+"Z",p.z);
         SaveChopping();
         SaveStamina();
+        SavePasture();
         if (garden) garden.Save();
         PlayerPrefs.Save();
         RefreshHud();

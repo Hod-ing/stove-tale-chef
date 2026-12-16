@@ -88,6 +88,29 @@ public static class KitchenOrderChecks
         Check(orders.TryDeliver(StirFry, 1, out coins) && coins == 30 &&
             stock[4] == 0 && stock[StirFry.Dish(2)] == 1, "Old dish or selected grade failed");
 
+        Check(!IsDish(Egg) && !IsDish(Milk) && !IsDish(Feed), "Pasture supplies classified as dishes");
+        foreach (var recipe in new[] { FriedEgg, Custard, PumpkinSoup })
+        {
+            stock = new int[ItemCount];
+            cuts = new int[ItemCount, 4];
+            orders = new KitchenOrders(stock, cuts, 0);
+            stock[recipe.First] = 2;
+            Check(!orders.CanCook(recipe), "Missing dairy recipe ingredient");
+            stock[recipe.Second] = 2;
+            Check(orders.CanCook(recipe), "Dairy recipe incorrectly gated by a delivery");
+            Check(orders.Finish(Cook(recipe, 0), 8, out _, out _) == Result.PoorHeat, "Cold dairy dish");
+            Check(orders.Finish(Cook(recipe), 2, out _, out _) == Result.Full &&
+                stock[recipe.First] == 2 && stock[recipe.Second] == 2, "Failed dinner consumed ingredients");
+            stock[recipe.First] = 1;
+            var meal = Cook(recipe);
+            Check(orders.Finish(meal, 2, out score, out grade) == Result.Success &&
+                grade == 3 && IsDish(recipe.Dish(grade)) && orders.Dishes(recipe) == 1 &&
+                stock[recipe.First] == 0 && stock[recipe.Second] == 1, "Dinner exchange failed");
+            Check(orders.Finish(meal, 2, out _, out _) == Result.TooLate &&
+                !orders.TryDeliver(recipe, grade, out _) && orders.Current == StirFry,
+                "Dairy recipes duplicated stock or changed the order");
+        }
+
         foreach (int fps in new[] { 15, 30, 60, 120 })
         {
             stock = new int[ItemCount];

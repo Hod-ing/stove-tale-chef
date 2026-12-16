@@ -46,6 +46,12 @@ sealed class AnimalPose
         hips=rig["Hips"];
         neck=rig["Neck"];
         head=rig["Head"];
+        if (kind==Species.Cow)
+        {
+            var udder=PastureVisit.Prop("Udder",root);
+            udder.localScale=Vector3.one*size;
+            udder.SetParent(hips,true);
+        }
         hipRest=hips.localPosition;
         neckRest=neck.localPosition;
         // Four-beat lateral walk. The opposite legs start half a cycle apart.

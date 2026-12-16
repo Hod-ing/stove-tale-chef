@@ -96,6 +96,18 @@ public static class FarmWildlifeChecks
                 Debug.Log($"Pasture check {animals[i].name} distance={walked[i]:F2}m, fed={fed[i]}");
                 Require(walked[i]>1 && fed[i],animals[i].name+" 没有正常走动与觅食");
             }
+            foreach(var a in animals.Where(a=>a.Kind!=Species.Boar))
+            {
+                var start=a.transform.position;
+                var guest=start-a.transform.forward*1.5f;
+                a.Attend(true,true);
+                a.Feeding=1;
+                for(int i=0;i<64;i++) wildlife.Advance(1f/30,guest);
+                Require(a.TurnRemaining<1 && !a.Retreating && a.Foraging>.95f &&
+                        (a.transform.position-start).sqrMagnitude<.0001f, a.name+" 喂食时走开或未低头");
+                a.Attend(false,false);
+            }
+            Require(wildlife.Nest && wildlife.Manger,"缺少鸡窝或草料槽");
             Require(retreated,"野猪未避开靠近的玩家");
             Debug.Log("牧场和林缘检查通过，8 只动物完成 1800 帧模拟。");
         }

@@ -4,6 +4,7 @@ using UnityEngine;
 public class PlayerAnim : MonoBehaviour
 {
     static readonly int Speed = Animator.StringToHash("Speed");
+    public PastureVisit Visit { get; set; }
     Animator animator;
     CharacterController controller;
     FarmhouseWalkthrough walkthrough;
@@ -53,15 +54,23 @@ public class PlayerAnim : MonoBehaviour
         if (!controller || Time.deltaTime==0) return;
         Vector3 velocity=controller.velocity;
         velocity.y=0;
-        float speed=walkthrough && (walkthrough.MenusOpen || !walkthrough.IsWalking) ? 0 : velocity.magnitude;
+        bool paused=walkthrough && (walkthrough.MenusOpen || !walkthrough.IsWalking);
+        float speed=paused && Visit?.Stepping!=true ? 0 : velocity.magnitude;
         animator.SetFloat(Speed,speed);
         // Match cadence to ground speed, including braking against a wall.
         animator.speed=speed<.12f ? 1 : Mathf.Clamp(speed/1.46f,.68f,1.94f);
         var local=controller.transform.InverseTransformDirection(velocity);
         float facing=speed>.12f ? Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg : 0;
+        if (Visit!=null) facing=Mathf.Clamp(facing,-28,28);
         yaw=Mathf.MoveTowardsAngle(yaw,facing,Time.deltaTime*760);
         transform.SetLocalPositionAndRotation(modelOffset,Quaternion.Euler(0,yaw,0)*modelFacing);
         if (!hips || !walkthrough || !animator.enabled) return;
+        if (Visit!=null)
+        {
+            running=0;
+            Visit.Pose();
+            return;
+        }
         float blend=Mathf.InverseLerp(FarmhouseWalkthrough.WalkSpeed,FarmhouseWalkthrough.RunSpeed,speed);
         if (running<=0 && blend>0)
             stride=Mathf.Repeat(animator.GetCurrentAnimatorStateInfo(0).normalizedTime-.34f,1);

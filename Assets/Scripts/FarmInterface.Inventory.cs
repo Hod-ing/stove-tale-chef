@@ -144,9 +144,12 @@ public sealed partial class FarmInterface
         bool can=item==WaterCan;
         bool food=q<0 && CanEat(item);
         Icon(panel,StockIcon(item,q),0,116,124);
-        Heading(panel,StockName(item,q),25,Ink,0,22,275,40);
+        Heading(panel,StockName(item,q),item>=30?22:25,Ink,0,22,275,40);
         string note=can?"常备工具 · 不占背包格":q>=0 ? (q==0?"切配受损，无法烹饪":"切配完成，可用于烹饪"):
             item>=FirstSeed && item<FirstSeed+SeedStock.Length?"到空菜地右键播种":
+            item==KitchenOrders.Feed?"靠近家畜按 E 投喂":
+            item==KitchenOrders.Egg?"可做田园煎蛋、鲜奶蒸蛋":
+            item==KitchenOrders.Milk?"可做鲜奶蒸蛋、奶香南瓜羹":
             food?$"食用可恢复 {FoodEnergy(item)} 点体力":item==5 || item==6?"工具 · 可在商店购入":"烹饪食材";
         Label(panel,note+(can?"":$"\n持有 {StockCount(item,q)}"+(q<0?WashedLabel(item):"")),
             17,Wood,0,-39,265,83);

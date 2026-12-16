@@ -8,6 +8,10 @@ public sealed class FarmWildlife : MonoBehaviour
     public enum Species { Cow, Sheep, Hen, Pig, Boar }
     readonly List<PastureAnimal> herd = new List<PastureAnimal>();
     readonly Dictionary<Material,Material> timber = new Dictionary<Material,Material>();
+    public IReadOnlyList<PastureAnimal> Herd => herd;
+    public Transform Nest { get; private set; }
+    public Transform Manger { get; private set; }
+
     Terrain ground;
     Transform guest;
     Material shade;
@@ -20,6 +24,9 @@ public sealed class FarmWildlife : MonoBehaviour
         shade=new Material(Resources.Load<Shader>("Villagers/ContactShade"));
         DressGround();
         var house=Place("Coop",14.6f,-3.2f,0,2.42f,1.54f,2.07f);
+        Nest=new GameObject("Straw nest").transform;
+        Nest.SetParent(house,false);
+        Nest.localPosition=new Vector3(-1.16f,.935f,-.334f);
         var ramp=house.gameObject.AddComponent<BoxCollider>();
         ramp.center=new Vector3(0,.16f,-1.105f);
         ramp.size=new Vector3(.59f,.32f,1.04f);
@@ -28,7 +35,7 @@ public sealed class FarmWildlife : MonoBehaviour
         Place("Rails",17.35f,-6.24f,90,3.49f,.19f,.93f);
         Place("Rails",16.55f,-9.37f,119,3.49f,.19f,.93f);
 
-        Place("Hayrack",-12.77f,-7.7f,80,1.84f,.75f,.84f);
+        Manger=Place("Hayrack",-12.77f,-7.7f,80,1.84f,.75f,.84f);
         Place("Rails",-20.4f,-6.31f,90,3.5f,.2f,.96f);
         Place("Rails",-19.56f,-9.46f,60,3.5f,.2f,.96f);
         Place("Hayrack",-10.93f,-12.58f,14,1.84f,.75f,.84f);

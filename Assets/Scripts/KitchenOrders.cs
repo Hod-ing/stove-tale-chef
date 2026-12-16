@@ -4,13 +4,23 @@ using System;
 public sealed class KitchenOrders
 {
     public const int Carrot = 0, Salt = 2, Fish = 3;
-    public const int ItemCount = 21;
+    public const int Pumpkin = 11, Egg = 21, Milk = 22, Feed = 23;
+    public const int ItemCount = 33;
 
     public sealed class Recipe
     {
         public readonly string Name, Customer;
         public readonly int Carrots, FishFillets, Coins, Experience;
         readonly int[] dishes;
+        public readonly int First, Second;
+        public bool Direct => Carrots + FishFillets == 0;
+
+        internal Recipe(string name, int first, int second, int dish)
+            : this(name, null, 0, 0, 0, 0, dish, dish + 1, dish + 2)
+        {
+            First = first;
+            Second = second;
+        }
 
         internal Recipe(string name, string customer, int carrots, int fish, int coins, int xp, params int[] dishes)
         {
@@ -30,7 +40,10 @@ public sealed class KitchenOrders
     // Never reorder the original raw material, tool and seed IDs (0–15).
     public static readonly Recipe StirFry = new Recipe("盐炒萝卜", "萝卜婶", 2, 0, 30, 100, 4, 16, 17);
     public static readonly Recipe Soup = new Recipe("清汤鱼", "阿鲤", 1, 1, 45, 120, 18, 19, 20);
-    public static bool IsDish(int item) => item == 4 || (item >= 16 && item < ItemCount);
+    public static readonly Recipe FriedEgg = new Recipe("田园煎蛋", Egg, Salt, 24);
+    public static readonly Recipe Custard = new Recipe("鲜奶蒸蛋", Egg, Milk, 27);
+    public static readonly Recipe PumpkinSoup = new Recipe("奶香南瓜羹", Pumpkin, Milk, 30);
+    public static bool IsDish(int item) => item == 4 || (item >= 16 && item <= 20) || (item >= 24 && item < ItemCount);
 
     readonly int[] stock;
     readonly int[,] chopped;
@@ -49,7 +62,9 @@ public sealed class KitchenOrders
     public int Dishes(Recipe recipe) => stock[recipe.Dish(1)] + stock[recipe.Dish(2)] + stock[recipe.Dish(3)];
 
     public bool CanCook(Recipe recipe) =>
-        (recipe == StirFry || (recipe == Soup && Completed > 0)) &&
+        recipe == FriedEgg || recipe == Custard || recipe == PumpkinSoup
+        ? stock[recipe.First] > 0 && stock[recipe.Second] > 0
+        : (recipe == StirFry || (recipe == Soup && Completed > 0)) &&
         Prepared(Carrot) >= recipe.Carrots && Prepared(Fish) >= recipe.FishFillets && stock[Salt] >= 1;
 
     // Use the best cuts first. Grade 0 is damaged and never goes into a dish.
@@ -86,12 +101,18 @@ public sealed class KitchenOrders
         // Stage the complete exchange so a freed stack can accommodate the dish.
         var cuts = (int[,])chopped.Clone();
         int prep = TakeCuts(cuts, Carrot, recipe.Carrots) + TakeCuts(cuts, Fish, recipe.FishFillets);
-        score = prep / (recipe.Carrots + recipe.FishFillets) + round.HeatPoints;
+        score = recipe.Direct ? (int)Math.Round(round.GreenTime * 100 / round.Duration)
+            : prep / (recipe.Carrots + recipe.FishFillets) + round.HeatPoints;
         grade = score >= 85 ? 3 : score >= 65 ? 2 : score >= 40 ? 1 : 0;
         if (grade == 0) return Result.PoorHeat;
 
         var after = (int[])stock.Clone();
-        after[Salt]--;
+        if (recipe.Direct)
+        {
+            after[recipe.First]--;
+            after[recipe.Second]--;
+        }
+        else after[Salt]--;
         after[recipe.Dish(grade)]++;
         if (UsedSlots(after, cuts) > capacity) return Result.Full;
         Array.Copy(after, stock, stock.Length);

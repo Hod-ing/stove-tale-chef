@@ -13,6 +13,26 @@ public sealed class PastureAnimal : MonoBehaviour
     public float HomeDistance => Normalized(position).magnitude;
     public bool Retreating { get; private set; }
 
+    public float Size => size;
+    public bool Calm { get; set; }
+    public bool Tending { get; private set; }
+    public float Feeding { get; set; }
+    public float TurnRemaining { get; private set; }
+    bool faceGuest;
+
+    public void Attend(bool active, bool face)
+    {
+        Tending=active;
+        faceGuest=face;
+        Feeding=0;
+        TurnRemaining=active && face ? 180 : 0;
+        Retreating=false;
+        curiosity=0;
+        responseDelay=1.7f;
+        Rest();
+        if (!active && face && Foraging>.3f) feedTime=1.17f;
+    }
+
     Terrain terrain;
     AnimalPose pose;
     System.Random dice;
@@ -123,10 +143,28 @@ public sealed class PastureAnimal : MonoBehaviour
         if (dist<watch && (Wild || calmTime<2.5f || dist<fleeAt)) alertTime=Wild?1.9f:.65f;
         else alertTime-=dt;
         bool aware=alertTime>0;
-        Attention=Mathf.MoveTowards(Attention,aware?1:0,dt*(aware?4.3f:1.25f));
+        if (!Tending) Attention=Mathf.MoveTowards(Attention,aware?1:0,dt*(aware?4.3f:1.25f));
         curiosity=Mathf.MoveTowards(curiosity,dist<fleeAt?1:0,dt*(Wild?2.55f:4.5f));
         responseDelay-=dt;
-        if (!Retreating && curiosity>.8f && responseDelay<=0)
+        if (Tending)
+        {
+            // Use the normal turning gait even while planted, never spin the root in one frame.
+            float heading=Mathf.Atan2(toward.x,toward.y)*Mathf.Rad2Deg;
+            float change=faceGuest ? Mathf.Clamp(Mathf.DeltaAngle(yaw,heading),
+                -dt*(Bird?245:105),dt*(Bird?245:105)) : 0;
+            yaw+=change;
+            TurnRemaining=faceGuest?Mathf.Abs(Mathf.DeltaAngle(yaw,heading)):0;
+            forward=new Vector2(Mathf.Sin(yaw*Mathf.Deg2Rad),Mathf.Cos(yaw*Mathf.Deg2Rad));
+            Speed=0;
+            pose.Turning=change/dt;
+            gait=Mathf.Repeat(gait+Mathf.Abs(change)*.012f,1);
+            pose.Strength=Mathf.MoveTowards(pose.Strength,Mathf.Clamp01(Mathf.Abs(change)/dt/145),dt*5);
+            Foraging=Mathf.MoveTowards(Foraging,Feeding,dt*(Bird?8:1.9f));
+            Attention=Mathf.MoveTowards(Attention,1-Feeding,dt*5);
+            glance=Mathf.MoveTowards(glance,Mathf.Clamp(Vector2.SignedAngle(toward,forward),-29,29)*(1-Feeding),dt*90);
+            return;
+        }
+        if (!Calm && !Retreating && curiosity>.8f && responseDelay<=0)
         {
             ChooseGoal(guest,herd,true);
             Retreating=going;
@@ -190,7 +228,7 @@ public sealed class PastureAnimal : MonoBehaviour
             Mathf.Clamp01(travel/(dt*speedLimit*.72f)),dt*5.6f);
         pose.Turning=turn/dt;
         feedIn-=dt;
-        if (going || aware) feedTime=0;
+        if (going || (aware && !Calm)) feedTime=0;
         else if (feedIn<=0)
         {
             feedTime=Bird?Range(.38f,.65f):Range(1.55f,3.8f);

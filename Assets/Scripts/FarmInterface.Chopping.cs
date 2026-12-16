@@ -9,7 +9,7 @@ public sealed partial class FarmInterface
     RectTransform choppingPanel, stationHint, marker;
     Text choppingClock, choppingFeedback, hintText;
     public bool ChoppingActive { get; set; }
-    public bool CanApproachBoard => playing && !modal && !ChoppingActive && player.IsWalking;
+    public bool CanApproachBoard => playing && !modal && care == null && !ChoppingActive && player.IsWalking;
     public int IngredientCount(int index) => counts[index];
 
     void LoadChopping(bool resume)

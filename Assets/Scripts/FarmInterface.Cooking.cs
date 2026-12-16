@@ -58,7 +58,7 @@ public sealed partial class FarmInterface
                 hint = stamina < staminaLimit ? "厨房长凳 · G 休息并恢复体力" : "厨房长凳 · 体力充沛";
                 if (stamina < staminaLimit && Input.GetKeyDown(KeyCode.G)) Rest();
             }
-            else hint = VillagerHint();
+            else hint = PastureHint() ?? VillagerHint();
         }
         HintAtBoard(hint, this);
     }
@@ -88,10 +88,14 @@ public sealed partial class FarmInterface
                 Open("菜谱");
             }, entry == recipe ? Amber : (Color?)null).interactable = unlocked;
         }
-        Tab(KitchenOrders.StirFry, 143, true);
-        Tab(KitchenOrders.Soup, 82, orders.Completed > 0);
-        Label(card, orders.Completed == 0 ? "交付盐炒萝卜后\n解锁清汤鱼" : "两道菜均可重做", 17, Wood, -218, 11, 188, 60);
-        Label(card, "水槽按 E 清洗\n砧板右键切配\n优先使用高品质切料", 17, Ink, -218, -104, 194, 97);
+        Tab(KitchenOrders.StirFry, 151, true);
+        Tab(KitchenOrders.Soup, 94, orders.Completed > 0);
+        Tab(KitchenOrders.FriedEgg, 37, true);
+        Tab(KitchenOrders.Custard, -20, true);
+        Tab(KitchenOrders.PumpkinSoup, -77, true);
+        string tip = recipe.Direct ? "食材直接下锅\n火候决定品质" :
+            orders.Completed == 0 ? "交付盐炒萝卜后\n解锁清汤鱼" : "水槽按 E 清洗\n砧板右键切配";
+        Label(card, tip, 17, Wood, -218, -152, 193, 70);
 
         var sheet = Surface(card, "配方", Middle, 105, 0, 416, 384, Light, 18);
         ItemIcon(sheet, recipe.Dish(1), -113, 143, 62);
@@ -102,14 +106,26 @@ public sealed partial class FarmInterface
             Label(sheet, name, 21, Ink, -29, y, 176, 34, TextAnchor.MiddleLeft);
             Label(sheet, $"{have} / {need}", 21, have >= need ? Green : Amber, 110, y, 112, 34);
         }
-        Ingredient("萝卜片", "CarrotCuts", orders.Prepared(KitchenOrders.Carrot), recipe.Carrots, 76);
-        if (recipe.FishFillets > 0)
-            Ingredient("湖鱼片", "Fillets", orders.Prepared(KitchenOrders.Fish), recipe.FishFillets, 36);
-        Ingredient("盐", "SaltJar", counts[KitchenOrders.Salt], 1, recipe.FishFillets > 0 ? -4 : 36);
+        if (recipe.Direct)
+        {
+            void Whole(int id, float y) => Ingredient(items[id], iconNames[id], counts[id], 1, y);
+            Whole(recipe.First, 76);
+            Whole(recipe.Second, 36);
+        }
+        else
+        {
+            Ingredient("萝卜片", "CarrotCuts", orders.Prepared(KitchenOrders.Carrot), recipe.Carrots, 76);
+            if (recipe.FishFillets > 0)
+                Ingredient("湖鱼片", "Fillets", orders.Prepared(KitchenOrders.Fish), recipe.FishFillets, 36);
+            Ingredient("盐", "SaltJar", counts[KitchenOrders.Salt], 1, recipe.FishFillets > 0 ? -4 : 36);
+        }
 
         bool ready = orders.CanCook(recipe);
         bool near = At(cookpot);
         string advice = ready ? "按住左键升温，松开降温。\n保持在绿区，听到提示后出锅。"
+            : recipe == KitchenOrders.FriedEgg ? "东边鸡舍按 E 喂鸡，到草窝收蛋。\n盐可在杂货店购买。"
+            : recipe == KitchenOrders.Custard ? "按 E 喂鸡和奶牛，等它们吃饱。\n到鸡窝收蛋，在奶牛身侧挤奶。"
+            : recipe == KitchenOrders.PumpkinSoup ? "菜地收南瓜，西边草场按 E 喂牛。\n待奶牛准备好，在它身侧按 E 挤奶。"
             : recipe.FishFillets > 0 ? "湖畔栈桥右键钓鱼，或到商店买鱼。\n食材切到普通及以上即可使用。"
             : "菜地右键采摘，或按 M 购买食材。\n建议先洗三根萝卜，再一批切好。";
         Label(sheet, advice, 17, Ink, 0, -68, 390, 70);
