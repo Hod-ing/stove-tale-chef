@@ -56,22 +56,30 @@ public sealed partial class FarmInterface
 
     void Inventory(RectTransform card)
     {
-        string[] tabs={"全部","食材","工具","种子"};
-        for(int i=0;i<tabs.Length;i++)
+        if(binMode)
         {
-            int tab=i;
-            Action(card,tabs[i],-331+i*114,174,104,46,()=>{category=tab;Open("背包");},category==i?Green:Paper);
+            FarmSceneUi.Find<Text>(card,"模块标题").text="厨余桶";
+            Heading(card,"只列出食材和料理 · 选择后确认数量",19,Wood,-158,174,451,45);
+        }
+        else
+        {
+            string[] tabs={"全部","食材","已洗","工具","种子"};
+            for(int i=0;i<tabs.Length;i++)
+            {
+                int tab=i;
+                Action(card,tabs[i],-340+i*91,174,85,43,()=>{category=tab;Open("背包");},category==i?Green:Paper);
+            }
         }
         var entries=new List<(int item,int quality)>();
-        for(int i=0;i<items.Length;i++)
+        foreach(int k in sorted)
         {
-            int tab=i==5 || i==6 ? 2 : i>=FirstSeed && i<FirstSeed+SeedStock.Length ? 3 : 1;
-            if(i==7 || (category!=0 && category!=tab)) continue;
-            if(counts[i]>0) entries.Add((i,-1));
-            for(int q=0;q<4;q++)
-                if(chopped[i,q]>0) entries.Add((i,q));
+            int i=Item(k),q=Grade(k);
+            int tab=i==5 || i==6 || i==WaterCan ? 3 : i>=FirstSeed && i<FirstSeed+SeedStock.Length ? 4 : 1;
+            if(binMode && (tab!=1 || i==KitchenOrders.Feed)) continue;
+            if(category==2) { if(i<0 || q>=0 || WashedCount(i)==0) continue; }
+            else if(category!=0 && category!=tab) continue;
+            entries.Add((i,q));
         }
-        if(garden && (category==0 || category==2)) entries.Add((WaterCan,-1));
         if(reverseInventory) entries.Reverse();
 
         const int columns=4, rows=3;
@@ -97,10 +105,10 @@ public sealed partial class FarmInterface
         {
             if(details) tiles[index].color=Light;
             index=n;
-            tiles[n].color=new Color32(255,210,121,255);
+            tiles[n].color=swapSource==Key(entries[n].item,entries[n].quality)?Gold:new Color32(255,231,182,255);
             (inventorySelection,inventoryQuality)=entries[n];
             Remove(ref details);
-            details=Surface(card,"物品详情",Middle,232,-6,292,410,Light,19,3,1.5f,Gold);
+            details=Surface(card,"物品详情",Middle,232,10,292,378,Light,19,3,1.5f,Gold);
             StockDetails(details,inventorySelection,inventoryQuality);
         }
         for(int slot=0;slot<Mathf.Max(columns*rows,entries.Count);slot++)
@@ -116,6 +124,11 @@ public sealed partial class FarmInterface
                 var count=Surface(tile,"数量",Middle,33,30,34,24,Pine,10);
                 Heading(count,"×"+StockCount(item,q),14,Cream,0,0,34,22);
             }
+            if(item>=0 && q<0 && WashedCount(item)>0)
+            {
+                var flag=Surface(tile,"已清洗",Middle,-20,29,62,24,WaterBlue,10);
+                Heading(flag,"已洗 "+WashedCount(item),13,Cream,0,0,61,22);
+            }
             var title=Heading(tile,StockName(item,q),16,Ink,0,-29,100,27);
             title.resizeTextForBestFit=true;
             title.resizeTextMinSize=12;
@@ -125,7 +138,7 @@ public sealed partial class FarmInterface
             tiles[n].raycastTarget=true;
             var btn=tile.gameObject.AddComponent<Button>();
             btn.targetGraphic=tiles[n];
-            btn.onClick.AddListener(()=>Select(n));
+            btn.onClick.AddListener(()=>{ if(binMode) Select(n); else ChooseSlot(Key(item,q)); });
         }
         if(entries.Count>0) Select(index);
         else
@@ -134,32 +147,33 @@ public sealed partial class FarmInterface
             Icon(card,"Basket",224,26,104);
             Label(card,"这个分类还是空的",20,Wood,224,-59,272,42);
         }
-        Heading(card,$"容量  {UsedSlots()} / {capacity}",19,Ink,-305,-217,169,42);
-        if(totalRows>rows) Label(card,"滚轮翻看",16,Wood,-141,-217,120,38);
-        Action(card,reverseInventory?"默认顺序":"反向排序",1,-217,132,43,()=>{reverseInventory=!reverseInventory;Open("背包");});
+        if(!binMode) BagBar(card);
+        else Label(card,"丢弃前请核对数量 · 未洗食材优先丢弃",17,Wood,0,-217,600,41);
     }
 
     void StockDetails(RectTransform panel,int item,int q)
     {
         bool can=item==WaterCan;
-        bool food=q<0 && CanEat(item);
-        Icon(panel,StockIcon(item,q),0,116,124);
-        Heading(panel,StockName(item,q),item>=30?22:25,Ink,0,22,275,40);
+        bool food=!binMode && q<0 && CanEat(item);
+        Icon(panel,StockIcon(item,q),0,111,105);
+        Heading(panel,StockName(item,q),item>=30?22:25,Ink,0,33,275,40);
         string note=can?"常备工具 · 不占背包格":q>=0 ? (q==0?"切配受损，无法烹饪":"切配完成，可用于烹饪"):
-            item>=FirstSeed && item<FirstSeed+SeedStock.Length?"到空菜地右键播种":
+            item>=FirstSeed && item<FirstSeed+SeedStock.Length?"到空菜地按 E 播种":
+            binMode?"厨余处理 · 丢弃后无法恢复":
+            WashedCount(item)>0 ? $"已洗 {WashedCount(item)} · 未洗 {UnwashedCount(item)}\n到砧板按 E 切配":
             item==KitchenOrders.Feed?"靠近家畜按 E 投喂":
             item==KitchenOrders.Egg?"可做田园煎蛋、鲜奶蒸蛋":
             item==KitchenOrders.Milk?"可做鲜奶蒸蛋、奶香南瓜羹":
             food?$"食用可恢复 {FoodEnergy(item)} 点体力":item==5 || item==6?"工具 · 可在商店购入":"烹饪食材";
-        Label(panel,note+(can?"":$"\n持有 {StockCount(item,q)}"+(q<0?WashedLabel(item):"")),
-            17,Wood,0,-39,265,83);
+        Label(panel,note+(can || (!binMode && q<0 && WashedCount(item)>0)?"":$"\n持有 {StockCount(item,q)}"+(q<0?WashedLabel(item):"")),
+            17,Wood,0,-23,265,76);
         if(can)
         {
             Action(panel,garden.HasCan?"收起浇水壶":"拿起浇水壶",0,-132,220,48,()=>{garden.ToggleCan();Open("背包");},Green);
             return;
         }
-        if(food) Action(panel,"食用 ×1",0,-107,228,47,EatInventoryFood,Green);
-        var drop=Action(panel,"丢弃",0,food?-163:-128,228,44,()=>RequestDiscard(item,q));
+        if(food) Action(panel,"食用 ×1",0,-91,228,45,EatInventoryFood,Green);
+        var drop=Action(panel,"丢弃",0,food?-147:-122,228,44,()=>RequestDiscard(item,q));
         Icon(drop.transform,"Bin",-52,0,30);
     }
 
@@ -196,6 +210,7 @@ public sealed partial class FarmInterface
         {
             if(!discardPanel || !TryDiscard(item,quality,quantity)) return;
             CancelDiscard();
+            swapSource=Empty;
             Persist();
             Open("背包");
             Notice($"已丢弃 {name} ×{quantity}");
@@ -232,6 +247,7 @@ public sealed partial class FarmInterface
         if (energy <= 0) { Notice("体力已满，食物留着稍后再吃吧"); return; }
         if (!TryRemoveItem(item, 1)) return;
         stamina += energy;
+        swapSource=Empty;
         Persist();
         Open("背包");
         Notice($"食用 {items[item]} ×1 · 体力 +{energy}");

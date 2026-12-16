@@ -5,7 +5,8 @@ public sealed class KitchenOrders
 {
     public const int Carrot = 0, Salt = 2, Fish = 3;
     public const int Pumpkin = 11, Egg = 21, Milk = 22, Feed = 23;
-    public const int ItemCount = 33;
+    public const int Mushroom = 33, BoarMeat = 34;
+    public const int ItemCount = 38;
 
     public sealed class Recipe
     {
@@ -15,8 +16,8 @@ public sealed class KitchenOrders
         public readonly int First, Second;
         public bool Direct => Carrots + FishFillets == 0;
 
-        internal Recipe(string name, int first, int second, int dish)
-            : this(name, null, 0, 0, 0, 0, dish, dish + 1, dish + 2)
+        internal Recipe(string name, int first, int second, int dish, string customer = null, int coins = 0, int xp = 0)
+            : this(name, customer, 0, 0, coins, xp, dish, dish + 1, dish + 2)
         {
             First = first;
             Second = second;
@@ -41,31 +42,57 @@ public sealed class KitchenOrders
     public static readonly Recipe StirFry = new Recipe("盐炒萝卜", "萝卜婶", 2, 0, 30, 100, 4, 16, 17);
     public static readonly Recipe Soup = new Recipe("清汤鱼", "阿鲤", 1, 1, 45, 120, 18, 19, 20);
     public static readonly Recipe FriedEgg = new Recipe("田园煎蛋", Egg, Salt, 24);
-    public static readonly Recipe Custard = new Recipe("鲜奶蒸蛋", Egg, Milk, 27);
+    public static readonly Recipe Custard = new Recipe("鲜奶蒸蛋", Egg, Milk, 27, "铜扣", 60, 150);
     public static readonly Recipe PumpkinSoup = new Recipe("奶香南瓜羹", Pumpkin, Milk, 30);
-    public static bool IsDish(int item) => item == 4 || (item >= 16 && item <= 20) || (item >= 24 && item < ItemCount);
+    public static readonly Recipe Stew = new Recipe("山菌炖肉", Mushroom, BoarMeat, 35, "萝卜婶", 100, 200);
+    static readonly Recipe[] Story = { StirFry, Soup, Custard, Stew };
+    public static bool IsDish(int item) => item == 4 || (item >= 16 && item <= 20) || (item >= 24 && item <= 32) || (item >= 35 && item < ItemCount);
 
     readonly int[] stock;
     readonly int[,] chopped;
     public int Completed { get; private set; }
-    public Recipe Current => Completed == 0 ? StirFry : Completed == 1 ? Soup : null;
-    public int Experience => (Completed >= 1 ? StirFry.Experience : 0) + (Completed >= 2 ? Soup.Experience : 0);
-
-    public KitchenOrders(int[] stock, int[,] chopped, int completed)
+    public bool Accepted { get; private set; }
+    public bool Chef => Completed == Story.Length;
+    public Recipe Current => Chef ? null : Story[Completed];
+    public int Experience
+    {
+        get
+        {
+            int xp = 0;
+            for (int i=0; i<Completed; i++) xp += Story[i].Experience;
+            return xp;
+        }
+    }
+    public KitchenOrders(int[] stock, int[,] chopped, int completed, bool accepted = false)
     {
         this.stock = stock;
         this.chopped = chopped;
-        Completed = Math.Max(0, Math.Min(2, completed));
+        Completed = Math.Max(0, Math.Min(Story.Length, completed));
+        Accepted = !Chef && accepted;
+    }
+
+    public bool Accept(Recipe request)
+    {
+        if (Chef || Accepted || Current != request) return false;
+        Accepted = true;
+        return true;
+    }
+
+    public bool Unlocked(Recipe recipe)
+    {
+        int chapter = (recipe == FriedEgg || recipe == PumpkinSoup) ? 2 : Array.IndexOf(Story, recipe);
+        return chapter >= 0 && (Completed > chapter || (Accepted && Completed == chapter));
     }
 
     public int Prepared(int item) => chopped[item, 1] + chopped[item, 2] + chopped[item, 3];
     public int Dishes(Recipe recipe) => stock[recipe.Dish(1)] + stock[recipe.Dish(2)] + stock[recipe.Dish(3)];
 
-    public bool CanCook(Recipe recipe) =>
-        recipe == FriedEgg || recipe == Custard || recipe == PumpkinSoup
-        ? stock[recipe.First] > 0 && stock[recipe.Second] > 0
-        : (recipe == StirFry || (recipe == Soup && Completed > 0)) &&
-        Prepared(Carrot) >= recipe.Carrots && Prepared(Fish) >= recipe.FishFillets && stock[Salt] >= 1;
+    public bool CanCook(Recipe recipe)
+    {
+        if (!Unlocked(recipe)) return false;
+        if (recipe.Direct) return stock[recipe.First] > 0 && stock[recipe.Second] > 0;
+        return Prepared(Carrot) >= recipe.Carrots && Prepared(Fish) >= recipe.FishFillets && stock[Salt] >= 1;
+    }
 
     // Use the best cuts first. Grade 0 is damaged and never goes into a dish.
     static int TakeCuts(int[,] cuts, int item, int required)
@@ -123,10 +150,11 @@ public sealed class KitchenOrders
     public bool TryDeliver(Recipe order, int grade, out int payment)
     {
         payment = 0;
-        if (order == null || order != Current || grade < 1 || grade > 3 || stock[order.Dish(grade)] < 1)
+        if (!Accepted || order == null || order != Current || grade < 1 || grade > 3 || stock[order.Dish(grade)] < 1)
             return false;
         stock[order.Dish(grade)]--;
         payment = order.Reward(grade);
+        Accepted = false;
         Completed++;
         return true;
     }

@@ -10,8 +10,8 @@ public sealed partial class FarmInterface
     RectTransform staminaFill, staminaTrack;
     Transform restBench;
 
-    int Experience => (orders?.Experience ?? 0) + choppingExperience;
-    int Level => Experience >= 220 ? 3 : Experience >= 100 ? 2 : 1;
+    int Experience => (orders?.Experience ?? 0) + choppingExperience + trailXP;
+    internal int Level => Mathf.Min(4, 1 + (orders?.Completed ?? 0));
     int MaxStamina => 60 + (Level - 1) * 10;
 
     void LoadStamina(bool resume)
@@ -67,17 +67,10 @@ public sealed partial class FarmInterface
         return delta.z < 0 && Vector3.Dot(player.transform.forward, delta.normalized) > .25f;
     }
 
-    void Rest()
-    {
-        stamina = staminaLimit;
-        Persist();
-        Notice("在长凳上歇了一会儿，体力已恢复");
-    }
-
     bool HasStamina(int amount)
     {
         if (stamina >= amount) return true;
-        Notice("体力不足，按 B 进食或到厨房长凳按 G 休息");
+        Notice("体力不足，按 B 进食或到厨房长凳按 E 休息");
         return false;
     }
 
@@ -91,7 +84,7 @@ public sealed partial class FarmInterface
 
     internal bool TryPickCrop(int item)
     {
-        if (!HasStamina(HarvestCost)) return false;
+        if (!CanGather() || !HasStamina(HarvestCost)) return false;
         if (!TryAddItem(item))
         {
             Notice("背包已满");

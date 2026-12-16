@@ -15,7 +15,7 @@ public sealed class CuttingBoard : MonoBehaviour
     [SerializeField] LayerMask cameraObstacles=~0;
     [SerializeField, Min(.1f)] float cameraSeconds=.65f;
     [SerializeField, Min(0)] float preparationSeconds=.65f, sheathSeconds=.42f;
-    [SerializeField] KeyCode begin=KeyCode.Mouse1, stop=KeyCode.Mouse0, cancel=KeyCode.Escape;
+    [SerializeField] KeyCode stop=KeyCode.Mouse0, cancel=KeyCode.Escape;
     [SerializeField] InputMode inputMode=InputMode.AutomaticStop;
     [SerializeField, Range(.01f,1)] float clickStep=.04f;
     [SerializeField, Min(1)] int maxClicks=30;
@@ -26,7 +26,7 @@ public sealed class CuttingBoard : MonoBehaviour
     Phase phase;
     CuttingIngredient current;
     bool near;
-    int selection, batch;
+    int batch;
     float phaseTime, timing;
     float clickPosition;
     int clicks;
@@ -143,29 +143,15 @@ public sealed class CuttingBoard : MonoBehaviour
 
     void Offer()
     {
-        var scroll=Input.mouseScrollDelta.y;
-        if(scroll!=0) selection=(selection+(scroll>0?1:ingredients.Length-1))%ingredients.Length;
-        var ingredient=ingredients[selection];
-        if(ui.WashedCount(ingredient.inventoryIndex)<1 && scroll==0)
-        {
-            int available=Array.FindIndex(ingredients,i=>ui.WashedCount(i.inventoryIndex)>0);
-            if(available>=0) ingredient=ingredients[selection=available];
-        }
-        int availableCount=ui.WashedCount(ingredient.inventoryIndex);
-        if(availableCount<1)
-        {
-            Hint("请先在左侧水槽洗净食材");
-            return;
-        }
-        int quantity=Mathf.Min(ingredient.batchSize,availableCount);
-        if(!ui.CanFitChopping(ingredient.inventoryIndex,quantity))
-        {
-            Hint("背包空间不足 · 滚轮更换食材");
-            return;
-        }
-        Hint($"鼠标右键：开始切菜\n{ingredient.displayName} ×{quantity}  ·  滚轮更换食材");
-        if(!Input.GetKeyDown(begin)) return;
-        BeginRound(ingredient,quantity);
+        int id=ui.ActiveStock;
+        int index=Array.FindIndex(ingredients,i=>i.inventoryIndex==id && ui.WashedCount(id)>0);
+        if(index<0) index=Array.FindIndex(ingredients,i=>ui.WashedCount(i.inventoryIndex)>0);
+        if(index<0) { ui.Offer(standingPoint.position,"砧板 · 先到水槽清洗食材",null,1); return; }
+        var item=ingredients[index];
+        int count=Mathf.Min(item.batchSize,ui.WashedCount(item.inventoryIndex));
+        if(!ui.CanFitChopping(item.inventoryIndex,count))
+            ui.Offer(standingPoint.position,"切配需要留出背包空间",null);
+        else ui.Offer(standingPoint.position,$"切配已洗{item.displayName} ×{count}",()=>BeginRound(item,count),-.4f);
     }
 
     void BeginRound(CuttingIngredient ingredient,int quantity)

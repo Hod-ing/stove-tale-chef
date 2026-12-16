@@ -127,12 +127,46 @@ public sealed class PastureAnimal : MonoBehaviour
         dwell=0;
     }
 
+    public bool Hunting { get; set; }
+    float windup;
+    bool returning;
+    public void Recoil() => windup=.63f;
+
+    void Pursue(float dt,Vector2 guest)
+    {
+        var v=(Hunting?guest:center)-position;
+        windup=Mathf.Max(0,windup-dt);
+        if(!Hunting && v.magnitude<.45f) { returning=false; Rest(); return; }
+        var initial=yaw;
+        yaw=Mathf.MoveTowardsAngle(yaw,Mathf.Atan2(v.x,v.y)*Mathf.Rad2Deg,198*dt);
+        forward=new Vector2(Mathf.Sin(yaw*Mathf.Deg2Rad),Mathf.Cos(yaw*Mathf.Deg2Rad));
+        float turn=Mathf.DeltaAngle(initial,yaw);
+        Attention=Mathf.MoveTowards(Attention,1,dt*5);
+        Foraging=Mathf.MoveTowards(Foraging,0,dt*6);
+        float speed=windup>0?-.87f:v.magnitude<1.04f && Hunting?0:2.68f*Mathf.Max(0,Vector2.Dot(forward,v.normalized));
+        Speed=Mathf.MoveTowards(Speed,speed,dt*9);
+        var next=position+forward*(Speed*dt);
+        next.y=Mathf.Clamp(next.y,-63,-34.65f);
+        if(Hunting && (guest-next).magnitude<.93f && Speed>0) Speed=0;
+        else position=next;
+        pose.Turning=turn/dt;
+        pose.Strength=Mathf.MoveTowards(pose.Strength,Mathf.Clamp01(Mathf.Abs(Speed)+Mathf.Abs(turn)*.25f),5*dt);
+        gait=Mathf.Repeat(gait+(Mathf.Abs(Speed)*dt+Mathf.Abs(turn)*.003f)/.68f,1);
+    }
+
     public void Travel(float dt,Vector2 guest,List<PastureAnimal> herd)
     {
         time+=dt;
         untilNextTrip-=dt;
         blinkIn-=dt;
         if (blinkIn<-.17f) blinkIn=Range(2.3f,6.7f);
+        if (Wild && (Hunting || returning))
+        {
+            returning=true;
+            Retreating=false;
+            Pursue(dt,guest);
+            return;
+        }
         var toward=guest-position;
         float dist=toward.magnitude;
         float watch=Wild?6.2f:Bird?1.98f:3.45f;

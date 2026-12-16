@@ -81,17 +81,24 @@ public sealed partial class FarmInterface
         visitFill.sizeDelta=new Vector2(276*care.Progress,5);
     }
 
+    void OfferPasture()
+    {
+        if (Level<2) return;
+        var note=PastureHint();
+        if (note!=null) Offer(player.transform.position,note,null,4);
+    }
+
     string PastureHint()
     {
         if (!pasture) return null;
         var hero=player.transform;
         var pos=hero.position;
         int feed=counts[KitchenOrders.Feed];
-        bool press=Input.GetKeyDown(KeyCode.E);
-        string Offer(Job job,PastureAnimal animal,string text)
+        string Suggest(Job job,PastureAnimal animal,string text)
         {
-            if (press) BeginCare(job,animal);
-            return care==null ? text : null;
+            var point=animal ? animal.transform : job==Job.Collect?pasture.Nest:pasture.Manger;
+            Offer(point.position,text,()=>BeginCare(job,animal));
+            return null;
         }
         var nest=pasture.Nest;
         if (PastureVisit.Flat(pos-nest.position).magnitude<1.92f)
@@ -99,10 +106,10 @@ public sealed partial class FarmInterface
             if (laying<0) return "鸡窝是空的 · 按 E 喂鸡后再来";
             if (laying>0) return $"鸡群已吃饱 · 约 {Mathf.CeilToInt(laying)} 秒后收蛋";
             if (pos.x>nest.position.x-.13f && pos.z>nest.position.z-.35f) return "绕到鸡舍左前方收蛋";
-            return Offer(Job.Collect,null,"草窝里有鸡蛋 · E 收蛋");
+            return Suggest(Job.Collect,null,"草窝 · 收鸡蛋");
         }
         if (feed==0 && PastureVisit.Flat(pos-pasture.Manger.position).magnitude<1.6f)
-            return Offer(Job.Refill,null,"草料槽 · E 免费补充 3 份饲料");
+            return Suggest(Job.Refill,null,"草料槽 · 免费补充 3 份饲料");
 
         PastureAnimal nearest=null;
         float best=float.MaxValue;
@@ -126,13 +133,13 @@ public sealed partial class FarmInterface
             var direction=PastureVisit.Flat(pos-nearest.transform.position).normalized;
             if (Mathf.Abs(Vector3.Dot(direction,nearest.transform.right))<.59f)
                 return "牛奶已就绪 · 请走到奶牛身侧";
-            return Offer(Job.Milk,nearest,"奶牛 · E 蹲下挤奶");
+            return Suggest(Job.Milk,nearest,"奶牛 · 蹲下挤奶");
         }
         if (kind==Kind.Sheep && sheepRest>0) return "羊群已经吃饱了";
         if (kind==Kind.Pig && pigRest>0) return "小猪已经吃饱了";
         if (feed==0) return "饲料用完了 · M 购买或去牛场草料槽";
         string name=kind==Kind.Hen?"鸡群":kind==Kind.Cow?"奶牛":kind==Kind.Sheep?"羊群":"小猪";
-        return Offer(Job.Feed,nearest,$"E 喂{name} · 牧场饲料 ×{feed}");
+        return Suggest(Job.Feed,nearest,$"喂{name} · 牧场饲料 ×{feed}");
     }
 
     void BeginCare(Job job,PastureAnimal animal)
@@ -142,12 +149,7 @@ public sealed partial class FarmInterface
         if (job==Job.Collect && laying!=0) return;
         if (job==Job.Milk && (!animal || animal.Kind!=Kind.Cow || milking!=0)) return;
         if (job==Job.Refill && counts[KitchenOrders.Feed]!=0) return;
-        int product=job==Job.Milk?KitchenOrders.Milk:job==Job.Collect?KitchenOrders.Egg:KitchenOrders.Feed;
-        if (job!=Job.Feed && counts[product]%5==0 && UsedSlots()>=capacity)
-        {
-            Notice("背包已满 · 腾出一格后再来");
-            return;
-        }
+        if (job!=Job.Feed && !CanGather()) return;
         restoreCan=garden && garden.HasCan;
         if (restoreCan) garden.ToggleCan();
         player.MenusOpen=true;

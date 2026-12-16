@@ -10,7 +10,7 @@ public sealed class FarmUiSpriteImporter : AssetPostprocessor
         var importer = (TextureImporter)assetImporter;
         importer.textureType = TextureImporterType.Sprite;
         var name = Path.GetFileNameWithoutExtension(assetPath);
-        bool atlas = name == "Harvest" || name == "Kitchen" || name == "Dairy";
+        bool atlas = name == "Harvest" || name == "Kitchen" || name == "Dairy" || name == "Woodland";
         importer.spriteImportMode = atlas ? SpriteImportMode.Multiple : SpriteImportMode.Single;
         var settings = new TextureImporterSettings();
         importer.ReadTextureSettings(settings);

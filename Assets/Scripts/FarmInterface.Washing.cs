@@ -15,9 +15,10 @@ public sealed partial class FarmInterface
         int i=item.inventoryIndex;
         if(UnwashedCount(i)==0) return "背包里的未洗食材已用完";
         washed[i]++;
+        SelectStock(i);
         if(excellent) pristine[i]++;
         Persist();
-        return $"{(excellent?"清透":"洁净")} · {item.displayName} ×1\n已放回背包，可继续切配";
+        return $"{(excellent?"清透":"洁净")} · {item.displayName} ×1\n已洗 {washed[i]} 份 · 去砧板按 E 切配";
     }
 
     void LoadWashing(bool resume)

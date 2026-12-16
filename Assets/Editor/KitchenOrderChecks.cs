@@ -24,7 +24,7 @@ public static class KitchenOrderChecks
     {
         var stock = new int[ItemCount];
         var cuts = new int[ItemCount, 4];
-        var orders = new KitchenOrders(stock, cuts, 0);
+        var orders = new KitchenOrders(stock, cuts, 0, true);
         stock[Carrot] = 4;
         stock[Salt] = 2;
         cuts[Carrot, 0] = 2;
@@ -66,17 +66,17 @@ public static class KitchenOrderChecks
 
         // Reload the completed count as the UI does for an old Delivered=1 save.
         orders = new KitchenOrders(stock, cuts, orders.Completed);
-        Check(orders.CanCook(Soup), "Second recipe still locked");
+        Check(!orders.CanCook(Soup) && orders.Accept(Soup) && orders.CanCook(Soup), "Second dialogue gate");
         Check(orders.Finish(Cook(Soup), 8, out _, out grade) == Result.Success &&
             stock[Salt] == 0 && cuts[Fish, 3] == 0 && cuts[Carrot, 1] == 0, "Wrong soup exchange");
         Check(orders.TryDeliver(Soup, grade, out coins) && coins == Soup.Reward(grade) &&
-            orders.Experience == 220 && orders.Current == null, "Second reward mismatch");
+            orders.Experience == 220 && orders.Current == Custard && !orders.Accepted, "Second reward mismatch");
         orders = new KitchenOrders(stock, cuts, orders.Completed);
         Check(!orders.TryDeliver(Soup, grade, out _) && orders.Experience == 220, "Duplicate second reward");
 
         stock = new int[ItemCount];
         cuts = new int[ItemCount, 4];
-        orders = new KitchenOrders(stock, cuts, 0);
+        orders = new KitchenOrders(stock, cuts, 0, true);
         stock[Salt] = 2;
         cuts[Carrot, 1] = 3;
         Check(orders.Finish(Cook(StirFry), 2, out _, out _) == Result.Full &&
@@ -89,11 +89,11 @@ public static class KitchenOrderChecks
             stock[4] == 0 && stock[StirFry.Dish(2)] == 1, "Old dish or selected grade failed");
 
         Check(!IsDish(Egg) && !IsDish(Milk) && !IsDish(Feed), "Pasture supplies classified as dishes");
-        foreach (var recipe in new[] { FriedEgg, Custard, PumpkinSoup })
+        foreach (var recipe in new[] { FriedEgg, Custard, PumpkinSoup, Stew })
         {
             stock = new int[ItemCount];
             cuts = new int[ItemCount, 4];
-            orders = new KitchenOrders(stock, cuts, 0);
+            orders = new KitchenOrders(stock, cuts, 4);
             stock[recipe.First] = 2;
             Check(!orders.CanCook(recipe), "Missing dairy recipe ingredient");
             stock[recipe.Second] = 2;
@@ -107,15 +107,27 @@ public static class KitchenOrderChecks
                 grade == 3 && IsDish(recipe.Dish(grade)) && orders.Dishes(recipe) == 1 &&
                 stock[recipe.First] == 0 && stock[recipe.Second] == 1, "Dinner exchange failed");
             Check(orders.Finish(meal, 2, out _, out _) == Result.TooLate &&
-                !orders.TryDeliver(recipe, grade, out _) && orders.Current == StirFry,
+                !orders.TryDeliver(recipe, grade, out _) && orders.Chef,
                 "Dairy recipes duplicated stock or changed the order");
         }
 
+        stock = new int[ItemCount];
+        orders = new KitchenOrders(stock, cuts, 0);
+        foreach (var story in new[]{StirFry, Soup, Custard, Stew})
+        {
+            stock[story.Dish(1)] = 1;
+            Check(!orders.Unlocked(story) && !orders.TryDeliver(story,1,out _) &&
+                orders.Accept(story) && !orders.Accept(story), "Dialogue bypass");
+            orders = new KitchenOrders(stock, cuts, orders.Completed, orders.Accepted);
+            Check(orders.Unlocked(story) && orders.TryDeliver(story,1,out _) &&
+                !orders.TryDeliver(story,1,out _), "Story replay or missing recipe");
+        }
+        Check(orders.Chef && orders.Current == null && orders.Experience == 570, "Missing chef rank");
         foreach (int fps in new[] { 15, 30, 60, 120 })
         {
             stock = new int[ItemCount];
             cuts = new int[ItemCount, 4];
-            orders = new KitchenOrders(stock, cuts, 0);
+            orders = new KitchenOrders(stock, cuts, 0, true);
             stock[Salt] = 1;
             cuts[Carrot, 1] = 2;
             var ordinary = Cook(StirFry, 3, 1f / fps);

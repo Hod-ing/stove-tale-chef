@@ -1,10 +1,8 @@
 # stove-tale-chef
-基于 Unity 的 3D 角色扮演 + 经营模拟游戏《灶台物语 —— 从厨房小白到大厨》。玩家在田园、湖畔、森林采集食材，回厨房按食谱烹饪，完成村民订单，积累经验成长为大厨。含低多边形自制模型、PBR 材质、自定义 Shader、Lightmap 烘焙、Mecanim 动画、多场景切换及背包 / 烹饪 / 订单 / 成长 / 商店 / 存档系统。
-项目简介：一句话玩法循环（采集→烹饪→交付→成长→采购）
-技术栈：Unity、C#、Mecanim、UGUI、ScriptableObject、PBR、自定义 Shader、Lightmap
-系统清单：背包、采集交互、烹饪、订单任务、等级成长、经济商店、存档、场景切换
-场景：田园（新手）、湖畔（垂钓）、森林（狩猎）、室内厨房
-角色：新手厨师、村民 / NPC
+《灶台物语 —— 从厨房小白到大厨》是一款用 Unity 制作的 3D 田园烹饪游戏。米团在农舍接下村民委托，亲手备料、掌握火候、交付菜肴，最后为全村的长桌宴掌勺。
+
+**v6 快速开始**　在屋前找头顶金色感叹号的萝卜婶，按 **E** 交谈。点「听听委托」再点「接下委托」。按 **J** 看下一步，按 **B** 整理背包，按 **R** 查看已学菜谱。详见[四章试玩指南](灶台与交付试玩指南.md)。
+
 组员：陈宣邑 1240280044、娄钰鑫 1240280047
 
 ## 场景与模型
@@ -14,7 +12,7 @@
 | 目录 | 用途 |
 | --- | --- |
 | [Models/Animals](Assets/Models/Animals) | 五种动物的高精度源文件、原始动画和贴图。小猪的 `PigLocomotion.controller` 保留作素材参考。 |
-| [Resources/Pasture](Assets/Resources/Pasture) | 农场运行时使用的轻量骨骼模型、眼睛与毛色材质、鸡舍、草料架、木栏和撒粮地。 |
+| [Resources/Pasture](Assets/Resources/Pasture) | 农场运行时使用的轻量骨骼模型、眼睛与毛色材质、鸡舍、草料架、木栏、厨余桶、湖鱼、林地蘑菇、宝箱和果核发射器。 |
 | [Models/Characters](Assets/Models/Characters) | 萝卜婶、铜扣、阿鲤的源模型和贴图，以及绿裙、黄裙两个备用角色。村民运行时材质仍引用此处的贴图。 |
 | [Resources/Villagers](Assets/Resources/Villagers) | 游戏按角色加载的轻量版村民模型、材质和着色器。萝卜婶对应 `Aunt`，铜扣对应 `Merchant`，阿鲤对应 `Fisher`。 |
 | [Models/KitchenItems](Assets/Models/KitchenItems) | 64 个物件模型，包含现有钓竿。编辑器工具按此目录和文件名加载。 |
@@ -24,12 +22,21 @@
 
 [剧情与玩法补充](灶台物语-剧情与玩法补充.md) 记录剧情和玩法设计。已接入的烹饪流程见[灶台与交付试玩指南](灶台与交付试玩指南.md)。
 
-## 牧场和林缘
+## 进度和区域
 
-从厨房门前出发，绕过水井到南瓜地外侧，可以看到鸡舍和三只鸡。往西走，菜园南边有两只羊，湖边小屋南侧的草地有一头牛。沿石板路向南走到路尽头，西侧有小猪，东南侧林缘有野猪。
+| 等级 | 可探索范围 | 本章委托 |
+| --- | --- | --- |
+| 1 | 农舍、庭院和菜园 | 萝卜婶的盐炒萝卜 |
+| 2 | 新增湖畔栈桥和牧场 | 阿鲤的清汤鱼 |
+| 3 | 新增南林，开放采菇和寻宝 | 铜扣的鲜奶蒸蛋 |
+| 4 | 新增深林，野猪会主动追击 | 萝卜婶的山菌炖肉 |
 
-靠近时动物会抬头看人。站着不动，牛羊和鸡会逐渐恢复觅食。继续靠近野猪，它会避开玩家。靠近鸡、牛、羊或小猪按 **E** 喂食。鸡蛋和牛奶可放进背包，直接下锅做三道新菜。旧存档可继续使用，原来的两份订单不变。详见[牧场试玩步骤](灶台与交付试玩指南.md#从牧场到餐桌)。
+区域随交付进度开放。完成四份委托后，按 **J** 可重看大厨授勋，继续经营。旧存档保留已交付的订单和背包。未接下的下一章需要先找相应村民对话。
 
+## 工程检查
+
+- [KitchenOrders](Assets/Scripts/KitchenOrders.cs) 处理菜谱解锁、火候结算和交付。[Interaction](Assets/Scripts/FarmInterface.Interaction.cs) 统一现场交互，[Belt](Assets/Scripts/FarmInterface.Belt.cs) 管理背包顺序和快捷栏，[Trail](Assets/Scripts/FarmInterface.Trail.cs) 管理区域和林地事件。
+- 在编辑模式选择 `Tools → Kitchen Story` 下的 `Check inventory and artwork` 和 `Check kitchen orders`，检查物品、区域等级、配方与任务。
 - [FarmWildlife](Assets/Scripts/FarmWildlife.cs) 在 `HarvestFarm` 运行时放置动物和配套设施。调整位置时，同时检查活动范围、木栏间距和通道。
 - [PastureAnimal](Assets/Scripts/PastureAnimal.cs) 控制停留、转向、避让和觅食。[AnimalPose](Assets/Scripts/AnimalPose.cs) 根据步距与地形驱动骨骼，处理落脚、啄食、眨眼和甩尾。
-- 退出 Play 模式后，在 Unity 选择 `Tools → Kitchen Story → Check pasture and wildlife`。检查在独立预览场景中模拟 1,800 帧，验证数量、材质、活动边界、动物间距、设施碰撞和野猪避让。
+- 退出 Play 模式后，在 Unity 选择 `Tools → Kitchen Story → Check pasture and wildlife`。检查在独立预览场景中模拟 1,800 帧，验证数量、材质、活动边界、动物间距、设施碰撞、野猪避让、追击和返回领地。

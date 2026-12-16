@@ -52,7 +52,7 @@ public sealed class FarmWildlife : MonoBehaviour
         var pig=System.Array.Find(terrain.gameObject.scene.GetRootGameObjects(),go=>go.name=="小猪");
         if (pig) Add(Species.Pig,-2.03f,-17.52f,1.18f,1.44f,
             pig.transform.position.x,pig.transform.position.z,pig.transform.eulerAngles.y,.647f,pig);
-        Add(Species.Boar,6.97f,-22.86f,2.78f,3.64f, 6.04f,-21.65f,303,.718f);
+        Add(Species.Boar,-2.42f,-41.5f,1.58f,2.65f, -2.31f,-40.87f,18,.718f);
     }
 
     void Add(Species kind,float x,float z,float rx,float rz,float px,float pz,float yaw,float size,GameObject existing=null)
@@ -122,8 +122,8 @@ public sealed class FarmWildlife : MonoBehaviour
         int steps=Mathf.Clamp(Mathf.CeilToInt(seconds*35),1,12);
         var point=new Vector2(visitor.x,visitor.z);
         for (int i=0;i<steps;i++)
-            foreach(var a in herd) a.Travel(seconds/steps,point,herd);
-        foreach(var a in herd) a.Pose(seconds);
+            foreach(var a in herd) if (a.gameObject.activeSelf) a.Travel(seconds/steps,point,herd);
+        foreach(var a in herd) if (a.gameObject.activeSelf) a.Pose(seconds);
     }
 
     // A single conforming mesh for trampled patches, with feathering in the shader.

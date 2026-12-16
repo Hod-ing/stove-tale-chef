@@ -35,14 +35,28 @@ public sealed partial class FarmInterface
                 var icon=probe.skin[iconNames[i]];
                 Check(icon && (KitchenOrders.IsDish(i) || unique.Add(icon)),items[i]+" 的物品图标缺失或重复");
             }
-            foreach(int dish in new[]{4,18,24,27,30})
+            foreach(int dish in new[]{4,18,24,27,30,35})
                 Check(unique.Add(probe.skin[iconNames[dish]]),"成品菜图标重复");
             foreach(int item in new[]{0,3,8,9})
                 Check(unique.Add(probe.skin[CutIcon(item)]),"切配图标重复");
             foreach(string key in new[]{"Toque","Cloche","Gear","Market","Cookbook","Coins","Order","Flame",
-                "WaterCan","Bin","Basket","OrchardCottage","OrchardFrame"})
+                "MasterChef","WaterCan","Bin","Basket","OrchardCottage","OrchardFrame"})
                 Check(probe.skin[key],key+" 图标缺失");
 
+            foreach(string id in new[]{"Porcini","TrailChest","ChestTop","AcornCaster","RiverPerch","Compost"})
+                Check(Resources.Load<GameObject>("Pasture/"+id),id+" 缺少模型");
+            var pier=new Vector3(-12.83f,.325f,2.59f);
+            var woods=new Vector3(1,0,-27);
+            var deep=new Vector3(-2,2,-42);
+            Check(Allowed(pier,1)!=pier && Allowed(pier,2)==pier,"栈桥等级限制错误");
+            Check(Allowed(woods,2)!=woods && Allowed(woods,3)==woods,"南林等级限制错误");
+            Check(Allowed(deep,3)!=deep && Allowed(deep,4)==deep,"深林等级限制错误");
+            for(int level=1;level<=4;level++)
+            {
+                var outside=new Vector3(78,3,-111);
+                var edge=Allowed(outside,level);
+                Check(edge.x<=21 && edge.z>=-64 && edge.y==3 && Allowed(edge,level)==edge,"地图边界改变跳跃高度或允许越界");
+            }
             probe.capacity=1;
             probe.laying=probe.milking=0;
             probe.counts[KitchenOrders.Feed]=1;
@@ -60,6 +74,25 @@ public sealed partial class FarmInterface
                 probe.laying<0 && probe.milking<0,"产物重复领取");
             Check(probe.TryDiscard(KitchenOrders.Egg,-1,1) && probe.TryDiscard(KitchenOrders.Milk,-1,1),
                 "蛋奶丢弃失败");
+
+            probe.orders=new KitchenOrders(probe.counts,probe.chopped,0);
+            Check(probe.AidItem<0 && probe.orders.Accept(KitchenOrders.StirFry) && probe.AidItem==0,
+                "紧急食材应由当前委托决定");
+            probe.counts[0]=2;
+            Check(probe.AidItem==KitchenOrders.Salt,"缺盐无法恢复任务");
+            probe.counts[2]=1;
+            Check(probe.AidItem<0,"不应重复发放物资");
+            probe.chopped[0,3]=1;
+            probe.LoadBelt(false);
+            int root=Key(0),salt=Key(2),slices=Key(0,3);
+            probe.Swap(root,salt);
+            Check(probe.sorted[0]==salt && probe.sorted.Contains(slices),"背包物品顺序或品质丢失");
+            probe.Swap(-2,-4);
+            probe.Reconcile();
+            Check(probe.belt[0]==salt && probe.belt[2]==root && probe.UsedSlots()==3,"快捷栏交换改变库存");
+            probe.counts[2]=probe.chopped[0,3]=0;
+            probe.Reconcile();
+            Check(System.Array.IndexOf(probe.belt,salt)<0 && !probe.sorted.Contains(slices),"已耗尽物品仍在快捷栏");
 
             probe.counts[0]=6;
             probe.washed[0]=5;

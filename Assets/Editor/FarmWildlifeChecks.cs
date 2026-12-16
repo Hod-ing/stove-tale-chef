@@ -108,7 +108,18 @@ public static class FarmWildlifeChecks
                 a.Attend(false,false);
             }
             Require(wildlife.Nest && wildlife.Manger,"缺少鸡窝或草料槽");
-            Require(retreated,"野猪未避开靠近的玩家");
+            Require(retreated,"未进入追击状态时野猪未避让");
+            var target=boar.transform.position + Vector3.forward*4;
+            boar.Hunting=true;
+            for(int n=0;n<100;n++) wildlife.Advance(1f/30,target);
+            var separation=Vector3.ProjectOnPlane(target-boar.transform.position,Vector3.up).magnitude;
+            Require(separation>=.89f && separation<1.4f,"追击时距离异常");
+            boar.Recoil();
+            for(int n=0;n<15;n++) wildlife.Advance(1f/30,target);
+            Require(Vector3.ProjectOnPlane(target-boar.transform.position,Vector3.up).magnitude>separation,"冲撞后没有退开");
+            boar.Hunting=false;
+            for(int n=0;n<170;n++) wildlife.Advance(1f/30,target+Vector3.forward*20);
+            Require(boar.HomeDistance<=1 && boar.transform.position.z < -34,"野猪没有回到深林");
             Debug.Log("牧场和林缘检查通过，8 只动物完成 1800 帧模拟。");
         }
         finally

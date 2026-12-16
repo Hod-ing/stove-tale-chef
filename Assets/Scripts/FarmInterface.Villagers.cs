@@ -47,23 +47,59 @@ public sealed partial class FarmInterface
         };
     }
 
-    string VillagerHint()
+    RectTransform guide;
+    void InitGuide()
     {
-        var walker = player.transform;
-        foreach (var villager in villagers)
+        guide=Surface(hud,"委托人",Middle,0,0,37,37,Gold,19,3,2,Pine);
+        Heading(guide,"!",27,Pine,0,1,30,32);
+        guide.gameObject.SetActive(false);
+    }
+
+    void TrackVillager()
+    {
+        if (!guide) return;
+        if (!orders.Accepted && !orders.Chef && CanApproachBoard)
         {
-            if (!villager) continue;
-            var delta = villager.transform.position - walker.position;
-            if (delta.sqrMagnitude > 2.25f * 2.25f || Vector3.Dot(walker.forward, delta.normalized) < .45f)
-                continue;
-            if (Physics.Linecast(walker.position + Vector3.up * 1.25f, villager.Face, out var hit,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.transform != villager.transform)
-                continue;
-            if (!Input.GetKeyDown(KeyCode.T)) return $"T  和{villager.name}说话";
-            Talk(villager);
-            break;
+            foreach(var person in villagers)
+            {
+                if (!person || person.Identity!=QuestGiver) continue;
+                Vector3 v=player.eyes.WorldToViewportPoint(person.Face+Vector3.up*.45f);
+                if(v.z<=0 || v.z>24 || v.x<.04f || v.x>.96f || v.y<.19f || v.y>.85f) break;
+                var rect=hud.rect;
+                guide.anchoredPosition=new Vector2((v.x-.5f)*rect.width,(v.y-.5f)*rect.height+5*Mathf.Sin(Time.time*3));
+                guide.gameObject.SetActive(true);
+                return;
+            }
         }
-        return null;
+        guide.gameObject.SetActive(false);
+    }
+
+    void OfferVillage()
+    {
+        foreach (var npc in villagers)
+        {
+            if (!npc) continue;
+            var to=npc.transform.position-player.transform.position;
+            if(to.sqrMagnitude>5.1f || Vector3.Dot(player.transform.forward,to.normalized)<.36f) continue;
+            if(Physics.Linecast(player.transform.position+Vector3.up*1.25f,npc.Face,out var hit,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) && hit.transform!=npc.transform) continue;
+            Offer(npc.transform.position,"与"+npc.name+"交谈",()=>Talk(npc),-.38f);
+        }
+    }
+
+    Role QuestGiver => orders.Completed==1 ? Role.Fisher : orders.Completed==2 ? Role.Merchant : Role.Aunt;
+    string GiverPlace => QuestGiver==Role.Aunt?"屋前左侧 · 萝卜婶":QuestGiver==Role.Fisher?"西边栈桥 · 阿鲤":"屋前货箱 · 铜扣";
+    string Invitation => $"去找{orders.Current.Customer} · E 交谈";
+
+    string RequestLine()
+    {
+        switch(orders.Completed)
+        {
+            case 0: return "米团，把手洗干净，咱们从一盘家常菜学起。\n先洗三根萝卜，再到砧板切片。两份萝卜片加一撮盐就够。";
+            case 1: return "我想要一碗清汤鱼。去栈桥尽头借竿，鱼咬钩后慢慢收线。\n鱼片、萝卜片各一份，再添点盐。可别放蒜呀！";
+            case 2: return "我家小姑娘爱吃鲜奶蒸蛋。去东边喂鸡，在草窝取蛋，\n再到西边草场喂牛挤奶。两样都能直接下锅。";
+            default: return "村里的长桌就差你的招牌菜了。沿南边小径采蘑菇，\n再进深林带回野猪肉。炖好这一锅，大家等你来掌勺！";
+        }
     }
 
     void Talk(FarmVillager villager)
@@ -93,15 +129,38 @@ public sealed partial class FarmInterface
         words.lineSpacing=1.15f;
 
         Action(card,"Esc   结束交谈",-326,-76,186,47,Back,Pine);
+        if (!orders.Chef && !orders.Accepted && role==QuestGiver)
+        {
+            var request=orders.Current;
+            UnityEngine.UI.Button next=null;
+            bool read=false;
+            next=Action(card,"听听委托",322,-76,194,52,()=>
+            {
+                if (!read)
+                {
+                    read=true;
+                    words.text=RequestLine();
+                    next.GetComponentInChildren<UnityEngine.UI.Text>().text="接下委托";
+                    return;
+                }
+                if (!speaker || speaker.Identity!=QuestGiver || !orders.Accept(request)) return;
+                selectedRecipe=request;
+                Persist();
+                Open("任务");
+                Notice(request==KitchenOrders.Custard ? "已学会三道农场料理" : "已解锁 · "+request.Name);
+            },Gold);
+            if (role==Role.Merchant) Action(card,"看看货物",116,-76,184,52,()=>SelectShopTab(false),Green);
+            return;
+        }
         if (role == Role.Merchant)
         {
             Action(card,"看看货物",322,-76,194,52,()=>SelectShopTab(false),Gold);
-            if (CanClaimSalt) Action(card,"收下盐 ×1",116,-76,184,52,TakeSalt,Green);
+            if (AidItem>=0) Action(card,"收下"+items[AidItem]+" ×1",116,-76,184,52,TakeAid,Green);
         }
         else
         {
             Action(card,"查看订单",322,-76,194,52,()=>Open("任务"),Gold);
-            if (aunt || orders.Completed > 0)
+            if (orders.Unlocked(aunt?KitchenOrders.StirFry:KitchenOrders.Soup))
                 Action(card,"翻开菜谱",116,-76,184,52,()=>
                 {
                     selectedRecipe = aunt ? KitchenOrders.StirFry : KitchenOrders.Soup;
@@ -112,41 +171,61 @@ public sealed partial class FarmInterface
 
     string Dialogue(Role role)
     {
-        if (role == Role.Merchant)
+        if (orders.Chef)
+            return role==Role.Aunt ? "大厨，给你留了张椅子。今天不用站在灶边吃了！" :
+                role==Role.Fisher ? "连汤底我都没剩，米团大厨，下回再来湖边坐坐。" : "大厨来了！下回宴席，我还要点那道山菌炖肉。";
+        if (role==QuestGiver)
         {
-            if (CanClaimSalt) return "第一单的铜板还热乎吧？栈桥上的竿借你使。这包盐也拿去。\n差价嘛，记在我的围裙上。";
-            if (orders.Completed == 1) return "鱼竿就在栈桥尽头。竿能借，鱼要是也能借，我早发财了。";
-            return orders.Completed == 0 ? "米团，锅和盐都带齐了？缺什么就来找我，菜籽也有。"
-                : "阿鲤又添了一碗汤！下回你开锅，我拿自家的大碗来。";
+            if (!orders.Accepted)
+            {
+                switch(orders.Completed)
+                {
+                    case 0: return "你就是米团吧？外婆把这间厨房的钥匙交给我了。\n村里人一直惦记她那口锅。想试着做第一单吗？";
+                    case 1: return "萝卜婶说你刀工不错。陪我看看这片水面吧，\n今晚这顿饭，我想请你来做。";
+                    case 2: return "今天的鱼汤卖光了！正好，我这儿还有个小客人的心愿。";
+                    default: return "还记得第一天那盘萝卜吗？今晚村里要摆长桌宴。\n有一道压桌的菜，我想交给你来做。";
+                }
+            }
+            if (orders.Dishes(orders.Current)>0) return "我都闻见香味了！去厨房右手边的交付窗按 E，趁热上桌。";
+            return RequestLine();
         }
-        if (role == Role.Aunt)
-        {
-            if (orders.Completed > 0) return "这萝卜还留着脆劲儿。下回记得，掌勺的也得坐下吃，别让锅比你先歇了。";
-            if (orders.Dishes(KitchenOrders.StirFry) > 0) return "闻着就香！快去厨房右边的交付窗敲个铃，趁热上桌。";
-            if (orders.CanCook(KitchenOrders.StirFry)) return "锅热了再下菜。瞧着火，标记进了绿格就松一松手。";
-            return "米团，先洗三根萝卜，一起切。两份萝卜片配一撮盐，就够炒一盘。\n剩下的留着给阿鲤煮汤。";
-        }
-        if (orders.Completed == 0) return "这边的木板刚钉牢。你先去忙萝卜婶那一单，等会儿咱们再说鱼汤的事。";
-        if (orders.Completed > 1) return "连碗底那片萝卜都鲜得很！下次开锅，记得也给自己留一碗。";
-        if (orders.Dishes(KitchenOrders.Soup) > 0) return "汤好了？我这就去厨房右窗等着。听见铃声我就来端。";
-        if (orders.CanCook(KitchenOrders.Soup)) return "鱼片、萝卜片，再撒一撮盐。小火慢慢煨，别放大蒜。";
-        return "我叫阿鲤，点鱼的时候不用替我为难。去栈桥尽头右键拿竿。\n见到感叹号就点左键收线。汤里别放蒜。";
+        if (role==Role.Merchant && AidItem>=0 && !(CanClaimSalt && AidItem==KitchenOrders.Salt))
+            return "开张哪有一帆风顺的。拿着这份"+items[AidItem]+"，先把手头这单做好。";
+        if (role==Role.Merchant && CanClaimSalt) return "第一单还顺利吗？这包盐送你煮汤，省下钱买点种子吧。";
+        if (role==Role.Merchant) return "缺种子、盐或饲料，都可以来我的铺子看看。";
+        return "村里还有人在等你。去"+GiverPlace+"，聊聊今天的菜吧。";
     }
 
     bool CanClaimSalt => orders.Completed == 1 && !saltClaimed;
 
-    void TakeSalt()
+    // Replace only missing essentials when a player cannot afford them.
+    int AidItem
     {
-        if (!CanClaimSalt) return;
-        if (!TryAddItem(KitchenOrders.Salt))
+        get
         {
-            Notice("背包已满，腾出位置再来取盐吧");
+            var recipe=orders.Current;
+            if (recipe!=null && orders.Accepted && !recipe.Direct && orders.Dishes(recipe)==0)
+            {
+                if (counts[0]+orders.Prepared(0)<recipe.Carrots && coins<prices[0]) return 0;
+                if (counts[2]==0 && coins<prices[2]) return 2;
+            }
+            return CanClaimSalt ? KitchenOrders.Salt : -1;
+        }
+    }
+
+    void TakeAid()
+    {
+        int id=AidItem;
+        if (id<0) return;
+        if (!TryAddItem(id))
+        {
+            Notice("背包已满，腾出位置再来吧");
             return;
         }
-        saltClaimed = true;
+        if (id==KitchenOrders.Salt && CanClaimSalt) saltClaimed=true;
         Back();
         Persist();
-        Notice("铜扣送了你一包盐 ×1");
+        Notice("铜扣送了你"+items[id]+" ×1");
     }
 
     void FrameSpeaker()

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 
+[DefaultExecutionOrder(80)]
 [RequireComponent(typeof(BoxCollider),typeof(Rigidbody))]
 public sealed class WashingStation : MonoBehaviour
 {
@@ -10,7 +11,7 @@ public sealed class WashingStation : MonoBehaviour
     [SerializeField] Transform stance, cameraPoint, basin;
     [SerializeField] CuttingIngredient[] ingredients;
     [SerializeField] LayerMask cameraObstacles=~0;
-    [SerializeField] KeyCode interact=KeyCode.E, drag=KeyCode.Mouse0, cancel=KeyCode.Escape;
+    [SerializeField] KeyCode drag=KeyCode.Mouse0, cancel=KeyCode.Escape;
     [SerializeField,Min(.1f)] float cameraSeconds=.68f;
     [SerializeField,Min(0)] float pickupSeconds=.42f;
     [SerializeField,Min(.1f)] float screenWidthsForClean=1.8f;
@@ -22,16 +23,18 @@ public sealed class WashingStation : MonoBehaviour
     CuttingIngredient item;
     GameObject food;
     ParticleSystem droplets;
-    Transform arm, elbow, hand;
+    Transform arm, elbow, hand, spine;
+    Renderer[] parts;
     Quaternion armPose, elbowPose;
     bool near, dragging, poseCaptured;
-    int selected, reversals, brushDirection;
+    int reversals, brushDirection;
     float elapsed, progress, previousX, pending, sweep, splash;
 
     void Awake()
     {
         var rig=player.chef?player.chef.GetComponent<Animator>():null;
         if(!rig || !rig.isHuman) return;
+        spine=rig.GetBoneTransform(HumanBodyBones.Spine);
         arm=rig.GetBoneTransform(HumanBodyBones.RightUpperArm);
         elbow=rig.GetBoneTransform(HumanBodyBones.RightLowerArm);
         hand=rig.GetBoneTransform(HumanBodyBones.RightHand);
@@ -82,21 +85,13 @@ public sealed class WashingStation : MonoBehaviour
 
     void Offer()
     {
-        var wheel=Input.mouseScrollDelta.y;
-        if(wheel!=0) selected=(selected+(wheel>0?1:ingredients.Length-1))%ingredients.Length;
-        var choice=ingredients[selected];
-        if(ui.UnwashedCount(choice.inventoryIndex)==0 && wheel==0)
-        {
-            int available=Array.FindIndex(ingredients,i=>ui.UnwashedCount(i.inventoryIndex)>0);
-            if(available>=0) choice=ingredients[selected=available];
-        }
-        if(ui.UnwashedCount(choice.inventoryIndex)==0)
-        {
-            ui.HintAtBoard("请先准备未清洗的食材",this);
-            return;
-        }
-        ui.HintAtBoard($"E：开始洗菜\n{choice.displayName} ×1 · 滚轮更换食材",this);
-        if(Input.GetKeyDown(interact)) BeginWash(choice);
+        int selectedItem=ui.ActiveStock;
+        int index=Array.FindIndex(ingredients,i=>i.inventoryIndex==selectedItem && ui.UnwashedCount(selectedItem)>0);
+        if(index<0) index=Array.FindIndex(ingredients,i=>ui.UnwashedCount(i.inventoryIndex)>0);
+        if(index<0) { ui.Offer(stance.position,"水槽 · 没有待洗食材",null,1); return; }
+        var choice=ingredients[index];
+        ui.Offer(stance.position,$"清洗{choice.displayName} · 待洗 {ui.UnwashedCount(choice.inventoryIndex)} 份",
+            ()=>BeginWash(choice),-.4f);
     }
 
     void BeginWash(CuttingIngredient choice)
@@ -121,11 +116,11 @@ public sealed class WashingStation : MonoBehaviour
             elbowPose=elbow.localRotation;
             poseCaptured=true;
         }
-        food=Instantiate(item.model,hand?hand:basin);
-        food.transform.localPosition=hand?new Vector3(.025f,-.035f,.06f):Vector3.zero;
-        food.transform.localRotation=item.model.transform.localRotation;
-        var bounds=food.GetComponentInChildren<Renderer>().bounds;
-        food.transform.localScale*=.17f/Mathf.Max(bounds.size.x,bounds.size.y,bounds.size.z);
+        food=Instantiate(item.model);
+        parts=food.GetComponentsInChildren<Renderer>();
+        var bounds=BoundsOfFood();
+        food.transform.localScale*=.23f/Mathf.Max(bounds.size.x,bounds.size.y,bounds.size.z);
+        food.transform.position+=basin.position-bounds.center;
         progress=0;
         dragging=false;
         reversals=brushDirection=0;
@@ -181,27 +176,51 @@ public sealed class WashingStation : MonoBehaviour
             var main=droplets.main;
             main.loop=false;
             main.startLifetime=.32f;
-            main.startSpeed=.28f;
-            main.startSize=.032f;
+            main.startSpeed=new ParticleSystem.MinMaxCurve(.48f,1.05f);
+            main.startSize=new ParticleSystem.MinMaxCurve(.009f,.021f);
             main.gravityModifier=.65f;
-            main.startColor=new Color(.52f,.83f,.91f,.88f);
+            main.startColor=new ParticleSystem.MinMaxGradient(new Color32(47,163,255,230),new Color32(118,227,255,255));
+            if (!waterMaterial) waterMaterial=new Material(Shader.Find("Sprites/Default")) {color=Color.white};
+            var renderer=effect.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial=waterMaterial;
+            renderer.renderMode=ParticleSystemRenderMode.Mesh;
+            renderer.mesh=Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
             main.simulationSpace=ParticleSystemSimulationSpace.World;
             var emission=droplets.emission;
             emission.enabled=false;
             var shape=droplets.shape;
-            shape.angle=32;
+            shape.angle=52;
             shape.radius=.07f;
             effect.transform.localRotation=Quaternion.Euler(-90,0,0);
         }
-        droplets.Emit(4);
+        droplets.transform.position=basin.position+Vector3.forward*sweep+Vector3.up*.01f;
+        droplets.Emit(6);
+    }
+
+    Bounds BoundsOfFood()
+    {
+        var bounds=parts[0].bounds;
+        for(int i=1;i<parts.Length;i++) bounds.Encapsulate(parts[i].bounds);
+        return bounds;
     }
 
     void LateUpdate()
     {
-        if(!food || !arm || !elbow || !hand || (phase!=Phase.Ready && phase!=Phase.Washing)) return;
-        var goal=basin.position+Vector3.forward*sweep+Vector3.up*(.065f+(phase==Phase.Ready?.16f*(1-Mathf.Clamp01(elapsed/Mathf.Max(.01f,pickupSeconds))):0));
-        Aim(arm,elbow.position,Vector3.Lerp(arm.position,goal,.5f)+player.transform.right*.13f);
-        Aim(elbow,hand.position,goal);
+        if(!food || (phase!=Phase.Ready && phase!=Phase.Washing)) return;
+        float reach=phase==Phase.Ready ? Mathf.SmoothStep(0,1,elapsed/Mathf.Max(.01f,pickupSeconds)) : 1;
+        var goal=basin.position+Vector3.forward*sweep+Vector3.up*(-.057f+.29f*(1-reach));
+        if(arm && elbow && hand)
+        {
+            // The animator supplies a fresh pose each frame. Lean over the
+            // counter, then guide the food from the palm rather than its FBX pivot.
+            if(spine) spine.rotation=Quaternion.AngleAxis(33*reach,player.transform.right)*spine.rotation;
+            var palm=goal-player.transform.forward*.10f+Vector3.up*.045f;
+            Aim(arm,elbow.position,Vector3.Lerp(arm.position,palm,.48f)+player.transform.right*.10f);
+            Aim(elbow,hand.position,palm);
+            goal=hand.position+player.transform.forward*.105f-Vector3.up*.062f;
+        }
+        food.transform.rotation=player.transform.rotation*Quaternion.Euler(10+sweep*120,0,67);
+        food.transform.position+=goal-BoundsOfFood().center;
     }
 
     static void Aim(Transform bone,Vector3 tip,Vector3 goal)
@@ -259,6 +278,9 @@ public sealed class WashingStation : MonoBehaviour
         }
         phase=Phase.Idle;
     }
+
+    Material waterMaterial;
+    void OnDestroy() { if(waterMaterial) Destroy(waterMaterial); }
 
     void OnDisable()
     {

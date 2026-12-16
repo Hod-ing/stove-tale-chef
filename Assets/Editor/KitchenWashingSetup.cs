@@ -24,7 +24,7 @@ public static class KitchenWashingSetup
         var body=station.GetComponent<Rigidbody>();
         body.isKinematic=true;
         body.useGravity=false;
-        var p=new Vector3(board.transform.Find("Cutting stance").position.x,.52f,sink.position.z);
+        var p=new Vector3(sink.position.x+.71f,.52f,sink.position.z);
         var stance=Point(station.transform,"Washing stance",p,Quaternion.LookRotation(Vector3.left));
         var target=sink.position+Vector3.up*.1f;
         var camera=target+new Vector3(1.86f,1.0f,-.77f);

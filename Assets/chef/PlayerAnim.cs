@@ -5,6 +5,10 @@ public class PlayerAnim : MonoBehaviour
 {
     static readonly int Speed = Animator.StringToHash("Speed");
     public PastureVisit Visit { get; set; }
+    public float Seated { get; set; }
+    public Vector3 Seat { get; set; }
+    public bool Aiming { get; set; }
+    public LakesideFishing Fishing { get; set; }
     Animator animator;
     CharacterController controller;
     FarmhouseWalkthrough walkthrough;
@@ -62,6 +66,7 @@ public class PlayerAnim : MonoBehaviour
         var local=controller.transform.InverseTransformDirection(velocity);
         float facing=speed>.12f ? Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg : 0;
         if (Visit!=null) facing=Mathf.Clamp(facing,-28,28);
+        if (Aiming) facing=0;
         yaw=Mathf.MoveTowardsAngle(yaw,facing,Time.deltaTime*760);
         transform.SetLocalPositionAndRotation(modelOffset,Quaternion.Euler(0,yaw,0)*modelFacing);
         if (!hips || !walkthrough || !animator.enabled) return;
@@ -69,6 +74,49 @@ public class PlayerAnim : MonoBehaviour
         {
             running=0;
             Visit.Pose();
+            return;
+        }
+        if (Fishing)
+        {
+            Fishing.Pose();
+            return;
+        }
+        if (Seated>0)
+        {
+            running=Seated;
+            transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.identity,Seated);
+            transform.position+=(Seat+new Vector3(0,.53f,.057f)-hips.position)*Seated;
+            spine.rotation=Quaternion.AngleAxis((8+Mathf.Sin(Time.time*3))*Seated,transform.right)*spine.rotation;
+            Sit(left,-1);
+            Sit(right,1);
+            running=0;
+            return;
+        }
+        if(Aiming)
+        {
+            var dir=walkthrough.eyes.transform.forward;
+            running=1;
+            Aim(right.arm,right.forearm,dir-.37f*transform.up+.15f*transform.right);
+            Aim(right.forearm,right.hand,dir+.39f*transform.up);
+            if(right.hand.childCount>0) Aim(right.hand,right.hand.GetChild(0),dir);
+            running=0;
+            return;
+        }
+        if (walkthrough.Jumping)
+        {
+            float lift=Mathf.Clamp01((walkthrough.Lift+5)/10);
+            float tuck=Mathf.Sin(lift*Mathf.PI);
+            running=1;
+            spine.rotation=Quaternion.AngleAxis(8*tuck,transform.right)*spine.rotation;
+            foreach (int sign in new[]{-1,1})
+            {
+                var side=sign<0?left:right;
+                Aim(side.thigh,side.shin,transform.rotation*new Vector3(.08f*sign,-1,(sign>0?.86f:.22f)*tuck));
+                Aim(side.shin,side.foot,transform.rotation*new Vector3(0,-1,-.92f*tuck));
+                Aim(side.arm,side.forearm,transform.rotation*new Vector3(sign*(.25f+tuck),-.88f,.39f*tuck));
+                Aim(side.forearm,side.hand,transform.rotation*new Vector3(.34f*sign,-.46f,.94f));
+            }
+            running=0;
             return;
         }
         float blend=Mathf.InverseLerp(FarmhouseWalkthrough.WalkSpeed,FarmhouseWalkthrough.RunSpeed,speed);
@@ -85,6 +133,15 @@ public class PlayerAnim : MonoBehaviour
         if(neck) neck.rotation=Quaternion.AngleAxis(-8*running,transform.right)*neck.rotation;
         Pose(left,-1,stride,origin);
         Pose(right,1,Mathf.Repeat(stride+.5f,1),origin);
+    }
+
+    void Sit(Limb side,float sign)
+    {
+        Aim(side.thigh,side.shin,new Vector3(.17f*sign,-.14f,1));
+        Aim(side.shin,side.foot,new Vector3(0,-1,.14f));
+        if (side.toes) Aim(side.foot,side.toes,new Vector3(.12f*sign,-.59f,1));
+        Aim(side.arm,side.forearm,new Vector3(.21f*sign,-1,.33f));
+        Aim(side.forearm,side.hand,new Vector3(-.32f*sign,-.41f,.85f));
     }
 
     void Aim(Transform joint,Transform end,Vector3 direction)
