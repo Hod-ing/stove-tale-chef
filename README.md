@@ -6,3 +6,19 @@
 场景：田园（新手）、湖畔（垂钓）、森林（狩猎）、室内厨房
 角色：新手厨师、村民 / NPC
 组员：陈宣邑 1240280044、娄钰鑫 1240280047
+
+## 场景与模型
+
+用 Unity `2022.3.62f3c1` 打开仓库根目录。当前构建入口是 [HarvestFarm](Assets/Scenes/HarvestFarm.unity)。[FarmKitchen](Assets/Scenes/FarmKitchen.unity) 和 [ForestValley](Assets/Scenes/ForestValley.unity) 是编辑器合并室内、森林和替换厨房物件时使用的源场景。两者保留在工程中，无需加入构建列表。
+
+| 目录 | 用途 |
+| --- | --- |
+| [Models/Animals](Assets/Models/Animals) | 农场里的小猪使用通用骨架。小羊、小鸡、牛和野猪是备用模型。小猪的三个动作已整理到 `PigLocomotion.controller`，当前场景未启用随机行走。 |
+| [Models/Characters](Assets/Models/Characters) | 萝卜婶、铜扣、阿鲤的源模型和贴图，以及绿裙、黄裙两个备用角色。村民运行时材质仍引用此处的贴图。 |
+| [Resources/Villagers](Assets/Resources/Villagers) | 游戏按角色加载的轻量版村民模型、材质和着色器。萝卜婶对应 `Aunt`，铜扣对应 `Merchant`，阿鲤对应 `Fisher`。 |
+| [Models/KitchenItems](Assets/Models/KitchenItems) | 64 个物件模型，包含现有钓竿。编辑器工具按此目录和文件名加载。 |
+| [Models/Fishing](Assets/Models/Fishing) | 单独保留的高精度鱼竿和配套贴图，供后续精简或替换。 |
+
+模型和贴图移动时一并保留对应的 `.meta`。每个模型保留一套源文件，金属度、粗糙度和打包的材质参数贴图使用线性颜色空间。备用高精度模型放在 `Resources` 外，接入场景前先检查面数和材质。
+
+[剧情与玩法补充](灶台物语-剧情与玩法补充.md) 记录剧情和玩法设计。已接入的烹饪流程见[灶台与交付试玩指南](灶台与交付试玩指南.md)。
