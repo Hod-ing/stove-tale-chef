@@ -38,6 +38,8 @@ public sealed class FarmAtmosphere : MonoBehaviour
             sun.color = new Color(1f, .91f, .79f);
         }
         gameObject.AddComponent<FarmDetail>().Dress();
+        var walker=FindObjectOfType<FarmhouseWalkthrough>();
+        if (walker) gameObject.AddComponent<FarmWildlife>().Populate(FindObjectOfType<Terrain>(),walker.transform);
         RenderSettings.fogStartDistance=16;
         RenderSettings.fogEndDistance=88;
         RenderSettings.fogColor=new Color(.71f,.801f,.822f);

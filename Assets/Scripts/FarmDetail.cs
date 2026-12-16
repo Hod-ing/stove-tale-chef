@@ -71,6 +71,7 @@ public sealed class FarmDetail : MonoBehaviour
             renderer.sharedMaterials=materials;
         }
 
+        Material grass=null;
         foreach(var root in gameObject.scene.GetRootGameObjects())
         foreach(var part in root.GetComponentsInChildren<MeshFilter>(true))
         {
@@ -78,6 +79,19 @@ public sealed class FarmDetail : MonoBehaviour
             var t=part.transform;
             var pos=t.position;
             int index=Mathf.Abs(Mathf.RoundToInt(pos.x*57+pos.y*89+pos.z*113))%3;
+            if (part.name=="Grass tuft" || part.name=="Flower stem" ||
+                part.name=="Daisy center" || part.name=="Daisy petal")
+            {
+                // Retain the wind rig, but keep the coop ramp, scattered grain and mangers clear.
+                if ((pos.x>13.08f && pos.x<15.97f && pos.z>-5.17f && pos.z< -2.35f) ||
+                    (pos.x>12.63f && pos.x<16.26f && pos.z> -8.47f && pos.z< -5.51f) ||
+                    (Mathf.Abs(pos.x+12.77f)<.61f && Mathf.Abs(pos.z+7.7f)<1.02f) ||
+                    (Mathf.Abs(pos.x+10.93f)<1.08f && Mathf.Abs(pos.z+12.58f)<.62f))
+                {
+                    renderer.enabled=false;
+                    continue;
+                }
+            }
             string shape=null;
             Finish finish;
             switch (part.name)
@@ -165,7 +179,47 @@ public sealed class FarmDetail : MonoBehaviour
                 if (shape=="Carrot") t.localRotation=Quaternion.identity;
             }
             renderer.sharedMaterial=FinishFor(renderer.sharedMaterial,finish);
+            if (!grass && part.name=="Grass tuft") grass=renderer.sharedMaterial;
         }
+        var terrain=FindObjectOfType<Terrain>();
+        if (grass && terrain) PastureGrass(grass,terrain);
+    }
+
+    void PastureGrass(Material grass,Terrain terrain)
+    {
+        // Short grazed grass inside, taller clumps along the fence and the forest margin.
+        var rng=new System.Random(283);
+        float Range(float a,float b)=>Mathf.Lerp(a,b,(float)rng.NextDouble());
+        var bunches=new List<CombineInstance>();
+        void Patch(float x,float z,float width,float length,int count,float height)
+        {
+            for(int i=0;i<count;i++)
+            {
+                var mesh=forms["Grass"+rng.Next(3)];
+                float h=height*Range(.55f,1.24f);
+                var p=new Vector3(x+width*Range(-.5f,.5f),0,z+length*Range(-.5f,.5f));
+                p.y=terrain.SampleHeight(p)+terrain.transform.position.y-mesh.bounds.min.y*h-.017f;
+                bunches.Add(new CombineInstance {mesh=mesh,transform=Matrix4x4.TRS(p,
+                    Quaternion.Euler(0,Range(0,360),0),new Vector3(h*.74f,h,h*.74f))});
+            }
+        }
+        Patch(10.25f,-22.9f,1.8f,8,42,.37f);
+        Patch(7.35f,-26.97f,6.6f,1.8f,37,.34f);
+        Patch(7.02f,-22.56f,5.8f,6.8f,51,.143f);
+        Patch(-19.83f,-7.6f,1.7f,5.6f,25,.27f);
+        Patch(-16.66f,-6.55f,5.7f,5.2f,72,.106f);
+        Patch(-6.4f,-12.31f,6.8f,3.7f,53,.105f);
+        Patch(-6.7f,-15.36f,6.2f,.74f,29,.22f);
+        Patch(17.07f,-6.78f,.64f,4.1f,18,.236f);
+        Patch(14.79f,-2.33f,3.8f,.65f,14,.178f);
+        var field=new GameObject("Pasture grasses",typeof(MeshFilter),typeof(MeshRenderer));
+        field.transform.SetParent(transform,true);
+        var blades=new Mesh {name="Meadow verge",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+        blades.CombineMeshes(bunches.ToArray());
+        forms.Add(blades.name,blades);
+        field.GetComponent<MeshFilter>().sharedMesh=blades;
+        field.GetComponent<MeshRenderer>().sharedMaterial=grass;
+        field.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
     Material FinishFor(Material original, Finish finish)
