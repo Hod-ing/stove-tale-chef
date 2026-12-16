@@ -46,13 +46,14 @@ public sealed partial class FarmInterface
     }
 
     string WashedLabel(int index)
-        => washed[index]==0?"":pristine[index]==0?$"\n已洗 {washed[index]}":$"\n洁 {washed[index]-pristine[index]} / 透 {pristine[index]}";
+        => washed[index]==0?"":pristine[index]==0?$"\n已洗 {washed[index]}":$"\n洁净 {washed[index]-pristine[index]} / 清透 {pristine[index]}";
 
-    public void ShowWashing(string item)
+    public void ShowWashing(CuttingIngredient item)
     {
         CloseChopping();
         choppingPanel=Frame(canvas,"洗菜",new Vector2(1,.5f),-171,0,302,215);
-        Label(choppingPanel,"清洗 · "+item,25,Ink,0,68,272,38);
+        ItemIcon(choppingPanel,item.inventoryIndex,-99,64,39);
+        Label(choppingPanel,"清洗 · "+item.displayName,23,Ink,21,64,202,38);
         var track=Plate(choppingPanel,"清洁度底槽",new Vector2(.5f,.5f),0,16,246,28,Wood);
         washFill=Plate(track,"清洁度",new Vector2(0,.5f),0,0,0,20,new Color32(75,153,139,255)).GetComponent<Image>();
         washFill.rectTransform.pivot=new Vector2(0,.5f);

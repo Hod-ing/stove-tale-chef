@@ -63,6 +63,15 @@ Shader "Kitchen Story/Natural surfaces"
                 paint=lerp(half3(.257,.406,.174),half3(.656,.70,.321),patch*.73+mottling*.27);
                 value*=.83+.14*mottling+.12*grass;
             }
+            else if (_Kind>4.5) // Warm panes with a soft reflection of the sky
+            {
+                float band=frac(uv.x*.84+uv.y*.61);
+                half reflection=smoothstep(.5,.53,band)*(1-smoothstep(.63,.68,band));
+                half light=.48+.37*grain(uv*2)+.13*reflection;
+                o.Emission=half3(.98,.61,.185)*light;
+                paint=half3(.23,.18,.1);
+                o.Smoothness=.67;
+            }
             else
             {
                 half fleck=grain((p.xz+p.y*.57)*7.5);

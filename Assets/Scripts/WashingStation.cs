@@ -68,7 +68,7 @@ public sealed class WashingStation : MonoBehaviour
             case Phase.Ready:
                 if(elapsed<pickupSeconds) break;
                 ui.HintAtBoard(null,this);
-                ui.ShowWashing(item.displayName);
+                ui.ShowWashing(item);
                 phase=Phase.Washing;
                 break;
             case Phase.Washing:

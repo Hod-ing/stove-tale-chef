@@ -16,6 +16,50 @@ public sealed partial class FarmInterface
     }
 
 #if UNITY_EDITOR
+    [UnityEditor.MenuItem("Tools/Kitchen Story/Check inventory and artwork")]
+    public static void CheckInventory()
+    {
+        if (Application.isPlaying) throw new InvalidOperationException("请在编辑模式下检查背包。");
+        var probe = new GameObject("Inventory check").AddComponent<FarmInterface>();
+        void Check(bool ok,string issue)
+        {
+            if(!ok) throw new InvalidOperationException(issue);
+        }
+        try
+        {
+            probe.LoadStyle();
+            Check(iconNames.Length==items.Length,"图标表与存档物品数量不符");
+            var unique=new System.Collections.Generic.HashSet<Sprite>();
+            for(int i=0;i<items.Length;i++)
+            {
+                var icon=probe.skin[iconNames[i]];
+                Check(icon && (KitchenOrders.IsDish(i) || unique.Add(icon)),items[i]+" 的物品图标缺失或重复");
+            }
+            Check(probe.skin[iconNames[4]]!=probe.skin[iconNames[18]],"成品菜图标重复");
+            foreach(int item in new[]{0,3,8,9})
+                Check(unique.Add(probe.skin[CutIcon(item)]),"切配图标重复");
+            foreach(string key in new[]{"Toque","Cloche","Gear","Market","Cookbook","Coins","Order","Flame",
+                "WaterCan","Bin","Basket","OrchardCottage","OrchardFrame"})
+                Check(probe.skin[key],key+" 图标缺失");
+
+            probe.counts[0]=6;
+            probe.washed[0]=5;
+            probe.pristine[0]=3;
+            probe.chopped[0,0]=2;
+            probe.chopped[0,2]=1;
+            Check(!probe.TryDiscard(WaterCan,-1,1) && !probe.TryDiscard(0,-1,-1) &&
+                !probe.TryDiscard(0,0,3) && !probe.TryDiscard(0,4,1),"非法数量、品质或常备工具未拦截");
+            Check(probe.TryDiscard(0,-1,2) && probe.counts[0]==4 && probe.washed[0]==4 &&
+                probe.pristine[0]==3 && probe.UsedSlots()==3,"清洗数或容量计算错误");
+            Check(probe.TryDiscard(0,0,2) && probe.chopped[0,0]==0 && probe.chopped[0,2]==1 &&
+                probe.UsedSlots()==2,"丢弃影响了其他品质");
+            Check(probe.TryDiscard(0,-1,4) && probe.washed[0]==0 && probe.pristine[0]==0 &&
+                probe.UsedSlots()==1,"清空食材后仍有清洗记录");
+        }
+        finally { DestroyImmediate(probe.gameObject); }
+        Debug.Log("背包丢弃与图标检查通过。");
+    }
+
     public static void CreateEditableLayout()
     {
         var builder=new GameObject("UI editor layout builder").AddComponent<FarmInterface>();
@@ -25,7 +69,7 @@ public sealed partial class FarmInterface
             builder.canvas=CreateCanvas(null);
             builder.canvas.name="游戏 UI Canvas（可编辑）";
             var layout=builder.canvas.gameObject.AddComponent<FarmSceneUi>();
-            layout.StyleVersion=2;
+            layout.StyleVersion=3;
             builder.BuildMenuLayout();
             layout.MainMenu=builder.menu;
             builder.BuildHudLayout();

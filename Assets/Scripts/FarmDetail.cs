@@ -5,7 +5,7 @@ using UnityEngine;
 // keep their authored transforms, and repeated shapes use the same few meshes.
 public sealed class FarmDetail : MonoBehaviour
 {
-    enum Finish { Stone, Wood, Meadow, Leaf, Post }
+    enum Finish { Stone, Wood, Meadow, Leaf, Post, Glazing, PaintedDoor }
     readonly Dictionary<string,Mesh> forms=new Dictionary<string,Mesh>();
     readonly Dictionary<(Material,Finish),Material> palette=new Dictionary<(Material,Finish),Material>();
     Shader shader;
@@ -23,13 +23,34 @@ public sealed class FarmDetail : MonoBehaviour
         shader=Resources.Load<Shader>("FarmFinish");
         var source=Resources.Load<GameObject>("GardenForms");
         if (!source || !shader || !shader.isSupported) return;
-        foreach (var part in source.GetComponentsInChildren<MeshFilter>())
+        var orchard=Resources.Load<GameObject>("OrchardForms");
+        if (!orchard) return;
+        foreach (var library in new[]{source,orchard})
+        foreach (var part in library.GetComponentsInChildren<MeshFilter>())
         {
             // Apply FBX axis conversion once per mesh instead of rotating scene anchors.
             var form = new Mesh { name=part.name };
             form.CombineMeshes(new[] { new CombineInstance
                 {mesh=part.sharedMesh, transform=part.transform.localToWorldMatrix} });
             forms.Add(part.name,form);
+        }
+        var cottage=Resources.Load<GameObject>("Cottage");
+        var gable=GameObject.Find("Front gable plaster");
+        bool facade=cottage && gable;
+        if(facade)
+        {
+            var decor=Instantiate(cottage,transform,false);
+            decor.transform.position=gable.transform.position+new Vector3(0,-3.39f,-.33f);
+            var front=decor.GetComponentInChildren<MeshRenderer>();
+            var paints=front.sharedMaterials;
+            for(int i=0;i<paints.Length;i++)
+            {
+                string name=paints[i].name;
+                if(name.StartsWith("Fired brick") || name.StartsWith("Kiln tile")) paints[i]=FinishFor(paints[i],Finish.Stone);
+                else if(name=="Oiled chestnut" || name=="End grain" || name=="Sage paint")
+                    paints[i]=FinishFor(paints[i],Finish.Wood);
+            }
+            front.sharedMaterials=paints;
         }
         var well=Resources.Load<GameObject>("Stonewell");
         var water=GameObject.Find("Well water");
@@ -61,6 +82,9 @@ public sealed class FarmDetail : MonoBehaviour
             Finish finish;
             switch (part.name)
             {
+                case "Ridge cap" when facade:
+                    renderer.enabled=false;
+                    continue;
                 case "Well masonry": case "Well upright": case "Well ridge": case "Well roof tile":
                     if (well && water) renderer.enabled=false;
                     continue;
@@ -71,9 +95,12 @@ public sealed class FarmDetail : MonoBehaviour
                 case "Potted foliage": case "Tomato foliage":
                     shape="Herbs"+index; finish=Finish.Leaf; break;
                 case "Broadleaf crown": case "Canopy":
-                    shape="Crown"+index; finish=Finish.Leaf; break;
+                    // Spend the extra triangles on the orchard and near woodland.
+                    shape=(part.name=="Canopy" || pos.sqrMagnitude<19*19 ? "Orchard":
+                        pos.sqrMagnitude<41*41 ? "Grove":"Crown")+index;
+                    finish=Finish.Leaf; break;
                 case "Fir tier": case "Fir bough":
-                    shape="Fir"+index; finish=Finish.Leaf; break;
+                    shape=(pos.sqrMagnitude<34*34 ? "Needles":"Fir")+index; finish=Finish.Leaf; break;
                 case "Shore stone": case "Moss rock": case "Rocky hillside":
                 case "Woodland stone": case "Bank boulder": case "Entrance rock shoulder":
                     shape="Boulder"+index; finish=Finish.Stone; break;
@@ -83,7 +110,7 @@ public sealed class FarmDetail : MonoBehaviour
                 case "Apple": shape="Apple"; finish=Finish.Stone; break;
                 case "Meadow base": finish=Finish.Meadow; break;
                 case "Trunk": case "Tree trunk":
-                    shape="Bark"; finish=Finish.Post; break;
+                    shape=pos.sqrMagnitude<35*35 ? "Roots"+index : "Bark"; finish=Finish.Post; break;
                 case "Branch": case "Carrot top": case "Pumpkin stem":
                     shape="Bough"; finish=Finish.Post; break;
                 case "Stacked firewood": case "Split firewood":
@@ -91,21 +118,33 @@ public sealed class FarmDetail : MonoBehaviour
                 case "Cut log end": case "Door knob": case "Brass door knob": case "Scalloped valance":
                 case "Lantern hood": case "Cabbage leaf": case "Ripe tomato": case "Pumpkin lobe":
                 case "Harvest apples": case "Fresh produce": case "Daisy petal": case "Daisy center":
-                case "Mushroom cap": case "Cloud": case "Chimney smoke":
+                case "Mushroom cap":
                     shape="Round"; finish=Finish.Stone; break;
                 case "Carrot":
                     shape="Carrot"; finish=Finish.Stone; break;
+                case "Climbing ivy" when facade:
+                    renderer.enabled=false;
+                    continue;
                 case "Climbing ivy": case "Squash leaf":
                     shape="Vine"; finish=Finish.Leaf; break;
                 case "Rock overhang": case "Deep shaded rock":
                     shape="Boulder"+index; finish=Finish.Stone; break;
-                case "Fence post": case "Pier pile": case "Door plank": case "Bench leg":
-                case "Door jamb": case "Well post":
+                case "Golden glazing": case "Lantern glass":
+                    shape="EasedBlock"; finish=Finish.Glazing; break;
+                case "Door plank":
+                    shape="EasedBlock"; finish=Finish.PaintedDoor; break;
+                case "Fence post": case "Pier pile": case "Bench leg":
+                case "Door jamb": case "Well post": case "Corner timber":
+                case "Gable rake": case "Gable brace": case "Window mullion":
                     shape="EasedBlock"; finish=Finish.Post; break;
                 case "Deck plank": case "Crate slat": case "Crate side slat": case "Fence rail":
+                case "Front header": case "Front sill": case "Roof decking": case "Window transom":
                 case "Potting bench": case "Window sill": case "Side handrail": case "Countertop oak plank":
                     shape="EasedBlock"; finish=Finish.Wood; break;
-                case "Doorstep": case "Overlapping clay tile": case "Stone foundation": case "Solid cave side":
+                case "Overlapping clay tile":
+                    shape="Pantile"; finish=Finish.Stone; break;
+                case "Chimney cap": case "Ridge cap": case "Striped awning":
+                case "Doorstep": case "Stone foundation": case "Solid cave side":
                 case "Chimney masonry": case "Foundation block": case "Framed cupboard door":
                     shape="EasedBlock"; finish=Finish.Stone; break;
                 default:
@@ -135,10 +174,13 @@ public sealed class FarmDetail : MonoBehaviour
         var paint=original.color;
         if (finish==Finish.Leaf && paint.g>=paint.r*.82f && paint.b<paint.g*.84f)
             paint=Color.Lerp(paint,new Color(.17f,.41f,.21f),.36f);
+        if(original.name=="Sage paint" || finish==Finish.PaintedDoor)
+            paint=new Color(.34f,.46f,.21f)*Mathf.Lerp(.88f,1.18f,paint.r);
         if (original.name=="Lime plaster") paint=new Color(.87f,.786f,.663f);
         surface=new Material(shader) {color=paint,enableInstancing=true,name=original.name+" finish"};
-        surface.SetFloat("_Kind",finish==Finish.Post ? 1 : (int)finish);
-        surface.SetFloat("_Vertical",finish==Finish.Post ? 1 : 0);
+        bool upright=finish==Finish.Post || finish==Finish.PaintedDoor;
+        surface.SetFloat("_Kind",upright ? 1 : (int)finish);
+        surface.SetFloat("_Vertical",upright ? 1 : 0);
         palette.Add((original,finish),surface);
         return surface;
     }

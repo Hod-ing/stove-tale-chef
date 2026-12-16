@@ -80,20 +80,6 @@ public sealed partial class FarmInterface
         }
     }
 
-    int ShowChoppedInventory(RectTransform grid)
-    {
-        int shown=0;
-        for(int i=0;i<counts.Length;i++)
-        for(int q=0;q<4;q++)
-        {
-            if(chopped[i,q]==0) continue;
-            var tile=Frame(grid,"切配食材",new Vector2(.5f,.5f),0,0,132,74);
-            Label(tile,$"{items[i]} · {QualityName((ChopQuality)q)}\n×{chopped[i,q]}",16,Ink,0,0,125,62);
-            shown++;
-        }
-        return shown;
-    }
-
     Component hintOwner;
     public void HintAtBoard(string text,Component owner)
     {
@@ -116,7 +102,8 @@ public sealed partial class FarmInterface
     {
         Remove(ref choppingPanel);
         choppingPanel=Frame(canvas,"切菜",new Vector2(1,.5f),-145,0,250,450);
-        Label(choppingPanel,$"{ingredient.displayName} ×{batch}",25,Ink,0,190,230,40);
+        ItemIcon(choppingPanel,ingredient.inventoryIndex,-78,184,36);
+        Label(choppingPanel,$"{ingredient.displayName} ×{batch}",22,Ink,19,184,156,36);
         choppingClock=Label(choppingPanel,"",21,Ink,0,151,220,34);
         Plate(choppingPanel,"Timing rail",new Vector2(.5f,.5f),0,-8,46,262,Wood);
         const float height=248, center=-8;

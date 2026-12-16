@@ -20,7 +20,12 @@ public sealed partial class FarmInterface : MonoBehaviour
     readonly int[] counts = new int[items.Length];
     readonly int[] prices = {8,10,5,20,0,55,75,45,9,10,12,16,4,5,5,6,0,0,0,0,0};
     readonly string[] modules = {"背包","菜谱","任务","商店"};
-    readonly string[] iconNames = {"Carrot","Apple","Salt","Fish","Dish","Rod","Pan","Bag","Apple","Carrot","Apple","Carrot","","","","","Dish","Dish","Dish","Dish","Dish"};
+    // Stable inventory IDs also index the save. Dishes share art only across quality grades.
+    static readonly string[] iconNames = {
+        "Root","RedApple","SaltJar","LakeFish","StirFry","FishingPole","Skillet","Satchel",
+        "Tomato","Potato","Cabbage","Pumpkin","CarrotSeed","TomatoSeed","CabbageSeed","PumpkinSeed",
+        "StirFry","StirFry","FishSoup","FishSoup","FishSoup"
+    };
     readonly Dictionary<string,Sprite> skin = new Dictionary<string,Sprite>();
     FarmhouseWalkthrough player;
     Font font;
@@ -103,9 +108,10 @@ public sealed partial class FarmInterface : MonoBehaviour
             UpdateCooking();
             return;
         }
-        if (playing && Input.GetKeyDown(KeyCode.Escape))
+        if ((playing || modal) && Input.GetKeyDown(KeyCode.Escape))
         {
-            if (modal) Back();
+            if (discardPanel) CancelDiscard();
+            else if (modal) Back();
             else Open("游戏暂停");
         }
         if (playing && !modal)
@@ -159,35 +165,30 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     RectTransform Frame(Transform parent,string name,Vector2 anchor,float x,float y,float width,float height)
     {
-        bool tile = width < 170;
-        return Surface(parent, name, anchor, x, y, width, height, tile ? Light : Paper,
-            tile ? 12 : Mathf.Min(height*.28f, 25), tile ? 1 : 12, 1.3f, new Color32(194,168,118,210));
+        var rect = Plate(parent,name,anchor,x,y,width,height,Color.white);
+        var image = rect.GetComponent<Image>();
+        image.sprite = skin["OrchardFrame"];
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = Mathf.Clamp(860f / width,1,3.6f);
+        return rect;
     }
 
-    bool ApplySkin(RectTransform rect,string key)
+    void Icon(Transform parent,string key,float x,float y,float size,float height=0)
     {
-        if (!skin.TryGetValue(key,out var sprite)) return false;
-        var image=rect.GetComponent<Image>();
-        image.sprite=sprite;
-        image.type=sprite.border.sqrMagnitude>0?Image.Type.Sliced:Image.Type.Simple;
-        image.preserveAspect=image.type==Image.Type.Simple;
-        image.color=Color.white;
-        return true;
+        var image=Plate(parent,key,Middle,x,y,size,height>0?height:size,Color.white).GetComponent<Image>();
+        image.sprite=skin[key];
+        image.preserveAspect=true;
     }
 
     void ItemIcon(Transform parent,int item,float x,float y,float size)
-    {
-        string key=iconNames[item];
-        if (!skin.ContainsKey(key)) return;
-        ApplySkin(Plate(parent,key,new Vector2(.5f,.5f),x,y,size,size,Color.white),key);
-    }
+        => Icon(parent,iconNames[item],x,y,size);
 
     Button Action(Transform parent,string caption,float x,float y,float width,float height,Action click,Color? color=null)
     {
-        Color fill = color ?? new Color32(232,222,196,255);
+        Color fill = color ?? new Color32(244,222,176,255);
         bool pale = !color.HasValue || fill==Gold || fill==Paper;
         var rect = Surface(parent,caption,Middle,x,y,width,height,fill,Mathf.Min(14,height*.35f),
-            fill == Green || fill == Gold ? 3 : 0,1,fill == Pine ? Hairline : new Color32(81,67,36,32));
+            fill == Green || fill == Gold ? 4 : 1,1.4f,fill == Pine ? Hairline : new Color32(134,80,27,94));
         var image = rect.GetComponent<Image>();
         image.raycastTarget = true;
         var button = rect.gameObject.AddComponent<Button>();
@@ -228,6 +229,7 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void ShowMenu()
     {
+        if(toast) toast.gameObject.SetActive(false);
         playing = false;
         screen = null;
         Time.timeScale = 1;
@@ -237,7 +239,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         Remove(ref modal);
         Remove(ref menu);
         var layout=canvas.GetComponent<FarmSceneUi>();
-        if(layout && layout.StyleVersion >= 2)
+        if(layout && layout.StyleVersion >= 3)
         {
             menu=layout.Copy(layout.MainMenu,font);
             Bind(menu,"开始游戏",RequestNewGame);
@@ -262,6 +264,8 @@ public sealed partial class FarmInterface : MonoBehaviour
         for(int i=0;i<counts.Length;i++)
             counts[i]=resume?Mathf.Max(0,PlayerPrefs.GetInt(Save+"Item"+i)):i==0?4:i==1?2:i==2?2:i==6?1:0;
         inventorySelection=-1;
+        inventoryQuality=-1;
+        category=0;
         LoadChopping(resume);
         int previous = PlayerPrefs.GetInt(Save+"Delivered") == 1 ? 1 : 0;
         orders = new KitchenOrders(counts, chopped, resume ? PlayerPrefs.GetInt(Save+"Orders", previous) : 0);
@@ -293,7 +297,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     void BuildHud()
     {
         var layout=canvas.GetComponent<FarmSceneUi>();
-        if(layout && layout.StyleVersion >= 2)
+        if(layout && layout.StyleVersion >= 3)
         {
             hud=layout.Copy(layout.Hud,font);
             experience=FarmSceneUi.Find<Text>(hud,"经验文字");
@@ -352,6 +356,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     void Open(string name)
     {
         LeaveConversation();
+        if(menu) menu.gameObject.SetActive(false);
         Remove(ref modal);
         screen=name;
         player.MenusOpen=true;
@@ -360,7 +365,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         if (hud) hud.gameObject.SetActive(false);
         var layout=canvas.GetComponent<FarmSceneUi>();
         RectTransform card;
-        if(layout && layout.StyleVersion >= 2)
+        if(layout && layout.StyleVersion >= 3)
         {
             modal=layout.Copy(layout.Module,font);
             card=FarmSceneUi.Find<RectTransform>(modal,"模块面板");
@@ -368,6 +373,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             Bind(card,"×",Back);
         }
         else card=BuildModuleLayout(name);
+        DecorateTitle(card,name);
         PopulateModule(name,card);
     }
 
@@ -380,8 +386,10 @@ public sealed partial class FarmInterface : MonoBehaviour
                 for(int i=0;i<modules.Length;i++)
                 {
                     string tab=modules[i];
-                    Action(card,tab,i%2==0?-114:114,63-i/2*62,205,50,()=>SwitchModule(tab));
+                    var shortcut=Action(card,tab,i%2==0?-114:114,63-i/2*62,205,50,()=>SwitchModule(tab));
+                    Icon(shortcut.transform,ModuleIcon(tab),-57,0,38);
                 }
+                Label(card,"WASD  移动     ·     按住 Shift 跑步",18,Wood,0,-212,500,34);
                 Action(card,"设置",0,-73,265,48,()=>Open("设置"));
                 Action(card,"返回主菜单",0,-149,265,50,()=>Confirm("确定返回主菜单吗？",()=>{Persist();ShowMenu();}));
                 break;
@@ -398,6 +406,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         LeaveConversation();
         Remove(ref modal);
         screen=null;
+        if(menu) menu.gameObject.SetActive(true);
         Time.timeScale=1;
         if (playing && hud) hud.gameObject.SetActive(true);
         player.MenusOpen=!playing;
@@ -454,103 +463,61 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void SliderRow(RectTransform card,string title,float y,float start,Action<float> changed)
     {
-        Label(card,title,22,Ink,-200,y,170,44);
-        var track=Plate(card,title+"滑轨",new Vector2(.5f,.5f),89,y,340,18,Edge);
-        var knob=Plate(track,"Handle",new Vector2(.5f,.5f),0,0,22,35,Amber);
-        knob.GetComponent<Image>().raycastTarget=true;
-        var bounds=Rect(track,"Slider range",new Vector2(.5f,.5f),0,0,327,40);
-        knob.SetParent(bounds,false);
-        var slider=track.gameObject.AddComponent<Slider>();
+        var row=Plate(card,title,Middle,36,y,358,46,Color.clear);
+        row.GetComponent<Image>().raycastTarget=true;
+        Label(row,title,21,Ink,-247,0,150,42);
+        var percent=Heading(row,"",18,Wood,216,0,68,40);
+        var rail=Surface(row,"音量轨道",Middle,0,0,330,12,new Color32(204,177,131,255),6);
+        var fill=Surface(rail,"音量",Middle,0,0,0,0,Green,6);
+        // Slider stretches its handle vertically to fill the range. Keep the range
+        // at thumb height and give the entire row a separate, larger hit target.
+        var range=Rect(row,"滑动范围",Middle,0,0,330,28);
+        var knob=Surface(range,"音量滑块",Middle,0,0,28,0,Gold,14,3,3,Edge);
+        Surface(knob,"铜钉",Middle,0,0,8,8,Edge,4);
+        var slider=row.gameObject.AddComponent<Slider>();
+        slider.fillRect=fill;
         slider.handleRect=knob;
         slider.targetGraphic=knob.GetComponent<Image>();
-        track.GetComponent<Image>().raycastTarget=true;
-        slider.value=start;
-        slider.onValueChanged.AddListener(value=>changed(value));
+        knob.GetComponent<Image>().raycastTarget=true;
+        slider.SetValueWithoutNotify(start);
+        percent.text=Mathf.RoundToInt(slider.value*100)+"%";
+        slider.onValueChanged.AddListener(value=>
+        {
+            percent.text=Mathf.RoundToInt(value*100)+"%";
+            changed(value);
+        });
     }
 
     int UsedSlots() => KitchenOrders.UsedSlots(counts, chopped);
 
-    void Inventory(RectTransform card)
-    {
-        Action(card,"全部",-252,134,130,47,()=>{category=0;Open("背包");},category==0?Amber:(Color?)null);
-        Action(card,"食材",-252,75,130,47,()=>{category=1;Open("背包");},category==1?Amber:(Color?)null);
-        Action(card,"工具",-252,16,130,47,()=>{category=2;Open("背包");},category==2?Amber:(Color?)null);
-        var viewport=Rect(card,"Inventory viewport",new Vector2(.5f,.5f),47,26,444,305);
-        viewport.gameObject.AddComponent<Image>().color=Color.clear;
-        viewport.gameObject.AddComponent<RectMask2D>();
-        var slots=Rect(viewport,"Inventory grid",new Vector2(.5f,1),0,0,430,305);
-        slots.pivot=new Vector2(.5f,1);
-        var scroll=viewport.gameObject.AddComponent<ScrollRect>();
-        scroll.viewport=viewport;
-        scroll.content=slots;
-        scroll.horizontal=false;
-        scroll.movementType=ScrollRect.MovementType.Clamped;
-        var grid=slots.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize=new Vector2(132,74);
-        grid.spacing=new Vector2(10,9);
-        grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount=3;
-        var use=Action(card,"选择可食用物品",63,-194,181,49,EatInventoryFood,Green);
-        UpdateUseButton(use);
-        int slot=0;
-        for(int k=0;k<items.Length;k++)
-        {
-            int i=reverseInventory?items.Length-1-k:k;
-            bool tool = i==5 || i==6;
-            bool seed = i>=FirstSeed && i<FirstSeed+SeedStock.Length;
-            if(i==7 || counts[i]==0 || category==1 && (tool || seed) || category==2 && !tool) continue;
-            var tile=Frame(slots,"背包格",new Vector2(.5f,.5f),0,0,132,74);
-            ItemIcon(tile,i,-39,1,43);
-            bool hasIcon=skin.ContainsKey(iconNames[i]);
-            Label(tile,items[i]+"\n×"+counts[i]+WashedLabel(i),KitchenOrders.IsDish(i)?14:16,Ink,hasIcon?17:0,0,hasIcon?92:124,67);
-            BindInventoryFood(tile,i,use);
-            slot++;
-        }
-        if(garden && category!=1)
-        {
-            Action(slots,garden.HasCan?"收起浇水壶":"拿起浇水壶",0,0,132,74,()=>
-            {
-                garden.ToggleCan();
-                Open("背包");
-            });
-            slot++;
-        }
-        if(category!=2) slot+=ShowChoppedInventory(slots);
-        slots.sizeDelta=new Vector2(430,Mathf.Max(305,Mathf.CeilToInt(slot/3f)*83));
-        if(slot==0) Label(card,"这个分类还是空的",22,Ink,48,66,420,48);
-        Label(card,$"容量  {UsedSlots()} / {capacity}",22,Ink,-184,-194,215,44);
-        Action(card,reverseInventory?"默认顺序":"反向排序",234,-194,138,49,()=>{reverseInventory=!reverseInventory;Open("背包");},Green);
-    }
-
     void Shop(RectTransform card)
     {
-        Action(card,"杂货",-244,170,146,42,()=>SelectShopTab(false),seedShop?Paper:Amber);
-        Action(card,"种子",-87,170,146,42,()=>SelectShopTab(true),seedShop?Amber:Paper);
+        Action(card,"杂货",-278,175,185,46,()=>SelectShopTab(false),seedShop?Paper:Green);
+        Action(card,"种子",-79,175,185,46,()=>SelectShopTab(true),seedShop?Green:Paper);
         int[] stock=seedShop?SeedStock:GeneralStock;
-        if (System.Array.IndexOf(stock,selected)<0) selected=stock[0];
+        if (Array.IndexOf(stock,selected)<0) selected=stock[0];
         for(int slot=0;slot<stock.Length;slot++)
         {
             int index=stock[slot];
-            var product=Action(card,items[index],-244+slot%2*157,110-slot/2*69,146,61,() =>
+            var product=Action(card,items[index],-278+slot%2*199,108-slot/2*73,185,65,() =>
             {
                 selected=index;
                 Open("商店");
             },index==selected?Amber:(Color?)null);
-            bool hasIcon=index<8 && skin.ContainsKey(iconNames[index]);
-            if (hasIcon) ItemIcon(product.transform,index,-48,0,34);
+            ItemIcon(product.transform,index,-56,0,52);
             var title=product.GetComponentInChildren<Text>().rectTransform;
-            title.anchoredPosition=new Vector2(hasIcon?17:0,12);
-            title.sizeDelta=new Vector2(hasIcon?98:130,26);
-            Label(product.transform,prices[index]+" 金币",15,index==selected?Cream:Wood,
-                hasIcon?17:0,-13,98,22);
+            title.anchoredPosition=new Vector2(23,13);
+            title.sizeDelta=new Vector2(119,28);
+            Label(product.transform,prices[index]+" 金币",16,index==selected?Cream:Wood,23,-13,120,22);
         }
-        var sheet=Surface(card,"Purchase details",Middle,171,5,302,374,Light,18);
-        Label(sheet,"持有金币   "+coins,19,Wood,0,146,278,38);
-        if(selected<8) ItemIcon(sheet,selected,0,90,68);
-        Heading(sheet,items[selected],30,Ink,0,33,274,46);
-        Label(sheet,selected==7?"增加 4 格背包容量":"购买后放入背包",21,Ink,0,6,300,48);
-        Label(sheet,prices[selected]+" 金币",25,Ink,0,-55,275,41);
-        Action(sheet,"购买",0,-128,218,53,() =>
+        var sheet=Surface(card,"购买详情",Middle,212,-5,320,410,Light,20,3,1,Gold);
+        Icon(sheet,"Coins",-65,165,34);
+        Heading(sheet,"持有  "+coins+" 金币",18,Wood,26,165,166,36);
+        ItemIcon(sheet,selected,0,77,118);
+        Heading(sheet,items[selected],28,Ink,0,-11,274,46);
+        Label(sheet,selected==7?"背包容量增加 4 格":seedShop?"到空菜地右键播种":"背包已有  "+counts[selected]+" 件",18,Wood,0,-52,300,34);
+        Heading(sheet,prices[selected]+" 金币",22,Edge,0,-94,275,38);
+        Action(sheet,"购买",0,-151,232,52,() =>
         {
             int cost=prices[selected];
             if(coins<cost){Notice("金币不足");return;}
@@ -594,6 +561,6 @@ public sealed partial class FarmInterface : MonoBehaviour
     {
         if (bell) Destroy(bell);
         if (contactShade) Destroy(contactShade);
-        Time.timeScale=1;
+        if(Application.isPlaying) Time.timeScale=1;
     }
 }

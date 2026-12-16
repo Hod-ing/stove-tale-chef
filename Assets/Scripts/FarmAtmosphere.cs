@@ -1,12 +1,12 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public sealed class FarmAtmosphere : MonoBehaviour
 {
-    Transform[] clouds, smoke;
-    Vector3[] cloudOrigins, smokePath, smokeSizes;
-    float elapsed;
+    Mesh vapour;
+    Material skyMaterial;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Register()
@@ -22,7 +22,7 @@ public sealed class FarmAtmosphere : MonoBehaviour
         var props=scene.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<Transform>()).ToArray();
         var clouds=props.Where(t=>t.name=="Cloud").ToArray();
         var smoke=props.Where(t=>t.name=="Chimney smoke").OrderBy(t=>t.position.y).ToArray();
-        if(clouds.Length==0 || smoke.Length<2) return;
+
         var host=new GameObject("Farm atmosphere motion");
         SceneManager.MoveGameObjectToScene(host,scene);
         host.AddComponent<FarmAtmosphere>().Configure(clouds,smoke);
@@ -41,38 +41,59 @@ public sealed class FarmAtmosphere : MonoBehaviour
         RenderSettings.fogStartDistance=16;
         RenderSettings.fogEndDistance=88;
         RenderSettings.fogColor=new Color(.71f,.801f,.822f);
-        clouds=cloudPieces;
-        smoke=smokePuffs;
-        cloudOrigins=clouds.Select(cloud=>cloud.localPosition).ToArray();
-        smokePath=smoke.Select(puff=>puff.localPosition).ToArray();
-        smokeSizes=smoke.Select(puff=>puff.localScale).ToArray();
-    }
+        var shader=Resources.Load<Shader>("FarmSky");
+        if (!shader || !shader.isSupported || cloudPieces.Length+smokePuffs.Length==0) return;
 
-    void Update()
-    {
-        elapsed+=Time.deltaTime;
-        Sample(elapsed);
-    }
-
-    void Sample(float seconds)
-    {
-        var drift=new Vector3(Mathf.Sin(seconds*.032f)*13f,Mathf.Sin(seconds*.047f)*.36f,Mathf.Sin(seconds*.025f)*4.1f);
-        for(int i=0;i<clouds.Length;i++)
-            if(clouds[i]) clouds[i].localPosition=cloudOrigins[i]+drift;
-        const float lifetime=7f;
-        for(int i=0;i<smoke.Length;i++)
+        // Bake all cloud and chimney anchors into one transparent draw. The shader
+        // expands the quads in view space so the wisps read from both cameras.
+        var centers=new List<Vector3>();
+        var corners=new List<Vector2>();
+        var parcels=new List<Vector3>();
+        var triangles=new List<int>();
+        void Quad(Vector3 point,Vector3 parcel)
         {
-            if(!smoke[i]) continue;
-            float age=Mathf.Repeat(seconds/lifetime+i/(float)smoke.Length,1);
-            float distance=age*(smokePath.Length-1);
-            int start=Mathf.Min(Mathf.FloorToInt(distance),smokePath.Length-2);
-            float fraction=distance-start;
-            Vector3 trail=Vector3.Lerp(smokePath[start],smokePath[start+1],fraction);
-            float sway=Mathf.Sin(seconds*1.2f-age*6.5f)*age;
-            smoke[i].localPosition=trail+new Vector3(sway*.12f,0,sway*.21f);
-            float envelope=Mathf.SmoothStep(.08f,1,Mathf.InverseLerp(0,.13f,age))
-                *(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.77f,1,age)));
-            smoke[i].localScale=Vector3.Lerp(smokeSizes[start],smokeSizes[start+1],fraction)*envelope;
+            int k=centers.Count;
+            for(int i=0;i<4;i++)
+            {
+                centers.Add(point);
+                corners.Add(new Vector2(i==0 || i==3 ? -1 : 1,i<2 ? -1 : 1));
+                parcels.Add(parcel);
+            }
+            triangles.AddRange(new[]{k,k+1,k+2,k,k+2,k+3});
         }
+        foreach(var cloud in cloudPieces)
+        {
+            var size=cloud.lossyScale;
+            float phase=Mathf.Repeat(cloud.position.x*.147f,1);
+            Quad(cloud.position,new Vector3(size.x*1.59f,size.y*1.08f,phase));
+            Quad(cloud.position+Vector3.up*size.y*.42f,new Vector3(size.x,size.y,phase+.41f));
+        }
+        if (smokePuffs.Length>0)
+        {
+            var mouth=smokePuffs[0].position-Vector3.up*.16f;
+            for(int i=0;i<36;i++) Quad(mouth,new Vector3(0,0,i/36f));
+        }
+        vapour=new Mesh {name="天空与炊烟"};
+        vapour.SetVertices(centers);
+        vapour.SetUVs(0,corners);
+        vapour.SetUVs(1,parcels);
+        vapour.SetTriangles(triangles,0);
+        var bounds=vapour.bounds;
+        bounds.Expand(new Vector3(48,18,24));
+        vapour.bounds=bounds;
+        gameObject.AddComponent<MeshFilter>().sharedMesh=vapour;
+        var renderer=gameObject.AddComponent<MeshRenderer>();
+        renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows=false;
+        skyMaterial=new Material(shader);
+        renderer.sharedMaterial=skyMaterial;
+        foreach(var part in cloudPieces.Concat(smokePuffs))
+            if(part.TryGetComponent<Renderer>(out var old)) old.enabled=false;
+    }
+
+    void OnDestroy()
+    {
+        if(vapour) Destroy(vapour);
+        if(skyMaterial) Destroy(skyMaterial);
     }
 }

@@ -96,15 +96,16 @@ public sealed partial class FarmInterface
         var sheet = Surface(card, "配方", Middle, 105, 0, 416, 384, Light, 18);
         ItemIcon(sheet, recipe.Dish(1), -113, 143, 62);
         Label(sheet, recipe.Name, 30, Ink, 30, 142, 248, 50).fontStyle = FontStyle.Bold;
-        void Ingredient(string name, int have, int need, float y)
+        void Ingredient(string name, string icon, int have, int need, float y)
         {
-            Label(sheet, name, 21, Ink, -68, y, 190, 34, TextAnchor.MiddleLeft);
+            Icon(sheet,icon,-149,y,35);
+            Label(sheet, name, 21, Ink, -29, y, 176, 34, TextAnchor.MiddleLeft);
             Label(sheet, $"{have} / {need}", 21, have >= need ? Green : Amber, 110, y, 112, 34);
         }
-        Ingredient("萝卜片", orders.Prepared(KitchenOrders.Carrot), recipe.Carrots, 76);
+        Ingredient("萝卜片", "CarrotCuts", orders.Prepared(KitchenOrders.Carrot), recipe.Carrots, 76);
         if (recipe.FishFillets > 0)
-            Ingredient("湖鱼片", orders.Prepared(KitchenOrders.Fish), recipe.FishFillets, 36);
-        Ingredient("盐", counts[KitchenOrders.Salt], 1, recipe.FishFillets > 0 ? -4 : 36);
+            Ingredient("湖鱼片", "Fillets", orders.Prepared(KitchenOrders.Fish), recipe.FishFillets, 36);
+        Ingredient("盐", "SaltJar", counts[KitchenOrders.Salt], 1, recipe.FishFillets > 0 ? -4 : 36);
 
         bool ready = orders.CanCook(recipe);
         bool near = At(cookpot);
@@ -123,6 +124,7 @@ public sealed partial class FarmInterface
         Remove(ref modal);
         modal = Full("灶台", new Color(.10f,.06f,.02f,.18f));
         var panel = Frame(modal, "火候", new Vector2(.5f,.5f), 0, -80, 566, 330);
+        Icon(panel,"Flame",-122,117,42);
         Label(panel, selectedRecipe.Name, 28, Ink, 0, 117, 320, 42).fontStyle = FontStyle.Bold;
         heatStatus = Label(panel, "", 20, Ink, -110, 67, 248, 36);
         heatClock = Label(panel, "", 20, Ink, 117, 67, 213, 36);
@@ -201,9 +203,10 @@ public sealed partial class FarmInterface
 
         bool near = At(counter);
         var ticket = Surface(card, "订单", Middle, 0, 80, 604, 204, Light, 18);
-        Label(ticket, $"{recipe.Customer}的订单", 30, Ink, 0, 60, 520, 44).fontStyle = FontStyle.Bold;
-        Label(ticket, $"{recipe.Name} × 1    普通及以上", 23, Ink, 0, 7, 520, 38);
-        Label(ticket, $"基础奖励  {recipe.Coins} 金币    {recipe.Experience} 经验", 20, Wood, 0, -46, 520, 36);
+        ItemIcon(ticket,recipe.Dish(1),-207,11,112);
+        Label(ticket, $"{recipe.Customer}的订单", 30, Ink, 63, 60, 430, 44).fontStyle = FontStyle.Bold;
+        Label(ticket, $"{recipe.Name} × 1    普通及以上", 23, Ink, 63, 7, 430, 38);
+        Label(ticket, $"基础奖励  {recipe.Coins} 金币    {recipe.Experience} 经验", 20, Wood, 63, -46, 430, 36);
         Label(card, recipe == KitchenOrders.StirFry ? "面向屋前的萝卜婶按 T 交谈" :
             CanClaimSalt ? "按 T 和栈桥边的阿鲤交谈，或向屋前货箱旁的铜扣领盐" : "面向栈桥边的阿鲤按 T 交谈",
             17, Wood, 0, -211, 598, 32);

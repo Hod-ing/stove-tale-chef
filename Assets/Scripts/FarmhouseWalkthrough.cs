@@ -8,7 +8,17 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
     public FarmhouseDoor door;
     public Transform chef;
 
-    public bool MenusOpen { get; set; }
+    public const float WalkSpeed=2.7f, RunSpeed=4.65f;
+    bool menusOpen;
+    public bool MenusOpen
+    {
+        get => menusOpen;
+        set
+        {
+            menusOpen=value;
+            if (value) planarVelocity=Vector3.zero;
+        }
+    }
     public bool IsWalking => walking;
     float pitch;
     float verticalSpeed;
@@ -32,8 +42,11 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
         viewRotation = Quaternion.Euler(pitch, 0, 0);
         var move = Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")), 1);
         verticalSpeed = walker.isGrounded && verticalSpeed < 0 ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
-        float acceleration = move.sqrMagnitude > 0 ? 18f : 48f;
-        planarVelocity = Vector3.MoveTowards(planarVelocity, transform.TransformDirection(move) * 2.7f, acceleration * Time.deltaTime);
+        bool run = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        var target = transform.TransformDirection(move) * (run ? RunSpeed : WalkSpeed);
+        float acceleration = move.sqrMagnitude == 0 ? 52f :
+            Vector3.Dot(target,planarVelocity)<0 ? 34f : run ? 22f : 18f;
+        planarVelocity = Vector3.MoveTowards(planarVelocity,target,acceleration*Time.deltaTime);
         walker.Move((planarVelocity + Vector3.up * verticalSpeed) * Time.deltaTime);
         if (door && Input.GetKeyDown(KeyCode.E) && Vector3.Distance(transform.position, door.transform.position) < 2.5f)
             door.Toggle();

@@ -28,7 +28,8 @@ public sealed partial class FarmInterface
     {
         CloseFishing();
         fishingPanel = Frame(canvas, "钓鱼", new Vector2(1, .5f), -170, 0, 300, 152);
-        Label(fishingPanel, "湖畔钓鱼", 25, Ink, 0, 48, 260, 38);
+        ItemIcon(fishingPanel,5,-70,43,36);
+        Label(fishingPanel, "湖畔钓鱼", 23, Ink, 19, 43, 191, 38);
         fishingStatus = Label(fishingPanel, "", 18, Ink, 0, 6, 280, 40);
         var bar = Plate(fishingPanel, "蓄力槽", new Vector2(.5f, .5f), 0, -44, 240, 16, Wood);
         fishingCharge = Plate(bar, "蓄力", new Vector2(.5f, .5f), 0, 0, 232, 10, Green).GetComponent<Image>();
@@ -48,7 +49,8 @@ public sealed partial class FarmInterface
         CloseFishing();
         fishingPanel = Frame(canvas, "背包已满", new Vector2(1, .5f), -174, 0, 314, 188);
         Label(fishingPanel, "背包已满", 25, Ink, 0, 58, 276, 38);
-        Label(fishingPanel, "钓到湖鱼 ×1", 19, Ink, 0, 13, 276, 35);
+        ItemIcon(fishingPanel,LakeFish,-68,13,38);
+        Label(fishingPanel, "钓到湖鱼 ×1", 19, Ink, 20, 13, 188, 35);
         Action(fishingPanel, "放生", 0, -46, 220, 42, release, Green);
     }
 
