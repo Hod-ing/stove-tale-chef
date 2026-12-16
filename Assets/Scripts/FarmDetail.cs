@@ -1,0 +1,151 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Dress the existing farm in place. Its colliders, stations, harvest anchors and wind rigs
+// keep their authored transforms, and repeated shapes use the same few meshes.
+public sealed class FarmDetail : MonoBehaviour
+{
+    enum Finish { Stone, Wood, Meadow, Leaf, Post }
+    readonly Dictionary<string,Mesh> forms=new Dictionary<string,Mesh>();
+    readonly Dictionary<(Material,Finish),Material> palette=new Dictionary<(Material,Finish),Material>();
+    Shader shader;
+
+    public static GameObject PlaceWell(GameObject well, Vector3 center, Transform parent)
+    {
+        // Preserve the FBX root's Z-up to Y-up conversion. Replacing it tips the well over.
+        var body=Instantiate(well,parent,false);
+        body.transform.position=new Vector3(center.x,0,center.z);
+        return body;
+    }
+
+    public void Dress()
+    {
+        shader=Resources.Load<Shader>("FarmFinish");
+        var source=Resources.Load<GameObject>("GardenForms");
+        if (!source || !shader || !shader.isSupported) return;
+        foreach (var part in source.GetComponentsInChildren<MeshFilter>())
+        {
+            // Apply FBX axis conversion once per mesh instead of rotating scene anchors.
+            var form = new Mesh { name=part.name };
+            form.CombineMeshes(new[] { new CombineInstance
+                {mesh=part.sharedMesh, transform=part.transform.localToWorldMatrix} });
+            forms.Add(part.name,form);
+        }
+        var well=Resources.Load<GameObject>("Stonewell");
+        var water=GameObject.Find("Well water");
+        if (water && well)
+        {
+            var center=water.transform.position;
+            var body=PlaceWell(well,center,transform);
+            var renderer=body.GetComponentInChildren<MeshRenderer>();
+            var materials=renderer.sharedMaterials;
+            for(int i=0;i<materials.Length;i++)
+            {
+                string n=materials[i].name;
+                if(n.StartsWith("Fieldstone") || n.StartsWith("Kiln tile"))
+                    materials[i]=FinishFor(materials[i],Finish.Stone);
+                else if(n=="Oiled chestnut" || n=="Honey oak" || n=="End grain")
+                    materials[i]=FinishFor(materials[i],Finish.Wood);
+            }
+            renderer.sharedMaterials=materials;
+        }
+
+        foreach(var root in gameObject.scene.GetRootGameObjects())
+        foreach(var part in root.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (!part.TryGetComponent<MeshRenderer>(out var renderer) || !renderer.sharedMaterial) continue;
+            var t=part.transform;
+            var pos=t.position;
+            int index=Mathf.Abs(Mathf.RoundToInt(pos.x*57+pos.y*89+pos.z*113))%3;
+            string shape=null;
+            Finish finish;
+            switch (part.name)
+            {
+                case "Well masonry": case "Well upright": case "Well ridge": case "Well roof tile":
+                    if (well && water) renderer.enabled=false;
+                    continue;
+                case "Grass tuft": case "Woodland grass": case "Trail grass":
+                    shape="Grass"+index; finish=Finish.Leaf;
+                    renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                    break;
+                case "Potted foliage": case "Tomato foliage":
+                    shape="Herbs"+index; finish=Finish.Leaf; break;
+                case "Broadleaf crown": case "Canopy":
+                    shape="Crown"+index; finish=Finish.Leaf; break;
+                case "Fir tier": case "Fir bough":
+                    shape="Fir"+index; finish=Finish.Leaf; break;
+                case "Shore stone": case "Moss rock": case "Rocky hillside":
+                case "Woodland stone": case "Bank boulder": case "Entrance rock shoulder":
+                    shape="Boulder"+index; finish=Finish.Stone; break;
+                case "Flagstone": case "Small flagstone": case "Kitchen flagstone": case "Footpath stepping stone":
+                    shape="Cobble"+index; finish=Finish.Stone; break;
+                case "Clay pot": shape="Pot"; finish=Finish.Stone; break;
+                case "Apple": shape="Apple"; finish=Finish.Stone; break;
+                case "Meadow base": finish=Finish.Meadow; break;
+                case "Trunk": case "Tree trunk":
+                    shape="Bark"; finish=Finish.Post; break;
+                case "Branch": case "Carrot top": case "Pumpkin stem":
+                    shape="Bough"; finish=Finish.Post; break;
+                case "Stacked firewood": case "Split firewood":
+                    shape="Log"; finish=Finish.Wood; break;
+                case "Cut log end": case "Door knob": case "Brass door knob": case "Scalloped valance":
+                case "Lantern hood": case "Cabbage leaf": case "Ripe tomato": case "Pumpkin lobe":
+                case "Harvest apples": case "Fresh produce": case "Daisy petal": case "Daisy center":
+                case "Mushroom cap": case "Cloud": case "Chimney smoke":
+                    shape="Round"; finish=Finish.Stone; break;
+                case "Carrot":
+                    shape="Carrot"; finish=Finish.Stone; break;
+                case "Climbing ivy": case "Squash leaf":
+                    shape="Vine"; finish=Finish.Leaf; break;
+                case "Rock overhang": case "Deep shaded rock":
+                    shape="Boulder"+index; finish=Finish.Stone; break;
+                case "Fence post": case "Pier pile": case "Door plank": case "Bench leg":
+                case "Door jamb": case "Well post":
+                    shape="EasedBlock"; finish=Finish.Post; break;
+                case "Deck plank": case "Crate slat": case "Crate side slat": case "Fence rail":
+                case "Potting bench": case "Window sill": case "Side handrail": case "Countertop oak plank":
+                    shape="EasedBlock"; finish=Finish.Wood; break;
+                case "Doorstep": case "Overlapping clay tile": case "Stone foundation": case "Solid cave side":
+                case "Chimney masonry": case "Foundation block": case "Framed cupboard door":
+                    shape="EasedBlock"; finish=Finish.Stone; break;
+                default:
+                    switch (renderer.sharedMaterial.name)
+                    {
+                        case "Lime plaster": case "Garden soil": case "Dusty path":
+                            finish=Finish.Stone; break;
+                        case "Honey oak": case "Dark oak":
+                            finish=t.lossyScale.y>t.lossyScale.x && t.lossyScale.y>t.lossyScale.z
+                                ? Finish.Post : Finish.Wood; break;
+                        default: continue;
+                    }
+                    break;
+            }
+            if (shape!=null)
+            {
+                part.sharedMesh=forms[shape];
+                if (shape=="Carrot") t.localRotation=Quaternion.identity;
+            }
+            renderer.sharedMaterial=FinishFor(renderer.sharedMaterial,finish);
+        }
+    }
+
+    Material FinishFor(Material original, Finish finish)
+    {
+        if (palette.TryGetValue((original,finish),out var surface)) return surface;
+        var paint=original.color;
+        if (finish==Finish.Leaf && paint.g>=paint.r*.82f && paint.b<paint.g*.84f)
+            paint=Color.Lerp(paint,new Color(.17f,.41f,.21f),.36f);
+        if (original.name=="Lime plaster") paint=new Color(.87f,.786f,.663f);
+        surface=new Material(shader) {color=paint,enableInstancing=true,name=original.name+" finish"};
+        surface.SetFloat("_Kind",finish==Finish.Post ? 1 : (int)finish);
+        surface.SetFloat("_Vertical",finish==Finish.Post ? 1 : 0);
+        palette.Add((original,finish),surface);
+        return surface;
+    }
+
+    void OnDestroy()
+    {
+        foreach(var item in palette.Values) Destroy(item);
+        foreach(var form in forms.Values) Destroy(form);
+    }
+}

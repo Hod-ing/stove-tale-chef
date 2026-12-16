@@ -103,6 +103,6 @@ public sealed class FarmVillager : MonoBehaviour
         Vector3 axis = chest.parent.InverseTransformDirection(transform.right);
         chest.localRotation = Quaternion.AngleAxis(.8f * wave, axis) * restChest;
         head.localRotation = Quaternion.AngleAxis(turn, head.parent.InverseTransformDirection(Vector3.up))
-            * Quaternion.AngleAxis(-1.3f * wave, head.parent.InverseTransformDirection(transform.right)) * restHead;
+            * Quaternion.AngleAxis((Identity == Role.Merchant ? 5f : 1.5f) - 1.3f * wave, head.parent.InverseTransformDirection(transform.right)) * restHead;
     }
 }

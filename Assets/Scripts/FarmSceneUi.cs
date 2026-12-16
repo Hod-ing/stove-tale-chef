@@ -6,6 +6,7 @@ using UnityEngine.UI;
 [RequireComponent(typeof(Canvas))]
 public sealed class FarmSceneUi : MonoBehaviour
 {
+    public int StyleVersion;
     public RectTransform MainMenu;
     public RectTransform Hud;
     public RectTransform Module;

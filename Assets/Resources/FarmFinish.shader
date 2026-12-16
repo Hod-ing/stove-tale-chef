@@ -1,0 +1,80 @@
+Shader "Kitchen Story/Natural surfaces"
+{
+    Properties
+    {
+        _Color("Pigment", Color) = (1,1,1,1)
+        _Kind("Surface", Float) = 0
+        _Vertical("Upright grain", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        Cull Off
+        CGPROGRAM
+        #pragma surface surf Standard fullforwardshadows addshadow
+        #pragma target 3.0
+        #pragma multi_compile_instancing
+        fixed4 _Color;
+        half _Kind, _Vertical;
+        struct Input { float3 worldPos; float3 worldNormal; fixed4 color:COLOR; };
+
+        float hash21(float2 p)
+        {
+            float3 q=frac(float3(p.xyx)*.1031);
+            q+=dot(q,q.yzx+33.33);
+            return frac((q.x+q.y)*q.z);
+        }
+        float grain(float2 p)
+        {
+            float2 cell=floor(p), f=frac(p);
+            f=f*f*(3-2*f);
+            return lerp(lerp(hash21(cell),hash21(cell+float2(1,0)),f.x),
+                        lerp(hash21(cell+float2(0,1)),hash21(cell+1),f.x),f.y);
+        }
+        void surf(Input IN, inout SurfaceOutputStandard o)
+        {
+            float3 p=IN.worldPos;
+            float3 n=abs(IN.worldNormal);
+            float2 uv=n.y>max(n.x,n.z)?p.xz:(n.z>n.x?p.xy:p.zy);
+            half value=IN.color.r;
+            half3 paint=_Color.rgb;
+            o.Smoothness=.14;
+            if (_Kind < .5) // Limewash, clay, slate and fieldstone
+            {
+                half a=grain(uv*2.7), b=grain(uv*16+a), c=grain(uv*83);
+                value*=.76+.17*a+.10*b+.09*c;
+                paint=lerp(paint, paint*half3(.69,.74,.64),.74*saturate(1-p.y*1.6));
+            }
+            else if (_Kind < 1.5) // Timber with flowing earlywood and darker growth rings
+            {
+                float2 w=_Vertical>.5?uv.yx:uv;
+                float bend=grain(w*float2(1.8,4.4));
+                float t=w.y*19+.84*bend+.10*sin(9*w.x+3*bend);
+                float rings=smoothstep(.36,.50,abs(frac(t)-.5));
+                float detail=grain(float2(w.x*4,t*5));
+                value*=.81+.18*bend+.12*detail-.088*rings;
+                o.Smoothness=.235;
+            }
+            else if (_Kind < 2.5) // Layered meadow
+            {
+                float patch=grain(p.xz*.36);
+                float mottling=grain(p.xz*2.65+patch);
+                float grass=grain(p.xz*float2(43,23));
+                paint=lerp(half3(.257,.406,.174),half3(.656,.70,.321),patch*.73+mottling*.27);
+                value*=.83+.14*mottling+.12*grass;
+            }
+            else
+            {
+                half fleck=grain((p.xz+p.y*.57)*7.5);
+                value*=.86+fleck*.16;
+                o.Emission=paint*(.19+.19*saturate(1-p.y))*value;
+                paint*=.87;
+                o.Smoothness=.065;
+            }
+            o.Albedo=paint*value;
+            o.Occlusion=lerp(.68,1,saturate(value));
+        }
+        ENDCG
+    }
+    FallBack "Diffuse"
+}

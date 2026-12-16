@@ -10,6 +10,7 @@ public sealed partial class FarmInterface
     Quaternion previousEyeRotation;
     float previousFov;
     Material contactShade;
+    PortraitLens lens;
     readonly System.Collections.Generic.List<Renderer> hiddenChef = new System.Collections.Generic.List<Renderer>();
 
     void InstallVillagers()
@@ -74,26 +75,38 @@ public sealed partial class FarmInterface
         hud.gameObject.SetActive(false);
         if (toast) toast.gameObject.SetActive(false);
         screen = "村民对话";
-        modal = Full(screen, new Color(.10f, .06f, .02f, .07f));
+        modal = Full(screen, new Color(0,0,0,.015f));
+        Fade(modal,Color.clear,new Color(.025f,.062f,.05f,.52f));
         FrameSpeaker();
-        var card = Frame(modal, villager.name, new Vector2(.5f, 0), 0, 153, 780, 244);
-        Label(card, villager.name, 28, Wood, 0, 77, 670, 42, TextAnchor.MiddleLeft).fontStyle = FontStyle.Bold;
-        Label(card, Dialogue(villager.Identity), 22, Ink, 0, 15, 670, 80, TextAnchor.MiddleLeft);
-        Action(card, "再见", 238, -66, 172, 46, Back);
-        if (villager.Identity == Role.Merchant)
+        var card = Surface(modal, villager.name, new Vector2(.5f,0), 0,152,920,238,Pine,25,15,1.5f);
+        var mark = Surface(card, "身份标记", Middle, -395,64,58,58,Cream,29,0,2,Gold);
+        var role = villager.Identity;
+        ItemIcon(mark, role == Role.Merchant ? 7 : role == Role.Aunt ? 0 : 3,0,0,45);
+        bool aunt = role == Role.Aunt;
+        string job = role == Role.Merchant ? "杂货商人" : aunt ? "菜园主人" : "湖畔渔夫";
+        Heading(card, villager.name,30,Gold,-244,65,214,46,TextAnchor.MiddleLeft);
+        float divider = aunt ? -237 : -264;
+        Diamond(card, divider,64,6,Hairline);
+        Label(card,job,19,Sage,divider+90,64,139,38,TextAnchor.MiddleLeft);
+        Plate(card,"分隔线",Middle,135,64,568,1,Hairline);
+        var words=Label(card,Dialogue(role),24,Cream,0,-2,838,82,TextAnchor.MiddleLeft);
+        words.lineSpacing=1.15f;
+
+        Action(card,"Esc   结束交谈",-326,-76,186,47,Back,Pine);
+        if (role == Role.Merchant)
         {
-            Action(card, "看看货物", -236, -66, 186, 46, () => SelectShopTab(false), Green);
-            if (CanClaimSalt) Action(card, "收下盐 ×1", 0, -66, 180, 46, TakeSalt, Amber);
+            Action(card,"看看货物",322,-76,194,52,()=>SelectShopTab(false),Gold);
+            if (CanClaimSalt) Action(card,"收下盐 ×1",116,-76,184,52,TakeSalt,Green);
         }
         else
         {
-            Action(card, "查看订单", -236, -66, 186, 46, () => Open("任务"), Green);
-            if (villager.Identity == Role.Aunt || orders.Completed > 0)
-                Action(card, "翻开菜谱", 0, -66, 180, 46, () =>
+            Action(card,"查看订单",322,-76,194,52,()=>Open("任务"),Gold);
+            if (aunt || orders.Completed > 0)
+                Action(card,"翻开菜谱",116,-76,184,52,()=>
                 {
-                    selectedRecipe = villager.Identity == Role.Aunt ? KitchenOrders.StirFry : KitchenOrders.Soup;
+                    selectedRecipe = aunt ? KitchenOrders.StirFry : KitchenOrders.Soup;
                     Open("菜谱");
-                });
+                },Green);
         }
     }
 
@@ -111,7 +124,7 @@ public sealed partial class FarmInterface
             if (orders.Completed > 0) return "这萝卜还留着脆劲儿。下回记得，掌勺的也得坐下吃，别让锅比你先歇了。";
             if (orders.Dishes(KitchenOrders.StirFry) > 0) return "闻着就香！快去厨房右边的交付窗敲个铃，趁热上桌。";
             if (orders.CanCook(KitchenOrders.StirFry)) return "锅热了再下菜。瞧着火，标记进了绿格就松一松手。";
-            return "米团，先洗三根萝卜，一起切。两份萝卜片配一撮盐，就够炒一盘。剩下的留着给阿鲤煮汤。";
+            return "米团，先洗三根萝卜，一起切。两份萝卜片配一撮盐，就够炒一盘。\n剩下的留着给阿鲤煮汤。";
         }
         if (orders.Completed == 0) return "这边的木板刚钉牢。你先去忙萝卜婶那一单，等会儿咱们再说鱼汤的事。";
         if (orders.Completed > 1) return "连碗底那片萝卜都鲜得很！下次开锅，记得也给自己留一碗。";
@@ -146,11 +159,13 @@ public sealed partial class FarmInterface
         var actor = speaker.transform;
         float side = actor.InverseTransformPoint(player.transform.position).x > 0 ? -1 : 1;
         var face = speaker.Face;
-        var camera = face + actor.forward * 1.35f + actor.right * (.72f * side) + Vector3.up * .05f;
+        var camera = face + actor.forward * 1.52f + actor.right * (.54f * side) + Vector3.up * .10f;
         if (KitchenCameraController.Blocked(face + actor.forward * .48f, camera, Physics.DefaultRaycastLayers))
             return;
-        eyes.transform.SetPositionAndRotation(camera, Quaternion.LookRotation(face - Vector3.up * .24f - camera));
+        eyes.transform.SetPositionAndRotation(camera, Quaternion.LookRotation(face - Vector3.up * .255f - camera));
         eyes.fieldOfView = 42;
+        if (!lens) lens = eyes.gameObject.AddComponent<PortraitLens>();
+        lens.enabled=true;
         speaker.Listener = eyes.transform;
         if (!player.chef) return;
         foreach (var part in player.chef.GetComponentsInChildren<Renderer>())
@@ -164,6 +179,7 @@ public sealed partial class FarmInterface
     void LeaveConversation()
     {
         if (!speaker) return;
+        if (lens) lens.enabled=false;
         foreach (var part in hiddenChef)
             if (part) part.forceRenderingOff = false;
         hiddenChef.Clear();

@@ -25,6 +25,7 @@ public sealed partial class FarmInterface
             builder.canvas=CreateCanvas(null);
             builder.canvas.name="游戏 UI Canvas（可编辑）";
             var layout=builder.canvas.gameObject.AddComponent<FarmSceneUi>();
+            layout.StyleVersion=2;
             builder.BuildMenuLayout();
             layout.MainMenu=builder.menu;
             builder.BuildHudLayout();

@@ -104,8 +104,8 @@ public sealed partial class FarmInterface
         }
         if(!stationHint)
         {
-            stationHint=Frame(canvas,"砧板交互提示",new Vector2(.5f,.5f),0,-130,460,74);
-            hintText=Label(stationHint,text,20,Ink,0,0,440,64);
+            stationHint=Surface(canvas,"交互提示",new Vector2(.5f,0),0,190,426,57,Pine,22,7,1);
+            hintText=Label(stationHint,text,20,Cream,0,0,404,54);
         }
         hintOwner=owner;
         hintText.text=text;

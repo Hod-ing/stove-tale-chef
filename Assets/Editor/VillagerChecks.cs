@@ -16,6 +16,11 @@ public static class VillagerChecks
         {
             foreach (FarmVillager.Role role in Enum.GetValues(typeof(FarmVillager.Role)))
                 CheckModel(role, preview);
+            CheckWell(preview);
+            var importer=AssetImporter.GetAtPath("Assets/chef/Walking.fbx") as ModelImporter;
+            if (!importer || importer.clipAnimations.Length==0 ||
+                Array.Exists(importer.clipAnimations, c => c.lockRootPositionXZ))
+                throw new InvalidOperationException("行走动画不可将水平位移烘焙到髋部。");
             var bench = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("OrchardBench"));
             SceneManager.MoveGameObjectToScene(bench, preview);
             var seat = bench.GetComponentInChildren<MeshRenderer>();
@@ -28,6 +33,30 @@ public static class VillagerChecks
             EditorSceneManager.ClosePreviewScene(preview);
         }
         Debug.Log("三位村民的骨骼、面数、材质、站姿和碰撞检查通过。");
+    }
+
+    static void CheckWell(Scene preview)
+    {
+        var parent = new GameObject("石井检查");
+        SceneManager.MoveGameObjectToScene(parent, preview);
+        var well=FarmDetail.PlaceWell(Resources.Load<GameObject>("Stonewell"),new Vector3(10.4f,.33f,-3.3f),parent.transform);
+        var mesh=well.GetComponentInChildren<MeshFilter>();
+        var renderer=mesh.GetComponent<MeshRenderer>();
+        var bounds=renderer.bounds;
+        if (Mathf.Abs(bounds.min.y) > .05f || bounds.max.y < 3.05f || bounds.size.z > 2.3f)
+            throw new InvalidOperationException($"井身方向或落脚错误 {bounds}");
+        var materials=renderer.sharedMaterials;
+        bool rim=false,roof=false;
+        for (int i=0;i<materials.Length;i++)
+        {
+            var b=mesh.sharedMesh.GetSubMesh(i).bounds;
+            var middle=mesh.transform.TransformPoint(b.center);
+            if (materials[i].name.StartsWith("Kiln tile") && middle.y > 2.35f) roof=true;
+            if (materials[i].name.StartsWith("Fieldstone") && middle.y < .7f &&
+                Mathf.Abs(Vector3.Dot(mesh.transform.forward,Vector3.up))>.999f) rim=true;
+        }
+        if (!rim || !roof) throw new InvalidOperationException("石井的井沿或屋顶朝向有误。");
+        Debug.Log($"石井检查通过 · 底部 {bounds.min.y:F3} m · 屋脊 {bounds.max.y:F3} m");
     }
 
     static void CheckModel(FarmVillager.Role role, Scene preview)
@@ -44,6 +73,8 @@ public static class VillagerChecks
         var fabric = skin.sharedMaterial;
         Check(fabric && fabric.shader.isSupported && fabric.mainTexture && fabric.GetTexture("_BumpMap"),
             "缺少材质或贴图");
+        Check(skin.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1) &&
+            fabric.HasProperty("_EyeA"), "缺少面部贴图坐标");
         Check(skin.bones.Length >= 30 && skin.sharedMesh.GetIndexCount(0) <= 150000, "骨骼或三角面数异常");
         var rig = actor.GetComponentsInChildren<Transform>();
         Transform Bone(string name) => Array.Find(rig, bone => bone.name == name);

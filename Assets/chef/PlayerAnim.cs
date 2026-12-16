@@ -27,6 +27,8 @@ public class PlayerAnim : MonoBehaviour
         transform.SetLocalPositionAndRotation(modelOffset,modelFacing);
         Vector3 velocity = controller.velocity;
         velocity.y = 0;
-        animator.SetFloat(Speed, walkthrough && walkthrough.MenusOpen ? 0 : velocity.magnitude,.055f,Time.deltaTime);
+        // The controller already accelerates and brakes. A second filter kept walking
+        // after the capsule had stopped, delaying the transition back to idle.
+        animator.SetFloat(Speed, walkthrough && walkthrough.MenusOpen ? 0 : velocity.magnitude);
     }
 }

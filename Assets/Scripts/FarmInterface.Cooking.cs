@@ -93,7 +93,7 @@ public sealed partial class FarmInterface
         Label(card, orders.Completed == 0 ? "交付盐炒萝卜后\n解锁清汤鱼" : "两道菜均可重做", 17, Wood, -218, 11, 188, 60);
         Label(card, "水槽按 E 清洗\n砧板右键切配\n优先使用高品质切料", 17, Ink, -218, -104, 194, 97);
 
-        var sheet = Plate(card, "配方", new Vector2(.5f,.5f), 105, 0, 416, 384, Light);
+        var sheet = Surface(card, "配方", Middle, 105, 0, 416, 384, Light, 18);
         ItemIcon(sheet, recipe.Dish(1), -113, 143, 62);
         Label(sheet, recipe.Name, 30, Ink, 30, 142, 248, 50).fontStyle = FontStyle.Bold;
         void Ingredient(string name, int have, int need, float y)
@@ -200,7 +200,7 @@ public sealed partial class FarmInterface
         }
 
         bool near = At(counter);
-        var ticket = Plate(card, "订单", new Vector2(.5f,.5f), 0, 80, 604, 204, Light);
+        var ticket = Surface(card, "订单", Middle, 0, 80, 604, 204, Light, 18);
         Label(ticket, $"{recipe.Customer}的订单", 30, Ink, 0, 60, 520, 44).fontStyle = FontStyle.Bold;
         Label(ticket, $"{recipe.Name} × 1    普通及以上", 23, Ink, 0, 7, 520, 38);
         Label(ticket, $"基础奖励  {recipe.Coins} 金币    {recipe.Experience} 经验", 20, Wood, 0, -46, 520, 36);

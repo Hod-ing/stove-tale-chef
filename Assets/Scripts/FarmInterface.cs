@@ -7,13 +7,13 @@ using UnityEngine.UI;
 public sealed partial class FarmInterface : MonoBehaviour
 {
     const string Save = "KitchenStory.UI.";
-    static readonly Color Ink = new Color32(76,43,25,255);
-    static readonly Color Wood = new Color32(119,70,34,255);
-    static readonly Color Edge = new Color32(162,101,48,255);
-    static readonly Color Paper = new Color32(255,226,173,255);
-    static readonly Color Light = new Color32(255,240,204,255);
-    static readonly Color Green = new Color32(99,132,44,255);
-    static readonly Color Amber = new Color32(213,117,25,255);
+    static readonly Color Ink = new Color32(46,51,42,255);
+    static readonly Color Wood = new Color32(91,79,60,255);
+    static readonly Color Edge = new Color32(157,78,43,255);
+    static readonly Color Paper = new Color32(246,239,219,255);
+    static readonly Color Light = new Color32(255,252,242,255);
+    static readonly Color Green = new Color32(48,108,79,255);
+    static readonly Color Amber = new Color32(179,80,36,255);
 
     static readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜·普通","钓竿","铁锅","背包扩容","番茄","土豆","卷心菜","南瓜","萝卜种子","番茄种子","卷心菜种子","南瓜种子",
         "炒萝卜·良好","炒萝卜·完美","清汤鱼·普通","清汤鱼·良好","清汤鱼·完美"};
@@ -77,7 +77,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         foreach (var sprite in Resources.LoadAll<Sprite>("FarmUiSkin"))
             skin.Add(sprite.name,sprite);
         if(Application.isPlaying)
-            font = Font.CreateDynamicFontFromOSFont(new[] {"Microsoft YaHei UI","Microsoft YaHei","SimHei","PingFang SC","Heiti SC","Noto Sans CJK SC","Arial"},32);
+            font = Font.CreateDynamicFontFromOSFont(new[] {"PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei","Heiti SC","Noto Sans CJK SC","Arial"},32);
         if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     }
 
@@ -120,7 +120,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         if (mapMarker && playing)
         {
             Vector3 p = player.transform.position;
-            mapMarker.anchoredPosition = new Vector2(Mathf.Clamp(p.x * 2,-62,62),Mathf.Clamp(p.z * 2-12,-53,48));
+            mapMarker.anchoredPosition = Vector2.ClampMagnitude(new Vector2(p.x * 2,p.z * 2-6),44);
             mapMarker.localRotation = Quaternion.Euler(0,0,-player.transform.eulerAngles.y);
         }
     }
@@ -159,14 +159,9 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     RectTransform Frame(Transform parent,string name,Vector2 anchor,float x,float y,float width,float height)
     {
-        var outer = Plate(parent,name,anchor,x,y,width,height,Wood);
-        if (ApplySkin(outer,"Parchment")) return outer;
-        Plate(outer,"Oak bevel",new Vector2(.5f,.5f),0,0,width-9,height-9,Edge);
-        Plate(outer,"Parchment",new Vector2(.5f,.5f),0,0,width-25,height-25,Paper);
-        foreach (int side in new[] {-1,1})
-        foreach (int end in new[] {-1,1})
-            Plate(outer,"Brass stud",new Vector2(.5f,.5f),side*(width/2-10),end*(height/2-10),7,7,new Color32(239,178,74,255));
-        return outer;
+        bool tile = width < 170;
+        return Surface(parent, name, anchor, x, y, width, height, tile ? Light : Paper,
+            tile ? 12 : Mathf.Min(height*.28f, 25), tile ? 1 : 12, 1.3f, new Color32(194,168,118,210));
     }
 
     bool ApplySkin(RectTransform rect,string key)
@@ -189,19 +184,23 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     Button Action(Transform parent,string caption,float x,float y,float width,float height,Action click,Color? color=null)
     {
-        var rect = Plate(parent,caption,new Vector2(.5f,.5f),x,y,width,height,Wood);
-        var face = Plate(rect,"Button face",new Vector2(.5f,.5f),0,2,width-5,height-6,color ?? Paper);
-        if (ApplySkin(face,color==Green?"ButtonGreen":color==Amber?"ButtonAmber":color==Edge?"Heading":"ButtonPaper"))
-            rect.GetComponent<Image>().color=Color.clear;
-        var image = face.GetComponent<Image>();
+        Color fill = color ?? new Color32(232,222,196,255);
+        bool pale = !color.HasValue || fill==Gold || fill==Paper;
+        var rect = Surface(parent,caption,Middle,x,y,width,height,fill,Mathf.Min(14,height*.35f),
+            fill == Green || fill == Gold ? 3 : 0,1,fill == Pine ? Hairline : new Color32(81,67,36,32));
+        var image = rect.GetComponent<Image>();
         image.raycastTarget = true;
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
         var colors = button.colors;
-        colors.highlightedColor = new Color(1,.89f,.66f);
-        colors.pressedColor = new Color(.77f,.66f,.46f);
+        colors.highlightedColor = new Color(.94f,.92f,.81f);
+        colors.pressedColor = new Color(.73f,.78f,.69f);
         button.colors = colors;
-        Label(rect,caption,height >= 50 ? 25 : 20,color.HasValue ? Light : Ink,0,1,width-10,height-4).fontStyle=FontStyle.Bold;
+        int size = caption=="×" ? 30 : width<150 ? 18 : height>=54 ? 22 : 20;
+        var text=Heading(rect,caption,size,pale ? Ink : Cream,0,1,width-10,height-4);
+        text.resizeTextForBestFit=true;
+        text.resizeTextMinSize=Mathf.Min(15,size);
+        text.resizeTextMaxSize=size;
         button.onClick.AddListener(() =>
         {
             if(Application.isPlaying) feedback.PlayOneShot(feedback.clip,soundVolume);
@@ -238,7 +237,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         Remove(ref modal);
         Remove(ref menu);
         var layout=canvas.GetComponent<FarmSceneUi>();
-        if(layout)
+        if(layout && layout.StyleVersion >= 2)
         {
             menu=layout.Copy(layout.MainMenu,font);
             Bind(menu,"开始游戏",RequestNewGame);
@@ -254,21 +253,6 @@ public sealed partial class FarmInterface : MonoBehaviour
     {
         if(PlayerPrefs.HasKey(Save+"Game")) Confirm("开始新游戏会覆盖现有进度。",()=>StartGame(false));
         else StartGame(false);
-    }
-
-    void BuildMenuLayout()
-    {
-        menu = Full("主菜单",new Color(.12f,.07f,.03f,.16f));
-        var title = Frame(menu,"Title sign",new Vector2(.50f,.75f),0,0,560,174);
-        ApplySkin(title,"Heading");
-        Label(title,"灶台物语",72,Light,0,18,520,94).fontStyle=FontStyle.Bold;
-        var ribbon = Plate(title,"Title ribbon",new Vector2(.5f,.5f),0,-63,400,46,new Color32(153,63,33,255));
-        Label(ribbon,"从厨房小白到大厨",25,Light,0,0,384,42);
-        var links = Rect(menu,"Main menu actions",new Vector2(.77f,.42f),0,0,260,300);
-        Action(links,"开始游戏",0,102,240,62,RequestNewGame,Amber);
-        Action(links,"继续游戏",0,32,240,56,() => StartGame(true)).interactable=PlayerPrefs.HasKey(Save+"Game");
-        Action(links,"设置",0,-34,240,56,() => Open("设置"));
-        Action(links,"退出游戏",0,-100,240,56,() => Confirm("确定退出游戏吗？",Quit));
     }
 
     void StartGame(bool resume)
@@ -309,7 +293,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     void BuildHud()
     {
         var layout=canvas.GetComponent<FarmSceneUi>();
-        if(layout)
+        if(layout && layout.StyleVersion >= 2)
         {
             hud=layout.Copy(layout.Hud,font);
             experience=FarmSceneUi.Find<Text>(hud,"经验文字");
@@ -324,55 +308,17 @@ public sealed partial class FarmInterface : MonoBehaviour
         RefreshHud();
     }
 
-    void BuildHudLayout()
-    {
-        hud=Full("游戏 HUD",Color.clear);
-        var status=Frame(hud,"等级与状态",new Vector2(0,1),190,-71,330,100);
-        Plate(status,"Experience track",new Vector2(.5f,.5f),0,20,290,28,Light);
-        experienceFill=Plate(status,"Experience fill",new Vector2(.5f,.5f),0,20,290,28,Amber).GetComponent<Image>();
-        experienceFill.sprite=Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd");
-        experienceFill.type=Image.Type.Filled;
-        experienceFill.fillMethod=Image.FillMethod.Horizontal;
-        experience=Label(status,"",19,Ink,0,20,275,29,TextAnchor.MiddleLeft);
-        experience.name="经验文字";
-        Plate(status,"Stamina bar",new Vector2(.5f,.5f),0,-18,290,25,Green);
-        Label(status,"体力 60 / 60",17,Light,0,-18,250,27);
-        var wallet=Frame(hud,"金币和订单",new Vector2(1,1),-378,-76,255,110);
-        balance=Label(wallet,"",22,Ink,0,22,215,33);
-        balance.name="金币文字";
-        order=Label(wallet,"",18,Ink,0,-18,220,38);
-        order.name="订单文字";
-        var map=Frame(hud,"简图",new Vector2(1,1),-143,-108,175,165);
-        Plate(map,"Fields",new Vector2(.5f,.5f),0,0,146,136,new Color32(136,155,76,255));
-        Plate(map,"Lake",new Vector2(.5f,.5f),-37,31,62,46,new Color32(89,155,157,255));
-        Plate(map,"Farmhouse",new Vector2(.5f,.5f),12,-7,21,16,Wood);
-        mapMarker=Plate(map,"Player",new Vector2(.5f,.5f),0,0,8,13,Light);
-        Label(map,"北",16,Light,0,53,40,21);
-        var belt=Frame(hud,"快捷栏",new Vector2(.5f,0),0,62,700,76);
-        for(int i=0;i<beltItems.Length;i++)
-        {
-            var slot=Plate(belt,"Quick slot",new Vector2(.5f,.5f),(i-2.5f)*110,0,103,60,Light);
-            ApplySkin(slot,"ButtonPaper");
-            ItemIcon(slot,beltItems[i],-16,1,40);
-            Label(slot,(i+1).ToString(),13,Ink,-39,20,22,16);
-            beltCounts[i]=Label(slot,"",17,Ink,24,-4,48,34);
-            beltCounts[i].name="数量 "+(i+1);
-        }
-        Label(belt,"B 背包     R 菜谱     J 任务     M 商店     Esc 暂停",18,Light,0,62,730,30)
-            .gameObject.AddComponent<Shadow>().effectColor=Ink;
-    }
-
     void RefreshHud()
     {
         if (!hud) return;
-        balance.text="金币   "+coins;
+        balance.text=$"金币  {coins}";
         order.text=orders == null ? "追踪 · 盐炒萝卜 × 1" : OrderHint();
         RefreshStamina();
         int xp=Experience;
         int level=Level;
         int next=xp>=220?370:xp>=100?220:100;
-        experience.text=$"等级 {level}     经验 {xp} / {next}";
-        experienceFill.fillAmount=Mathf.Clamp01((float)xp/next);
+        experience.text=$"等级 {level}     {xp} / {next}";
+        experienceFill.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 176 * Mathf.Clamp01((float)xp/next));
         for(int i=0;i<beltItems.Length;i++)
         {
             int count = beltItems[i] == 4 && orders != null
@@ -411,9 +357,10 @@ public sealed partial class FarmInterface : MonoBehaviour
         player.MenusOpen=true;
         player.SetCursor();
         if(playing) Time.timeScale=0;
+        if (hud) hud.gameObject.SetActive(false);
         var layout=canvas.GetComponent<FarmSceneUi>();
         RectTransform card;
-        if(layout)
+        if(layout && layout.StyleVersion >= 2)
         {
             modal=layout.Copy(layout.Module,font);
             card=FarmSceneUi.Find<RectTransform>(modal,"模块面板");
@@ -422,19 +369,6 @@ public sealed partial class FarmInterface : MonoBehaviour
         }
         else card=BuildModuleLayout(name);
         PopulateModule(name,card);
-    }
-
-    RectTransform BuildModuleLayout(string name)
-    {
-        modal=Full(name,new Color(.14f,.08f,.03f,.44f));
-        var card=Frame(modal,"模块面板",new Vector2(.5f,.5f),0,0,730,540);
-        var heading=Plate(card,"Wooden heading",new Vector2(.5f,.5f),0,249,285,55,Wood);
-        ApplySkin(heading,"Heading");
-        var title=Label(heading,name,32,Light,0,0,275,52);
-        title.name="模块标题";
-        title.fontStyle=FontStyle.Bold;
-        Action(card,"×",329,235,42,42,Back,Edge);
-        return card;
     }
 
     void PopulateModule(string name,RectTransform card)
@@ -465,6 +399,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         Remove(ref modal);
         screen=null;
         Time.timeScale=1;
+        if (playing && hud) hud.gameObject.SetActive(true);
         player.MenusOpen=!playing;
         player.SetCursor();
     }
@@ -589,30 +524,33 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Shop(RectTransform card)
     {
-        Action(card,"杂货",-219,164,126,38,()=>SelectShopTab(false),seedShop?Paper:Amber);
-        Action(card,"种子",-87,164,126,38,()=>SelectShopTab(true),seedShop?Amber:Paper);
+        Action(card,"杂货",-244,170,146,42,()=>SelectShopTab(false),seedShop?Paper:Amber);
+        Action(card,"种子",-87,170,146,42,()=>SelectShopTab(true),seedShop?Amber:Paper);
         int[] stock=seedShop?SeedStock:GeneralStock;
         if (System.Array.IndexOf(stock,selected)<0) selected=stock[0];
         for(int slot=0;slot<stock.Length;slot++)
         {
             int index=stock[slot];
-            var product=Action(card,items[index]+"  "+prices[index],-219+slot%2*132,111-slot/2*60,126,54,() =>
+            var product=Action(card,items[index],-244+slot%2*157,110-slot/2*69,146,61,() =>
             {
                 selected=index;
                 Open("商店");
             },index==selected?Amber:(Color?)null);
-            if(skin.ContainsKey(iconNames[index]))
-            {
-                ItemIcon(product.transform,index,-43,2,26);
-                product.GetComponentInChildren<Text>().rectTransform.anchoredPosition=new Vector2(12,1);
-            }
+            bool hasIcon=index<8 && skin.ContainsKey(iconNames[index]);
+            if (hasIcon) ItemIcon(product.transform,index,-48,0,34);
+            var title=product.GetComponentInChildren<Text>().rectTransform;
+            title.anchoredPosition=new Vector2(hasIcon?17:0,12);
+            title.sizeDelta=new Vector2(hasIcon?98:130,26);
+            Label(product.transform,prices[index]+" 金币",15,index==selected?Cream:Wood,
+                hasIcon?17:0,-13,98,22);
         }
-        var sheet=Plate(card,"Purchase details",new Vector2(.5f,.5f),152,15,343,365,Light);
-        Label(sheet,"金币   "+coins,21,Ink,0,133,290,38);
-        Label(sheet,items[selected],34,Ink,0,65,290,55).fontStyle=FontStyle.Bold;
+        var sheet=Surface(card,"Purchase details",Middle,171,5,302,374,Light,18);
+        Label(sheet,"持有金币   "+coins,19,Wood,0,146,278,38);
+        if(selected<8) ItemIcon(sheet,selected,0,90,68);
+        Heading(sheet,items[selected],30,Ink,0,33,274,46);
         Label(sheet,selected==7?"增加 4 格背包容量":"购买后放入背包",21,Ink,0,6,300,48);
         Label(sheet,prices[selected]+" 金币",25,Ink,0,-55,275,41);
-        Action(sheet,"购买",0,-121,185,52,() =>
+        Action(sheet,"购买",0,-128,218,53,() =>
         {
             int cost=prices[selected];
             if(coins<cost){Notice("金币不足");return;}
@@ -629,10 +567,10 @@ public sealed partial class FarmInterface : MonoBehaviour
     {
         if (!toast)
         {
-            var panel=Frame(canvas,"通知",new Vector2(.5f,1),0,-57,455,60);
+            var panel=Surface(canvas,"通知",new Vector2(.5f,1),0,-57,455,60,Pine,19,6,1);
             toast=panel.gameObject.AddComponent<CanvasGroup>();
             toast.blocksRaycasts=false;
-            message=Label(panel,value,21,Ink,0,0,426,48);
+            message=Label(panel,value,20,Cream,0,0,426,52);
         }
         message.text=value;
         toast.transform.SetAsLastSibling();

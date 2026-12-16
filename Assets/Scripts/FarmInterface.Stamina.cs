@@ -32,8 +32,8 @@ public sealed partial class FarmInterface
     {
         staminaTrack = FarmSceneUi.Find<RectTransform>(hud, "Stamina bar");
         staminaLabel = FarmSceneUi.Find<Text>(hud, "体力 60 / 60");
-        staminaTrack.GetComponent<Image>().color = Wood;
-        staminaFill = Plate(staminaTrack, "当前体力", new Vector2(0,.5f), 0, 0, 0, staminaTrack.rect.height, Green);
+        staminaTrack.GetComponent<Image>().color = new Color32(80,91,80,255);
+        staminaFill = Plate(staminaTrack, "当前体力", new Vector2(0,.5f), 0, 0, 0, staminaTrack.rect.height, new Color32(151,205,145,255));
         staminaFill.pivot = new Vector2(0,.5f);
     }
 

@@ -32,7 +32,8 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
         viewRotation = Quaternion.Euler(pitch, 0, 0);
         var move = Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")), 1);
         verticalSpeed = walker.isGrounded && verticalSpeed < 0 ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
-        planarVelocity=Vector3.MoveTowards(planarVelocity,transform.TransformDirection(move)*2.7f,18f*Time.deltaTime);
+        float acceleration = move.sqrMagnitude > 0 ? 18f : 48f;
+        planarVelocity = Vector3.MoveTowards(planarVelocity, transform.TransformDirection(move) * 2.7f, acceleration * Time.deltaTime);
         walker.Move((planarVelocity + Vector3.up * verticalSpeed) * Time.deltaTime);
         if (door && Input.GetKeyDown(KeyCode.E) && Vector3.Distance(transform.position, door.transform.position) < 2.5f)
             door.Toggle();

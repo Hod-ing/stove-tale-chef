@@ -37,6 +37,10 @@ public sealed class FarmAtmosphere : MonoBehaviour
             sun.intensity = .68f;
             sun.color = new Color(1f, .91f, .79f);
         }
+        gameObject.AddComponent<FarmDetail>().Dress();
+        RenderSettings.fogStartDistance=16;
+        RenderSettings.fogEndDistance=88;
+        RenderSettings.fogColor=new Color(.71f,.801f,.822f);
         clouds=cloudPieces;
         smoke=smokePuffs;
         cloudOrigins=clouds.Select(cloud=>cloud.localPosition).ToArray();
