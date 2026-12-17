@@ -44,7 +44,7 @@ public sealed partial class FarmInterface
             laying==0?"可收蛋":laying>0?"正在下蛋":"喂食后收蛋",
             life.foundTruffle==life.day?"明日再寻":life.pigWalk?"跟它往南走":"三级寻松露"};
         int[] product={22,40,21,41};
-        Heading(card,"点击名字可修改   ·   每天靠近动物梳毛一次，好感满五点有额外收获",17,Wood,0,166,690,40);
+        Heading(card,"点击修改群名   ·   每只每天梳毛一次，群体好感满五点有额外收获",17,Wood,0,166,690,40);
         for(int j=0;j<4;j++)
         {
             int i=j;
@@ -59,10 +59,10 @@ public sealed partial class FarmInterface
             });
             Label(row,hints[i],18,Ink,-24,0,147,38);
             Label(row,"好感 "+Mathf.Min(5,life.bond[i])+"/5",17,Wood,123,0,112,38);
-            bool ready=life.brushed[i]!=life.day;
+            bool ready=pasture.Herd.Any(a=>(int)a.Kind==i && CanGroom(a));
             Action(row,ready?"梳毛":"已梳理",251,0,139,43,()=>{
                 if(!ready)return;
-                var nearest=pasture.Herd.Where(a=>(int)a.Kind==i && Near(a.transform,2.55f))
+                var nearest=pasture.Herd.Where(a=>(int)a.Kind==i && CanGroom(a) && Near(a.transform,2.55f))
                     .OrderBy(a=>(a.transform.position-player.transform.position).sqrMagnitude).FirstOrDefault();
                 Back();
                 if(!nearest || nearest.Guide){Notice("请在牧场靠近"+life.petNames[i]+"再梳毛");return;}

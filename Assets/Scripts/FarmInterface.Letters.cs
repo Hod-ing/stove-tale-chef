@@ -11,7 +11,12 @@ public sealed partial class FarmInterface
         {"明早出发，路上想吃个果子。","给赶早市的人做热饮。","货车的马儿最爱吃这个。","想给远道来的客人做凉菜。"}
     };
     bool Trusted(int i)=>life!=null && life.friends[i]>=6;
-    internal int HarvestExtras(int id)=>Trusted(0) && TryAddItem(id)?1:0;
+    internal int HarvestExtras(int id)
+    {
+        int bonus=Trusted(0) && TryAddItem(id)?1:0;
+        if(itemsInSeason[Season]==id && TryAddItem(id))bonus++;
+        return bonus;
+    }
     int ShopCost(int id)=>Trusted(2)?Mathf.Max(1,prices[id]*9/10):prices[id];
     bool Pending(int i)=>life.errandDay[i]==life.day && life.deliveredDay[i]!=life.day;
     int RequestIndex(int i)=>((life.day-1)*(i==1?3:1))%4;
@@ -29,7 +34,7 @@ public sealed partial class FarmInterface
         Link("街坊来信","Order",-172,99);Link("今日菜单","InnSign",172,99);
         Link("牧场手账","Wool",-172,11);Link("鱼类图鉴","Koi",172,11);
         Link("村庄地图","Basket",-172,-77);Link("升级工坊","Gear",172,-77);
-        Action(card,"返回",0,-181,189,46,ReturnLayer,Green);
+        Link("四季农历","HoneyMilk",-172,-165);Link("储藏室","Basket",172,-165);
     }
 
     FarmVillager Recipient(int i)=>villagers[i==0?0:3-i];

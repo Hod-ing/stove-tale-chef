@@ -14,6 +14,7 @@ public sealed class PastureAnimal : MonoBehaviour
     public bool Retreating { get; private set; }
 
     public float Size => size;
+    public int Tag { get; private set; }
     public bool Calm { get; set; }
     public bool Tending { get; private set; }
     public float Feeding { get; set; }
@@ -56,7 +57,7 @@ public sealed class PastureAnimal : MonoBehaviour
     public void Setup(Species kind,Terrain land,SkinnedMeshRenderer skin,Vector2 home,
         Vector2 extent,Vector2 start,float heading,float scale, Material shade,int index)
     {
-        Kind=kind;
+        Kind=kind;Tag=index;
         terrain=land;
         center=home;
         radius=extent;

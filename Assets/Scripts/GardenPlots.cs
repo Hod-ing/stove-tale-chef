@@ -225,9 +225,10 @@ public sealed class GardenPlots : MonoBehaviour
         else if (state.readyAt == 0)
         {
             if (!HasCan) ToggleCan();
-            state.readyAt = now + growthSeconds;
+            int duration=ui.GrowthTime(state.crop,growthSeconds);
+            state.readyAt = now + duration;
             pourUntil = Time.unscaledTime + .65f;
-            ui.GardenNotice($"浇水完成 · {growthSeconds / 60}:{growthSeconds % 60:00} 后成熟");
+            ui.GardenNotice($"浇水完成 · {duration / 60}:{duration % 60:00} 后成熟");
         }
         else if (state.readyAt <= now)
         {
@@ -251,7 +252,7 @@ public sealed class GardenPlots : MonoBehaviour
         {
             var state=plot.state;
             if(state==null || state.crop<0 || (dawn ? state.readyAt<=now : state.readyAt!=0))continue;
-            state.readyAt=dawn ? now : now+growthSeconds;
+            state.readyAt=dawn ? now : now+ui.GrowthTime(state.crop,growthSeconds);
             UpdateAppearance(plot,now);
             changed=true;
         }

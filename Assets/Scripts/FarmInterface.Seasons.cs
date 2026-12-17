@@ -21,7 +21,7 @@ public sealed partial class FarmInterface
     Transform rainbow;
     Mesh mote;
     float autosave;
-    string Hour=>$"第 {life.day} 天   {(int)life.hour:00}:{(int)(life.hour%1*60):00}   {skies[(int)Today]}";
+    string Hour=>$"{seasonNames[Season]} · 第{life.day}天  {(int)life.hour:00}:{(int)(life.hour%1*60):00}  "+(Season==3 && Today==Weather.Rain?"落雪":skies[(int)Today]);
     bool InsideHome
     {
         get { var p=player.transform.position;return p.x>.5f && p.x<8.3f && p.z>1 && p.z<6.27f; }
@@ -86,6 +86,7 @@ public sealed partial class FarmInterface
                 lantern.localScale=Vector3.one*.5f;
             }
         }
+        InstallSeasonDust();
         weatherFx=Particles("雨帘",new Color(.66f,.84f,1,.65f),.018f,1.05f,960,new Vector3(20,.1f,20),.42f);
         stars=Particles("星河",new Color(.99f,.96f,.8f),.074f,12,84,new Vector3(100,12,100),0);
         fireflies=Particles("萤火虫",new Color(1,.94f,.2f),.045f,3.5f,27,new Vector3(16,1.67f,16),0);
@@ -147,7 +148,7 @@ public sealed partial class FarmInterface
         if(sunshine)
         {
             sunshine.intensity=Mathf.Lerp(sunshine.intensity,.19f+daylight*(rain || mist?.17f:.49f),blend);
-            sunshine.color=Color.Lerp(new Color(.58f,.72f,1),Color.Lerp(new Color(1,.94f,.84f),new Color(1,.57f,.32f),sunset),daylight);
+            sunshine.color=Color.Lerp(new Color(.58f,.72f,1),Color.Lerp(seasonLight[Season],new Color(1,.57f,.32f),sunset),daylight);
             sunshine.transform.rotation=Quaternion.Euler(23+Mathf.Max(0,Mathf.Sin((life.hour-6)*Mathf.PI/12))*32,life.hour*15-217,0);
         }
         for(int j=0;j<lights.Length;j++)lights[j].intensity=(1-daylight)*(j==0?2.4f:1.66f);
@@ -158,9 +159,11 @@ public sealed partial class FarmInterface
             if(on && !e.isPlaying)e.Play();
             if(!on && e.isPlaying)e.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
         }
-        WeatherEffect(weatherFx,rain && !InsideHome,Vector3.up*8);
+        WeatherEffect(snow,Season==3 && rain && !InsideHome,Vector3.up*6);
+        WeatherEffect(leaves,Season==2 && !InsideHome && !rain,Vector3.up*5);
+        WeatherEffect(weatherFx,Season!=3 && rain && !InsideHome,Vector3.up*8);
         WeatherEffect(stars,Dark && !rain && !mist,Vector3.up*19);
-        WeatherEffect(fireflies,Dark && !rain && !InsideHome,Vector3.up*1.2f);
+        WeatherEffect(fireflies,Season!=3 && Dark && !rain && !InsideHome,Vector3.up*1.2f);
         rainbow.gameObject.SetActive(Today==Weather.Rainbow && !Dark);
         FarmBreeze.Gust=Today==Weather.Wind?2.35f:1;
     }
@@ -174,7 +177,7 @@ public sealed partial class FarmInterface
         if(life.hour>=24){life.hour-=24;life.day++;}
         if(old!=(int)(life.hour/4))Notice("青篱村   ·   "+Hour);
         if((autosave-=dt)<=0){autosave=28;Persist();}
-        if(Today==Weather.Rain && garden && garden.Irrigate(false))Persist();
+        if((life.sprinkler || (Today==Weather.Rain && Season!=3)) && garden && garden.Irrigate(false))Persist();
         if(pasture)foreach(var a in pasture.Herd)
         {
             a.QuietVisitor=player.Sneaking;
@@ -186,7 +189,7 @@ public sealed partial class FarmInterface
         for(int j=0;j<wildlife.Length;j++)
         {
             var f=wildlife[j];bool bee=j<5,fish=j>=11;
-            bool active=fish || (!Dark && Today!=Weather.Rain);
+            bool active=fish || (Season!=3 && !Dark && Today!=Weather.Rain);
             if(f.gameObject.activeSelf!=active)f.gameObject.SetActive(active);
             if(!active)continue;
             float a=t*(bee?2.1f:fish?.52f:.98f)+j*5.17f;

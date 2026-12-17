@@ -41,7 +41,7 @@ public sealed partial class FarmInterface
             Say(Dark?"夜深了，鱼漂要盯紧。鲶鱼这会儿最活跃。":"下过雨再来栈桥吧。金色的鱼有时会跟着彩虹一起出现。");
         else if(speaker.Identity==FarmVillager.Role.Merchant)
             Say(MarketOpen?"夜市正热闹。煎个蛋去吧，摊主还没吃晚饭。":"晚六点来餐厅南边看看，夜市的特价每天都不一样。");
-        else Say(Today==Weather.Rain?"听这雨声，菜园今天省了浇水的工夫。":"有些菜做坏了也别急着扔。堆成肥，明天的菜就长得好。");
+        else Say(Season==3?"冬天的雪浇不透土，记得给菜地浇水。":Today==Weather.Rain?"听这雨声，菜园今天省了浇水的工夫。":"有些菜做坏了也别急着扔。堆成肥，明天的菜就长得好。");
     }
     void TalkInput()
     {

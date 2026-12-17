@@ -90,7 +90,7 @@ public sealed partial class FarmInterface
         if(dusk)
         {
             dusk.color=Color.clear;
-            foreach(var e in new[]{weatherFx,fireflies,stars})e.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            foreach(var e in new[]{weatherFx,fireflies,stars,snow,leaves})e.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
         }
         if(tray)tray.gameObject.SetActive(false);
         if(avatar) avatar.Carrying=false;
@@ -127,6 +127,7 @@ public sealed partial class FarmInterface
             case "牧场手账": RanchBook(card); break;
             case "村庄手册": Handbook(card); break;
             case "村庄生活": VillageDaily(card);break;
+            case "四季农历": Calendar(card);break;
             case "街坊来信": LettersPage(card);break;
             case "今日菜单": MenuBoard(card);break;
             case "庭院餐厅": Service(card); break;

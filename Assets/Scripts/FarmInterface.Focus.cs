@@ -145,14 +145,14 @@ public sealed partial class FarmInterface
         player.MenusOpen=true;player.SetCursor();hud.gameObject.SetActive(false);Time.timeScale=0;
         BlockFrame();
         var panel=Frame(modal,"牧场",Middle,0,0,647,409);
-        Heading(panel,life.petNames[i]+"   ·   好感 "+Mathf.Min(life.bond[i],5)+" / 5",24,Ink,0,144,542,44);
+        Heading(panel,PetName(animal)+"   ·   亲密 "+life.petTrust[animal.Tag]+(life.fedPet[animal.Tag]==life.day?"   ·   今天喂过":""),24,Ink,0,144,542,44);
         Label(panel,caption,18,Wood,0,92,524,44);
         int[] icons={22,40,21,41};
         ItemIcon(panel,icons[i],0,23,79);
         Action(panel,"查看手账",-177,15,181,51,()=>Open("牧场手账"));
         Action(panel,"抚摸梳毛",177,15,181,51,()=>{
             Back();if(animal && Near(animal.transform,2.8f))BeginCare(Job.Brush,animal);
-        },Green).interactable=life.brushed[i]!=life.day && !animal.Guide;
+        },Green).interactable=CanGroom(animal) && !animal.Guide;
         Action(panel,caption,0,-63,420,52,()=>{
             Back();if(animal && Near(animal.transform,2.8f))primary?.Invoke();
         },Green).interactable=primary!=null;

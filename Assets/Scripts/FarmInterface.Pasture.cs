@@ -22,6 +22,7 @@ public sealed partial class FarmInterface
         if (!pasture) return;
         float Read(string key,float limit,float initial=-1) =>
             resume ? Mathf.Clamp(PlayerPrefs.GetFloat(Save+key,initial),initial,limit) : initial;
+        RestorePets();
         laying=Read("Nest",LaySeconds);
         milking=Read("Dairy",MilkSeconds);
         sheepRest=Read("Sheep",25,0);
@@ -128,7 +129,7 @@ public sealed partial class FarmInterface
         string Status(string state)
         {
             var a=nearest;
-            bool brush=life.brushed[(int)kind]!=life.day && !a.Guide;
+            bool brush=CanGroom(a) && !a.Guide;
             Offer(a.transform.position,brush?"抚摸梳毛 · "+state:state,brush?(System.Action)(()=>BeginCare(Job.Brush,a)):null,.12f,animal:a);
             return null;
         }
@@ -188,11 +189,11 @@ public sealed partial class FarmInterface
 
     string SettleVisit(Job job, PastureAnimal a)
     {
-        if(job==Job.Brush && a && life.brushed[(int)a.Kind]!=life.day)
+        if(job==Job.Brush && a && CanGroom(a))
         {
             int i=(int)a.Kind;
-            life.brushed[i]=life.day;life.bond[i]++;
-            return life.petNames[i]+"舒服地眯起了眼睛 · 好感 +1";
+            life.brushed[i]=life.day;life.bond[i]++;life.brushedPet[a.Tag]=life.day;life.petTrust[a.Tag]++;
+            return PetName(a)+"舒服地眯起了眼睛 · 好感 +1";
         }
         if(job==Job.Shear && a && a.Kind==Kind.Sheep && life.sheared!=life.day && TryAddItem(40))
         {
@@ -218,11 +219,15 @@ public sealed partial class FarmInterface
         }
         if (job==Job.Feed && a && !a.Calm && a.Kind!=Kind.Boar && TryRemoveItem(KitchenOrders.Feed,1))
         {
-            if(life!=null)life.bond[(int)a.Kind]++;
+            if(life!=null)
+            {
+                life.bond[(int)a.Kind]++;life.petTrust[a.Tag]++;
+                life.fedPet[a.Tag]=life.day;
+            }
             switch(a.Kind)
             {
-                case Kind.Hen: laying=life!=null && life.hatch>=160?LaySeconds*.55f:LaySeconds; return "鸡群吃饱了 · 稍后到鸡舍左侧收蛋";
-                case Kind.Cow: milking=MilkSeconds; return "奶牛吃饱了 · 稍后到身侧挤奶";
+                case Kind.Hen: laying=LaySeconds*(life.hatch>=160?.55f:1)*CareTime(a); return "鸡群吃饱了 · 稍后到鸡舍左侧收蛋";
+                case Kind.Cow: milking=MilkSeconds*CareTime(a); return "奶牛吃饱了 · 稍后到身侧挤奶";
                 case Kind.Sheep: sheepRest=25; return "小羊吃饱了 · 靠近按 E 剪羊毛";
                 default: pigRest=25; return "小猪吃饱了 · 三级后带它沿南路找松露";
             }
