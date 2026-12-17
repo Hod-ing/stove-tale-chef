@@ -7,7 +7,8 @@ public sealed partial class FarmInterface
     readonly BistroGuest[] company=new BistroGuest[5];
     Vector3 beforeFeast;
     Quaternion feastRotation;
-    float film,dayTime;
+    float film,dayTime,nextToast;
+    int toastLine;
     Text subtitle;
 
     void BeginFeast()
@@ -54,7 +55,7 @@ public sealed partial class FarmInterface
             guest.Seat=chair;guest.seated=1;guest.eating=true;
         }
         player.Relocate(feast.position+new Vector3(-2.38f,.013f,.15f),Quaternion.Euler(0,59,0));
-        film=0;TickFeast();
+        film=nextToast=0;toastLine=0;TickFeast();
     }
 
     void Crown()
@@ -74,20 +75,25 @@ public sealed partial class FarmInterface
     void TickFeast()
     {
         film+=Time.deltaTime;
-        if(film>14 || Input.GetKeyDown(KeyCode.Escape)){EndFeast();return;}
+        if(Input.GetKeyDown(KeyCode.Escape)){EndFeast();return;}
         float t=Mathf.SmoothStep(0,1,film/9);
         var camera=player.eyes;
         camera.fieldOfView=47;
         var point=feast.position+Vector3.Lerp(new Vector3(2.87f,3.15f,5.67f),new Vector3(-2.54f,2.19f,4.67f),t);
         camera.transform.position=point;
         camera.transform.LookAt(feast.position+new Vector3(-.16f-t*.53f,.95f,0));
-        subtitle.text=film<4?"阿鲤  第一碗清汤鱼，是我在码头等来的。":
-            film<8?"铜扣  后来每次赶集，我都想早点回村，等你开门。":
-            "萝卜婶  米团大厨，别忙了。桌上这把椅子是给你留的。";
+        if(film<nextToast)return;
+        if(toastLine>=VillageLine.Feast.Length){EndFeast();return;}
+        var cue=VillageLine.Feast[toastLine++];
+        int index=(int)cue.Actor;
+        subtitle.text=writers[index]+"    "+cue.Words;
+        PlayVoice(cue,company[index].GetComponent<FarmVillager>());
+        nextToast=film+Mathf.Max(4f,voice.clip?voice.clip.length+.42f:cue.Words.Length*.23f);
     }
     void EndFeast()
     {
         if(!feast)return;
+        StopVoice();
         Destroy(feast.gameObject);feast=null;
         foreach(var local in villagers)local.gameObject.SetActive(true);
         player.Relocate(beforeFeast,feastRotation);

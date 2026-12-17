@@ -56,7 +56,7 @@ public sealed partial class FarmInterface
             int i=j;
             Action(strip,catalog[i]+" "+costs[i]+"金",-419+i*137,0,132,53,()=>ChooseFurniture(i),Cream);
         }
-        Action(strip,"完成",408,0,144,53,Back,Green);
+        Action(strip,"返回",408,0,144,53,ReturnLayer,Green);
         for(int i=0;i<24;i++)
         {
             var p=eye.WorldToViewportPoint(GardenCell(i)+Vector3.up*.08f);

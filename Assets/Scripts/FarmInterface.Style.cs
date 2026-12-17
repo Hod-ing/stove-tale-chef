@@ -128,7 +128,16 @@ public sealed partial class FarmInterface
             case "菜谱": return "Cookbook";
             case "任务": return "Order";
             case "商店": return "Market";
+            case "操作设置":
             case "设置": return "Gear";
+            case "鱼类图鉴": return "Koi";
+            case "牧场手账": return "Wool";
+            case "街坊来信": return "Order";
+            case "村庄生活":
+            case "村庄手册": return "Cookbook";
+            case "成长手册":
+            case "村庄庆典": return "MasterChef";
+            case "灯火夜市": return "Market";
             default: return "Toque";
         }
     }

@@ -149,7 +149,10 @@ public sealed partial class FarmInterface
         Label(panel,caption,18,Wood,0,92,524,44);
         int[] icons={22,40,21,41};
         ItemIcon(panel,icons[i],0,23,79);
-        Action(panel,"查看手账",-177,15,181,51,()=>Open("牧场手账"));
+        Action(panel,"查看手账",-177,15,181,51,()=>{
+            petParent=()=>PetOptions(animal,primary,caption);
+            Open("牧场手账");
+        });
         Action(panel,"抚摸梳毛",177,15,181,51,()=>{
             Back();if(animal && Near(animal.transform,2.8f))BeginCare(Job.Brush,animal);
         },Green).interactable=CanGroom(animal) && !animal.Guide;

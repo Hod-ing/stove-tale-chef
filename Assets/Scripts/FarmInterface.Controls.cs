@@ -13,6 +13,8 @@ public sealed partial class FarmInterface
     int blockedFrame=-1,bind=-1,controlPage;
     internal bool InputBlocked=>Time.frameCount==blockedFrame;
     bool returning;
+    FarmVillager dialogueParent;
+    Action petParent;
     Text keyMessage;
     Action confirmationCancel;
     static readonly string[] pages={"村庄手册","背包","菜谱","任务","村庄地图","庭院布置","鱼类图鉴","操作说明"};
@@ -33,17 +35,32 @@ public sealed partial class FarmInterface
     }
     void ResetMenus()
     {
+        dialogueParent=null;petParent=null;
         bind=-1;history.Clear();confirmationCancel=null;CloseBagExtras();
         previousClick=-1;heldAnimal=null;promptedJump=false;lastPrompt=null;
         BlockFrame();
     }
     void RememberPage(string name)
     {
-        if(!returning && screen!=null && screen!=name && modal &&
-            (screen=="村庄手册" || screen=="游戏暂停" || screen=="设置" || screen=="操作说明" ||
-            screen=="村庄生活" || screen=="村庄地图" || screen=="背包" && name=="相关菜谱" ||
-            screen=="庭院餐厅" && (name=="点餐" || name=="今日菜单") || screen=="任务" && name!="大厨授勋" && name!="等级奖励"))
-            history.Push(screen);
+        // A refresh (e.g. claim, purchase or withdraw) replaces this page.
+        // Following a tab back to an ancestor must not create a navigation loop.
+        if(!returning && screen!=null && screen!=name && modal)
+        {
+            if(history.Contains(name))
+            {
+                while(history.Pop()!=name) { }
+            }
+            else if(screen=="村民对话" && speaker)
+            {
+                dialogueParent=speaker;
+                history.Push(screen);
+            }
+            else if(screen=="牧场选项" && petParent!=null)history.Push(screen);
+            else if(screen=="村庄手册" || screen=="游戏暂停" || screen=="设置" || screen=="操作说明" ||
+                    screen=="村庄生活" || screen=="村庄地图" || screen=="任务" || screen=="等级奖励" ||
+                    screen=="背包" || screen=="相关菜谱" || screen=="庭院餐厅" || screen=="成长手册")
+                history.Push(screen);
+        }
         returning=false;confirmationCancel=null;bind=-1;
         BlockFrame();CloseBagExtras();
     }
@@ -51,12 +68,25 @@ public sealed partial class FarmInterface
     {
         if(bind>=0){bind=-1;Open("操作设置");return;}
         if(discardPanel){CancelDiscard();BlockFrame();return;}
-        if(bagPopup){CloseBagExtras();BlockFrame();return;}
+        if(bagPopup){ReturnBagLayer();return;}
         if(confirmationCancel!=null){var cancel=confirmationCancel;confirmationCancel=null;cancel();return;}
+        if(screen=="设置")PlayerPrefs.Save();
         if(history.Count==0){Back();return;}
         var previous=history.Pop();
-        returning=true;
         if(screen=="庭院布置")RestoreLayout();
+        if(previous=="村民对话" && dialogueParent)
+        {
+            Remove(ref modal);
+            Talk(dialogueParent);
+            return;
+        }
+        if(previous=="牧场选项" && petParent!=null)
+        {
+            Remove(ref modal);
+            petParent();
+            return;
+        }
+        returning=true;
         Open(previous);
     }
     bool TextEntry()
@@ -82,7 +112,7 @@ public sealed partial class FarmInterface
         }
         if(playing && modal && !discardPanel && !bagPopup && !confirmationActive)
             for(int j=0;j<pages.Length;j++)
-                if(screen==pages[j] && Controls.Down(pageKeys[j])){Back();return;}
+                if(screen==pages[j] && Controls.Down(pageKeys[j])){ReturnLayer();return;}
         if(screen=="庭院布置" && !confirmationActive){TickLayout();return;}
         var scope=discardPanel?discardPanel:bagPopup?bagPopup:modal?modal:menu;
         if(scope)Navigate(scope);
@@ -191,7 +221,7 @@ public sealed partial class FarmInterface
                 jump+" 跳跃  "+use+" 和当前目标互动",
                 Controls.smart && Controls.hints?"站稳并正对目标，看到双键提示时也可以按 "+jump:"已使用独立互动键，跳跃不会触发互动",
                 "长按 "+use+" 打开动物选项  鼠标左键使用手持物品",
-                Controls.Caption("M 地图  J 任务  Tab 村庄手册  F 全景")},
+                Controls.Caption("M 地图  J 委托和活动报名  Tab 村庄手册")},
             new[]{Controls.Name(K.Bag)+" 打开背包  滚轮换物品，背包内滚动列表","单击选中，再点另一格交换  拖放也可交换","双击使用  右键拆分、查看菜谱或丢弃","选中物品后按 1–6 绑定快捷栏  Shift 点击快速存取","找铜扣购货  "+Controls.Caption("L 图鉴     R 菜谱     G 布置")},
             new[]{"先听萝卜婶交代委托，选中接单才解锁菜谱","在水槽按住左键来回洗，留意背包蓝色水滴","砧板指针进入绿区，按左键或空格切配","灶台按住升温，松开降温，响铃后再按一次出锅","制作中按 Esc 取消  移到交付窗交菜"},
             new[]{"升至 2 级后到栈桥，面朝湖水开始垂钓","长按空格或左键蓄力，松开抛竿","看到咬钩提示时按一下，按住收线，松开减压","方向键挑选渔获处理方式，回车确认","结算后可继续抛竿，按 Esc 结束"}};

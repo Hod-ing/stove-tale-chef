@@ -74,11 +74,18 @@ public sealed partial class FarmInterface
     {
         Remove(ref bagPopup);Remove(ref tipBox);
     }
+    void ReturnBagLayer()
+    {
+        bool splitPicker=bagPopup && bagPopup.name=="拆分数量";
+        CloseBagExtras();
+        if(splitPicker)StockMenu(bagKey);
+        BlockFrame();
+    }
     bool BagControls()
     {
         if(bagPopup)
         {
-            if(FarmControls.Cancel){CloseBagExtras();BlockFrame();}
+            if(FarmControls.Cancel)ReturnBagLayer();
             else Navigate(bagPopup);
             return true;
         }
@@ -169,7 +176,7 @@ public sealed partial class FarmInterface
             else SplitPicker(k);
         }).interactable=split[id]>0 || PartCount(k)>1;
         Action(box,"查看相关菜谱",0,-69,312,47,()=>Open("相关菜谱")).interactable=item>=0;
-        Action(box,"丢弃…",0,-126,312,47,()=>{CloseBagExtras();RequestDiscard(item,q);},Amber).interactable=CanDiscard(item,q);
+        Action(box,"丢弃…",0,-126,312,47,()=>RequestDiscard(item,q),Amber).interactable=CanDiscard(item,q);
         Action(box,"返回",0,-187,176,43,CloseBagExtras,Green);
     }
     void SplitPicker(int k)
@@ -184,7 +191,7 @@ public sealed partial class FarmInterface
         Refresh();
         Action(box,"−",-168,20,61,46,()=>{n=Mathf.Max(1,n-1);Refresh();});
         Action(box,"+",168,20,61,46,()=>{n=Mathf.Min(count-1,n+1);Refresh();});
-        Action(box,"取消",-103,-84,165,49,CloseBagExtras);
+        Action(box,"返回",-103,-84,165,49,ReturnBagLayer);
         Action(box,"确认拆分",103,-84,165,49,()=>{
             if(!SplitStock(k,n))return;
             bagKey=k+Portion;Persist();Open("背包");

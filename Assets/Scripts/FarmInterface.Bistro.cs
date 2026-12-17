@@ -98,7 +98,7 @@ public sealed partial class FarmInterface
 
     void ServiceHud()
     {
-        challengeText=Heading(Surface(hud,"庆典",new Vector2(0,1),155,-275,260,44,Pine,16),"",16,Cream,0,0,248,36);
+        challengeText=Heading(Surface(hud,"庆典",new Vector2(0,1),181,-275,312,44,Pine,16),"",16,Cream,0,0,304,36);
         challengeText.transform.parent.gameObject.SetActive(false);
         clock=Heading(Surface(hud,"日历",new Vector2(0,1),155,-224,260,44,Pine,16),Hour,16,Cream,0,0,248,36);
         var journal=Surface(hud,"村庄手册",new Vector2(0,1),141,-167,232,53,Pine,17);
@@ -153,7 +153,7 @@ public sealed partial class FarmInterface
             cell.GetComponentInChildren<Text>().rectTransform.anchoredPosition=Vector2.right*26;
             Icon(cell.transform,icons[j],-69,0,50);
         }
-        Action(card,"村庄庆典",-230,-181,211,48,()=>Open("村庄庆典"),Green);
+        Action(card,life.challenge<0?"活动报名":"活动进度",-230,-181,211,48,()=>Open("村庄庆典"),Green);
         Action(card,"村庄生活",0,-181,215,48,()=>Open("村庄生活"),Green);
         Action(card,"灯火夜市",230,-181,211,48,()=>Open("灯火夜市"),Gold);
     }
@@ -226,9 +226,12 @@ public sealed partial class FarmInterface
     {
         var t=life.tables[focusTable];
         bool near=Near(tables[focusTable],2.26f);
-        Icon(card,iconNames[DishId(t.dish,1)],0,122,106);
+        Model(card,PlateName(t.dish),0,126,136);
         Heading(card,clients[t.guest]+"  "+DishTitle(t.dish)+" ×"+t.portions,26,Ink,0,37,657,47);
-        Label(card,TicketNote(t)+"\n"+(t.guest==1 && preferred[t.dish]!=1?"来一份今天的推荐吧。":new[]{"我歇会儿再走。少放点油吧。","我想尝个甜的，能快一点吗？","今天干活多，给我来两份。","我还得赶车，能快点上吗？","想尝尝你家的地方菜。","听说这是你店里的招牌，我来尝尝。"}[t.guest]),20,Wood,0,-36,687,81);
+        var request=t.guest==1 && preferred[t.dish]!=1?VillageLine.Recommendation:VillageLine.Orders[t.guest];
+        Label(card,TicketNote(t)+"\n"+request.Words,20,Wood,0,-36,687,81);
+        if(near && guests[focusTable] && t.state==Stage.Arrived)
+            PlayVoice(request,guests[focusTable].GetComponent<FarmVillager>());
         bool accept=t.state==Stage.Arrived;
         Action(card,!near?"请走到桌旁":accept?"接下点单":BestFood(t)==0?"请先制作料理":"端给客人",0,-141,237,52,()=>{
             if(accept){t.state=Stage.Waiting; t.patience=Patience(t);Persist();Back();}

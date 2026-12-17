@@ -175,7 +175,7 @@ public sealed partial class FarmInterface
             coins+=25;
             trailXP+=30;
             feedback.PlayOneShot(bell,soundVolume*.75f);
-            Notice("发现林间宝箱  金币 +25  经验 +30");
+            Notice("发现林间宝箱  金币 +25  积分 +30");
         }
         else
         {
@@ -310,7 +310,7 @@ public sealed partial class FarmInterface
         boar.gameObject.SetActive(false);
         feedback.PlayOneShot(bell,soundVolume*.6f);
         Persist();
-        Notice("获得野猪肉 ×1  经验 +45");
+        Notice("获得野猪肉 ×1  积分 +45");
     }
 
     void EndAim()

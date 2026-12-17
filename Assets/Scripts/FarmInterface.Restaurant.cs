@@ -74,7 +74,7 @@ public sealed partial class FarmInterface
         }
         Action(card,life.expanded?"已有四桌":"增设一桌 145 金",-229,-186,206,44,()=>Expand(true)).interactable=!life.open&&!life.expanded&&coins>=145;
         Action(card,life.assistant?"已雇店员":"雇人接单清桌 180 金",0,-186,225,44,()=>Expand(false)).interactable=!life.open&&!life.assistant&&coins>=180;
-        Action(card,"返回餐厅",229,-186,181,44,ReturnLayer,Green);
+        Action(card,history.Count>0?"完成":"关闭",229,-186,181,44,ReturnLayer,Green);
     }
     void RefreshDiner(){Persist();Open("今日菜单");}
 }

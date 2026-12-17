@@ -116,6 +116,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         feedback.clip=AudioClip.Create("UI button tap",samples.Length,1,22050,false);
         feedback.clip.SetData(samples,0);
         InstallSoundtrack();
+        InstallVoice();
         InstallFishing();
         InstallGarden();
         LocateKitchen();
@@ -153,6 +154,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     {
         if(EventSystem.current && EventSystem.current.sendNavigationEvents)EventSystem.current.sendNavigationEvents=false;
         if(toast && toast.gameObject.activeSelf && Time.unscaledTime>=toastUntil)toast.gameObject.SetActive(false);
+        UpdateVoice();
         UpdateSound();
         if(feast){TickFeast();return;}
         EventTimer();
@@ -288,7 +290,10 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void ShowMenu()
     {
+        if(slot==DemoSlot)slot=playerSlot;
+        if(stationHint)stationHint.gameObject.SetActive(false);
         if(toast) toast.gameObject.SetActive(false);
+        LeaveConversation();
         ResetMenus();
         Shader.SetGlobalFloat("_VillageSeason",0);
         HideGuests();
@@ -317,8 +322,7 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void RequestNewGame()
     {
-        if(PlayerPrefs.HasKey(Save+"Game")) Confirm("开始新游戏会覆盖现有进度。",()=>StartGame(false));
-        else StartGame(false);
+        Open("回到小屋");
     }
 
     void StartGame(bool resume)
@@ -365,7 +369,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         player.SetWalking(true);
         BuildHud();
         Persist();
-        if(!resume)Notice("靠近萝卜婶接第一单  右下角可查看操作键");
+        if(!resume && slot!=DemoSlot)Notice("到厨房门口找萝卜婶，按 "+Controls.Name(FarmKey.Interact)+" 交谈");
     }
 
     void BuildHud()
@@ -387,6 +391,11 @@ public sealed partial class FarmInterface : MonoBehaviour
         InitBelt();
         RefreshKeyHints();
         ServiceHud();
+        if(slot==DemoSlot)
+        {
+            var marker=Surface(hud,"演示",new Vector2(0,1),105,-325,160,39,Gold,14);
+            Heading(marker,"课堂演示",18,Ink,0,0,145,33);
+        }
         BindStamina();
         RefreshHud();
     }
@@ -435,6 +444,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     void Open(string name)
     {
         RememberPage(name);
+        if(stationHint)stationHint.gameObject.SetActive(false);
         if(name!="商店")trading=false;
         EndAim();
         LeaveConversation();
@@ -453,12 +463,14 @@ public sealed partial class FarmInterface : MonoBehaviour
         {
             modal=layout.Copy(layout.Module,font);
             card=FarmSceneUi.Find<RectTransform>(modal,"模块面板");
-            FarmSceneUi.Find<Text>(card,"模块标题").text=name=="任务"?"我的委托":name;
             Bind(card,"×",ReturnLayer);
         }
         else card=BuildModuleLayout(name);
+        FarmSceneUi.Find<Text>(card,"模块标题").text=name=="任务"?"我的委托":name;
         DecorateTitle(card,name);
         PopulateModule(name,card);
+        if(card.gameObject.activeSelf && (history.Count>0 || !playing || name=="村庄庆典" || name=="设置" || name=="任务" || name=="背包" || name=="村庄手册"))
+            Action(card,"返回",-308,245,108,42,ReturnLayer,Green);
     }
 
     void PopulateModule(string name,RectTransform card)
@@ -477,6 +489,8 @@ public sealed partial class FarmInterface : MonoBehaviour
                 Action(card,"设置",0,-73,265,48,()=>Open("设置"));
                 Action(card,"返回主菜单",0,-149,265,50,()=>Confirm("确定返回主菜单吗？",()=>{Persist();ShowMenu();}));
                 break;
+            case "课堂演示": DemoPage(card);break;
+            case "回到小屋": Homecoming(card);break;
             case "选择存档": Slots(card); break;
             case "操作设置": ControlPage(card);break;
             case "操作说明": HelpPage(card);break;
@@ -532,18 +546,22 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Settings(RectTransform card)
     {
-        SliderRow(card,"全局音量",162,AudioListener.volume,value =>
+        SliderRow(card,"全局音量",182,AudioListener.volume,value =>
         {
             AudioListener.volume=value;
             PlayerPrefs.SetFloat(Preferences+"Audio",value);
         });
-        SliderRow(card,"提示音音量",105,soundVolume,value =>
+        SliderRow(card,"人物语音",132,voiceLevel,v=>{
+            voice.volume=voiceLevel=v;
+            PlayerPrefs.SetFloat(Preferences+"Voice",v);
+        });
+        SliderRow(card,"提示音音量",82,soundVolume,value =>
         {
             soundVolume=value;
             PlayerPrefs.SetFloat(Preferences+"Effects",value);
         });
-        SliderRow(card,"背景音乐",48,musicLevel,v=>{musicLevel=v;PlayerPrefs.SetFloat(Preferences+"Music",v);});
-        SliderRow(card,"鼠标灵敏度",-9,look,v=>{look=v;PlayerPrefs.SetFloat(Preferences+"Look",v);});
+        SliderRow(card,"背景音乐",32,musicLevel,v=>{musicLevel=v;PlayerPrefs.SetFloat(Preferences+"Music",v);});
+        SliderRow(card,"鼠标灵敏度",-18,look,v=>{look=v;PlayerPrefs.SetFloat(Preferences+"Look",v);});
         Action(card,"画面质量  "+QualitySettings.names[QualitySettings.GetQualityLevel()],-161,-78,300,48,() =>
         {
             QualitySettings.SetQualityLevel((QualitySettings.GetQualityLevel()+1)%QualitySettings.names.Length,true);
@@ -560,7 +578,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             Open("设置");
         });
         Action(card,"操作设置",161,-149,300,48,()=>{controlPage=0;Open("操作设置");},Green);
-        Action(card,"返回",0,-215,183,39,()=>{PlayerPrefs.Save();ReturnLayer();});
+        Action(card,"完成",0,-215,183,39,()=>{PlayerPrefs.Save();ReturnLayer();},Green);
     }
 
     void SliderRow(RectTransform card,string title,float y,float start,Action<float> changed)

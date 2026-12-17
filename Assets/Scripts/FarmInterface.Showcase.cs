@@ -22,7 +22,7 @@ public sealed partial class FarmInterface
             lens.allowHDR=false;
             var source=new GameObject("补光").AddComponent<Light>();
             source.transform.SetParent(studio,false);
-            source.color=new Color(1,.92f,.84f);source.range=4;source.intensity=1.17f;
+            source.color=new Color(1,.92f,.84f);source.range=4;source.intensity=key.StartsWith("Plate")?.64f:1.17f;
             Vector3 center;
             if(face)
             {

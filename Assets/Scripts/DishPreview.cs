@@ -40,7 +40,7 @@ public sealed class DishPreview : MonoBehaviour
         garnishHeight=food.bounds.max.y-meal.position.y-.002f;
         var source=new GameObject("灶灯").AddComponent<Light>();
         source.transform.SetParent(studio,false);source.transform.localPosition=meal.localPosition+new Vector3(-.23f,.43f,-.24f);
-        source.range=1.1f;source.intensity=1.3f;source.color=new Color(1,.9f,.75f);
+        source.range=1.1f;source.intensity=.64f;source.color=new Color(1,.9f,.75f);
         target=new RenderTexture(352,304,16,RenderTextureFormat.ARGB32){antiAliasing=2};
         lens.targetTexture=target;view.texture=target;
         steam=new Material(Shader.Find("Sprites/Default")){color=new Color(.87f,.86f,.8f,.038f)};

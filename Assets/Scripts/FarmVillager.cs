@@ -11,6 +11,7 @@ public sealed class FarmVillager : MonoBehaviour
     Transform chest, head;
     Quaternion restChest, restHead;
     public bool Speaking;
+    internal float MouthOpen;
     float phase, turn, gesture;
     SkinnedMeshRenderer expression;
     int mouth=-1;
@@ -123,7 +124,7 @@ public sealed class FarmVillager : MonoBehaviour
         float wave = Mathf.Sin(Time.unscaledTime * 1.85f + phase);
         gesture=Mathf.MoveTowards(gesture,Speaking?1:0,Time.unscaledDeltaTime*6);
         float nod=gesture*(2.8f*Mathf.Sin(Time.unscaledTime*7.3f+phase)+1.9f);
-        if(mouth>=0)expression.SetBlendShapeWeight(mouth,gesture*(18+15*Mathf.Sin(Time.unscaledTime*24)));
+        if(mouth>=0)expression.SetBlendShapeWeight(mouth,MouthOpen*39);
         float target = 0;
         if (Listener)
         {

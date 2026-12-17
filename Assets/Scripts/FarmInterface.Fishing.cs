@@ -145,7 +145,7 @@ public sealed partial class FarmInterface
         }
         Action(f,stock==LakeFish?"收为湖鱼  可洗切":"收入背包",0,-77,262,49,()=>Choose(0),Green);
         Action(f,$"出售   +{value} 金",0,-132,262,47,()=>Choose(1));
-        Action(f,living?"放生   +2 经验":"放弃",0,-184,262,43,()=>Choose(2));
+        Action(f,living?"放生   +2 积分":"放弃",0,-184,262,43,()=>Choose(2));
     }
 
     internal void CloseFishing()

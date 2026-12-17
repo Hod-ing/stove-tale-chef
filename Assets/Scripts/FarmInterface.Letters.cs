@@ -62,7 +62,6 @@ public sealed partial class FarmInterface
                 else {waypoint=dest;waypointName=writers[i];Back();}
             },Pending(i)?Gold:Green).interactable=!done && (i!=1||Level>=2);
         }
-        Action(card,"返回",0,-203,188,40,ReturnLayer);
     }
 
     void Deliver(int i)
@@ -74,6 +73,6 @@ public sealed partial class FarmInterface
         life.deliveredDay[i]=life.day;life.errands++;life.friends[i]+=2;
         Practice(5);int reward=Reward(id);coins+=reward;life.chefXP+=12;
         Persist();Back();feedback.PlayOneShot(bell,soundVolume);
-        Notice(writers[i]+"收到"+items[id]+"  好感 +2   经验 +12   金币 +"+reward);
+        Notice(writers[i]+"收到"+items[id]+"  好感 +2   积分 +12   金币 +"+reward);
     }
 }

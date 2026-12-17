@@ -98,19 +98,9 @@ public sealed partial class FarmInterface
     string GiverPlace => QuestGiver==Role.Aunt?"厨房门口左边找萝卜婶":QuestGiver==Role.Fisher?"西边栈桥找阿鲤":"门前货箱旁找铜扣";
     string Invitation => $"去找{orders.Current.Customer}  E 交谈";
 
-    string RequestLine()
-    {
-        switch(orders.Completed)
-        {
-            case 0: return "米团，第一道就做你外婆常炒的萝卜吧。\n先洗三根萝卜，再到砧板切片。两份萝卜片加一撮盐就够。";
-            case 1: return "今天风小，正好钓鱼。待会儿给我煮碗鱼汤吧。\n鱼片、萝卜片各一份，再添点盐。可别放蒜呀！";
-            case 2: return "我闺女说，今天想吃碗嫩点的蒸蛋。去东边喂鸡、捡个蛋，\n再到西边草场喂牛挤奶。两样都能直接下锅。";
-            default: return "村里的长桌就差你的招牌菜了。沿南边小径采蘑菇，\n再进深林带回野猪肉。炖好这一锅，大家等你来掌勺！";
-        }
-    }
-
     void Talk(FarmVillager villager)
     {
+        if(stationHint)stationHint.gameObject.SetActive(false);
         BlockFrame();choices=null;zoomTime=0;
         speaker = villager;
         player.MenusOpen = true;
@@ -138,7 +128,8 @@ public sealed partial class FarmInterface
             if(ready)Deliver(sender);
             else Chat();
         },ready?Gold:Green);
-        conversationHint=Label(card,"空格   显示全文",16,Sage,217,64,365,41);
+        conversationHint=Label(card,"空格   显示全文",16,Sage,181,64,273,41);
+        Action(card,"重听",372,64,90,37,ReplayVoice,Green).interactable=voiceLevel>0;
         speech=Label(card,"",23,Cream,0,-2,838,82,TextAnchor.MiddleLeft);
         speech.lineSpacing=1.13f;
         Say(Dialogue(role));
@@ -150,6 +141,7 @@ public sealed partial class FarmInterface
         if(orders.Chef && !Master && role==Patron && !life.accepted)
         {
             Action(card,"接下委托",322,-76,194,52,()=>{
+                if(activeCue!=VillageLine.Chapter[life.chapters]){Say(VillageLine.Chapter[life.chapters]);return;}
                 if(!CanCommitRequest())return;
                 life.accepted=true;Persist();Open("任务");
             },Gold);
@@ -160,13 +152,11 @@ public sealed partial class FarmInterface
         {
             var request=orders.Current;
             UnityEngine.UI.Button next=null;
-            bool read=false;
             next=Action(card,"听听委托",322,-76,194,52,()=>
             {
-                if (!read)
+                if (activeCue!=VillageLine.Request[orders.Completed])
                 {
-                    read=true;
-                    Say(RequestLine());
+                    Say(VillageLine.Request[orders.Completed]);
                     next.GetComponentInChildren<UnityEngine.UI.Text>().text="接下委托";
                     return;
                 }
@@ -196,33 +186,23 @@ public sealed partial class FarmInterface
         }
     }
 
-    string Dialogue(Role role)
+    VillageLine Dialogue(Role role)
     {
-        if(orders.Chef && !Master && role==Patron)return ChapterLines[life.chapters];
-        if(orders.Chef && !Master)return "米团，"+PatronName+"在等你呢。去问问今天要备什么菜吧。";
-        if (Master)
-            return role==Role.Aunt ? "大厨，给你留了张椅子。今天不用站在灶边吃了！" :
-                role==Role.Fisher ? "连汤底我都没剩，米团大厨，下回再来湖边坐坐。" : "大厨来了！下回宴席，我还要点那道山菌炖肉。";
-        if (role==QuestGiver)
+        if(Master)return VillageLine.Master[(int)role];
+        if(orders.Chef)
+            return role==Patron?VillageLine.Chapter[life.chapters]:VillageLine.To(role,Patron);
+        if(role==QuestGiver)
         {
-            if (!orders.Accepted)
-            {
-                switch(orders.Completed)
-                {
-                    case 0: return "你就是米团吧？外婆把这间厨房的钥匙交给我了。\n村里人一直惦记她那口锅。想试着做第一单吗？";
-                    case 1: return "萝卜婶说你刀工不错。陪我看看这片水面吧，\n今晚这顿饭，我想请你来做。";
-                    case 2: return "今天的鱼汤卖光了！正好，我这儿还有个小客人的心愿。";
-                    default: return "还记得第一天那盘萝卜吗？先给村里的长桌宴试一道菜吧。\n有一道压桌的菜，我想交给你来做。";
-                }
-            }
-            if (orders.Dishes(orders.Current)>0) return "我都闻见香味了！去厨房右手边的交付窗按 E，趁热上桌。";
-            return RequestLine();
+            if(!orders.Accepted)return VillageLine.Hello[orders.Completed];
+            if(orders.Dishes(orders.Current)>0)return VillageLine.Ready[(int)role];
+            return VillageLine.Request[orders.Completed];
         }
-        if (role==Role.Merchant && AidItem>=0 && !(CanClaimSalt && AidItem==KitchenOrders.Salt))
-            return "开张哪有一帆风顺的。拿着这份"+items[AidItem]+"，先把手头这单做好。";
-        if (role==Role.Merchant && CanClaimSalt) return "第一单还顺利吗？这包盐送你煮汤，省下钱买点种子吧。";
-        if (role==Role.Merchant) return "缺种子、盐或饲料，都可以来我的铺子看看。";
-        return "村里还有人在等你。去"+GiverPlace+"，问问今天想吃什么。";
+        if(role==Role.Merchant)
+        {
+            if(AidItem==0)return VillageLine.Radish;
+            return AidItem==KitchenOrders.Salt?VillageLine.Salt:VillageLine.Shop;
+        }
+        return VillageLine.To(role,QuestGiver);
     }
 
     bool CanClaimSalt => orders.Completed == 1 && !saltClaimed;
@@ -290,6 +270,7 @@ public sealed partial class FarmInterface
 
     void LeaveConversation()
     {
+        StopVoice();
         if (!speaker) return;
         speaker.Speaking=false;
         if(framed)player.ReturnFromPortrait(previousEyePosition,previousEyeRotation,previousFov);

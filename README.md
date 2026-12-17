@@ -1,23 +1,15 @@
 # stove-tale-chef
 《灶台物语 —— 从厨房小白到大厨》是一款用 Unity 制作的 3D 田园烹饪游戏。米团在农舍接下村民委托，亲手备料、掌握火候、交付菜肴，最后为全村的长桌宴掌勺。
 
-**v19**　按 J 查看委托，点带我去找可指路。前九份主线委托各升一级，2 到 10 级可在等级奖励里分别领一次金币。两套新客人、六种造型，重做矿洞、菜品、村庄地图和湖瀑，修复小猪带路时无法喂食。
+## v20 试玩
 
-**v18**　Tab → 村庄生活 → 成长手册。六项技能各练习 3、9、20 次升级。八个成就分别领奖，厨房装饰买过后可免费收起重摆。
+Windows 64 位请完整解压 `KitchenStory-v20-Windows-x64.zip` 后运行 `KitchenStory.exe`。macOS 打开 `KitchenStory-v20.app`。发布包放在本地 Builds，仓库保留 Unity 工程。
 
-**v17**　找到深林遗迹的手稿后，靠近石拱进入旧矿洞。从亮点向相邻格开凿，用铁矿和水晶制作长明灯和编织鱼线。栈桥蓄力可选浅滩、湖湾、深水，图鉴增加各鱼种上钩次数。
+- 在主菜单选「课堂演示」直接试玩开店、庆典、矿洞或长桌宴。演示使用单独的存档，返回主菜单后恢复原来选择的正式存档。
+- 按 **J** 查看当前委托、领取等级金币或报名活动。完成庆典剧情和长桌宴后仍可报名。按 **Tab** 也能找到「活动报名」。子页点左上角「返回」或按 **Esc** 回上一级。
+- 村民、点单客人和宴席都有中文对白。「设置」里有独立的人物音量。村民对话支持重听和快速显示全文。
 
-**v16**　Tab → 村庄生活 → 四季农历。每季三天，当季作物浇水后生长快四成，收获有空位时额外增产。可安装自动灌溉，冬雪不能代替浇水。七只家畜可以分别起名、梳毛，鸡群共用鸡窝。
-
-**v15**　Tab → 村庄生活 → 街坊来信接受送货，按指引找到收件人，当天送达。中午前送到多得 8 金。好感满 6，萝卜婶帮你增产、阿鲤缩短等鱼时间、铜扣给九折。
-
-**v14**　Tab → 庭院餐厅 → 今日菜单，可定价、下架、推荐和查看销量。改价只影响新点单，等位上限三人。打烊后可增加第四桌或雇人接单清桌。
-
-**v13**　灶台和研发页可用数字 1–3 或右侧按钮调味，选对加 6 分。预测成品随火候变化，托盘、餐桌和长桌宴按实际选择摆盘。
-
-**v12**　铁锅开局自带，第一次交付后获得钓竿。两件工具不占背包容量，去手册的升级工坊改良。旧档重复工具按原价补偿一次。修正弯腰时的帽饰、持物姿势和缺盐指引。
-
-**v19 快速开始**　在屋前找头顶金色感叹号的萝卜婶，按 **E** 交谈。站稳并面向她，看到「空格 / E」时也可以按空格交谈。点「听听委托」，读完再选「接下委托」。按 **J** 看下一步，按 **B** 整理背包，按 **R** 查看已学菜谱。按 **M** 打开地图，按 **Tab** 查看村庄手册和庆典。详见[十章试玩指南](新版试玩指南.md)。
+**从头开始**　在屋前找头顶金色感叹号的萝卜婶，按 **E** 交谈。站稳并面向她，看到「空格 / E」时也可以按空格交谈。点「听听委托」，读完再选「接下委托」。按 **J** 看下一步，按 **B** 整理背包，按 **R** 查看已学菜谱。按 **M** 打开地图，按 **Tab** 查看村庄手册和庆典。详见[十章试玩指南](新版试玩指南.md)。
 
 **F1** 随时查看探索、物品、做菜与垂钓的操作说明，进入「操作设置」可改键、切换奔跑模式和反转鼠标 Y 轴。关闭智能互动或交互提示后，探索时跳跃键只负责起跳。操作设置由本机的三个存档共用。
 
@@ -31,8 +23,10 @@
 | --- | --- |
 | [Models/Animals](Assets/Models/Animals) | 五种动物的高精度源文件、原始动画和贴图。小猪的 `PigLocomotion.controller` 保留作素材参考。 |
 | [Resources/Pasture](Assets/Resources/Pasture) | 农场运行时使用的轻量骨骼模型、眼睛与毛色材质、鸡舍、草料架、木栏、厨余桶、湖鱼、林地蘑菇、宝箱和果核发射器。 |
-| [Models/Characters](Assets/Models/Characters) | 萝卜婶、铜扣、阿鲤的源模型和贴图，以及绿裙、黄裙两个备用角色。村民运行时材质仍引用此处的贴图。 |
-| [Resources/Villagers](Assets/Resources/Villagers) | 游戏按角色加载的轻量版村民模型、材质和着色器。萝卜婶对应 `Aunt`，铜扣对应 `Merchant`，阿鲤对应 `Fisher`。 |
+| [Models/Characters](Assets/Models/Characters) | 萝卜婶、铜扣、阿鲤的源模型和贴图，以及餐厅客人使用的绿裙、黄裙两个基础角色。村民运行时材质仍引用此处的贴图。 |
+| [Resources/Villagers](Assets/Resources/Villagers) | 游戏按角色加载的轻量版村民模型、材质和着色器。萝卜婶对应 `Aunt`，铜扣对应 `Merchant`，阿鲤对应 `Fisher`。餐厅用 `Sage` 和 `Honey` 搭配帽子、配色和体型做了六位客人。 |
+| [Resources/Voices](Assets/Resources/Voices) | 46 条单声道中文语音。角色、字幕和文件名见 [VillageLines](Assets/Scripts/VillageLines.cs)。 |
+| [LakeCurrent.shader](Assets/Resources/LakeCurrent.shader) | [OrchardLake](Assets/Scripts/OrchardLake.cs) 运行时生成湖面、瀑布、岩壁与岩隙灌丛，用流动着色器表现水纹。 |
 | [Models/KitchenItems](Assets/Models/KitchenItems) | 64 个物件模型，包含现有钓竿。编辑器工具按此目录和文件名加载。 |
 | [Models/Fishing](Assets/Models/Fishing) | 单独保留的高精度鱼竿和配套贴图，供后续精简或替换。 |
 
@@ -58,11 +52,15 @@
 
 [版本开发计划](开发计划.md)
 
+## 对白资源
+
+用 [Kokoro-82M v1.1 中文版](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 和 sherpa-onnx 在开发机上离线合成中文对白，导出为 24 kHz Ogg Vorbis。游戏仅加载语音文件。角色年龄是配音设计参考。萝卜婶用成熟温和的女声，铜扣用低沉的男声，阿鲤的语速更快。青禾、小棠、春苗、阿晴、紫苏、白露各有固定音色。以后更换录音时请保留文件名和 .meta，修改台词时同步更新字幕与录音。
+
 ## 工程检查
 
 - [FarmControls](Assets/Scripts/FarmControls.cs) 管理键位、冲突检测与本机偏好。[Focus](Assets/Scripts/FarmInterface.Focus.cs) 只响应一个现场目标。[BagActions](Assets/Scripts/FarmInterface.BagActions.cs) 用同一份库存管理分组、快捷栏与食用。
 - [KitchenOrders](Assets/Scripts/KitchenOrders.cs) 处理菜谱解锁、火候结算和交付。[Interaction](Assets/Scripts/FarmInterface.Interaction.cs) 统一现场交互，[Belt](Assets/Scripts/FarmInterface.Belt.cs) 管理背包顺序和快捷栏，[Trail](Assets/Scripts/FarmInterface.Trail.cs) 管理区域和林地事件。
-- 在编辑模式选择 `Tools → Kitchen Story` 下的 `Check inventory and artwork` 和 `Check kitchen orders`，检查物品分组和清洗状态、键位冲突、智能互动条件、区域等级、配方与任务。
+- 在编辑模式选择 `Tools → Kitchen Story` 下的 `Check inventory and artwork` 和 `Check kitchen orders`，检查物品分组和清洗状态、键位冲突、智能互动条件、区域等级、配方、任务和录音关联。
 - [FarmWildlife](Assets/Scripts/FarmWildlife.cs) 在 `HarvestFarm` 运行时放置动物和配套设施。调整位置时，同时检查活动范围、木栏间距和通道。
 - [PastureAnimal](Assets/Scripts/PastureAnimal.cs) 控制停留、转向、避让和觅食。[AnimalPose](Assets/Scripts/AnimalPose.cs) 根据步距与地形驱动骨骼，处理落脚、啄食、眨眼和甩尾。
 - 退出 Play 模式后，在 Unity 选择 `Tools → Kitchen Story → Check pasture and wildlife`。检查在独立预览场景中模拟 1,800 帧，验证数量、材质、活动边界、动物间距、设施碰撞、野猪避让、追击和返回领地。

@@ -29,9 +29,17 @@ public sealed class OrchardLake : MonoBehaviour
             if((r.name=="Rocky hillside" || r.name=="Shore stone" || r.name=="Moss rock") &&
                 Mathf.Abs(p.x+16.5f)<6.3f && Mathf.Abs(p.z-28)<3.5f)r.enabled=false;
             float d=new Vector2((p.x+15)/14.4f,(p.z-17)/12.2f).magnitude;
+            if(r.name=="Shore stone" && d<1.09f && r.bounds.size.y<1.42f)
+            {
+                // Bed tall, egg-shaped shoreline stones into the bank.
+                float height=r.bounds.size.y;
+                float top=WaterY+Mathf.Min(height*.42f,.33f);
+                if(r.bounds.max.y>top)r.transform.position+=Vector3.down*(r.bounds.max.y-top);
+            }
             if(d>1.035f || p.y>1)continue;
             if(r.name=="Flower stem" || r.name=="Grass tuft" || r.name=="Daisy center" ||
-                r.name=="Daisy petal" || r.name=="Small flagstone" || r.name=="Worn earth")r.enabled=false;
+                r.name=="Daisy petal" || r.name=="Small flagstone" || r.name=="Flagstone" ||
+                r.name=="Footpath stepping stone" || r.name=="Worn earth")r.enabled=false;
         }
         Sheet("湖面",144,48,lake,(u,v)=>{
             float a=u*2*Mathf.PI;
@@ -74,7 +82,36 @@ public sealed class OrchardLake : MonoBehaviour
         var bank=new Mesh{name="层岩",indexFormat=IndexFormat.UInt32};
         bank.CombineMeshes(rocks.ToArray());
         var stone=new Material(Resources.Load<Shader>("FarmFinish")){color=new Color(.376f,.336f,.272f)};
+        stone.SetFloat("_Kind",-1);
         created.Add(stone);Show("瀑布石壁",bank,stone,true);
+
+        // Pick upward-facing ledges on the combined cliff. Small shrubs share
+        // one draw call and the same changing seasons as the orchard.
+        var points=bank.vertices;
+        var normals=bank.normals;
+        var ledges=new List<Vector3>();
+        var shrubs=new List<CombineInstance>();
+        for(int i=0;i<points.Length && ledges.Count<21;i+=7)
+        {
+            var p=points[i];
+            if(normals[i].y<.55f || p.z>30.3f || p.z<24 || p.y<.64f ||
+                Mathf.Abs(p.x+16.5f)<2.42f || ledges.Exists(a=>(a-p).sqrMagnitude<2.35f))continue;
+            ledges.Add(p);
+            var bush=forms["Grove"+rng.Next(3)];
+            float radius=Rand(.48f,1.09f);
+            var size=bush.bounds.size;
+            var scale=new Vector3(radius*1.85f/size.x,radius/size.y,radius*1.46f/size.z);
+            shrubs.Add(new CombineInstance{mesh=bush,transform=Matrix4x4.TRS(p+Vector3.up*radius*.12f,
+                Quaternion.Euler(0,Rand(0,360),0),scale)*Matrix4x4.Translate(-bush.bounds.center)});
+        }
+        if(shrubs.Count>0)
+        {
+            var bed=new Mesh{name="岩隙灌丛",indexFormat=IndexFormat.UInt32};
+            bed.CombineMeshes(shrubs.ToArray());
+            var leaves=new Material(stone.shader){color=new Color(.31f,.49f,.17f)};
+            leaves.SetFloat("_Kind",3);
+            created.Add(leaves);Show(bed.name,bed,leaves,true);
+        }
         void Cascade(float offset,float span,float height,float phase)
         {
             Sheet("飞瀑",24,36,fall,(u,v)=>{

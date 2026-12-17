@@ -11,7 +11,7 @@ public sealed partial class FarmInterface
     int Seam(int tile)
     {
         if(tile==Vault)return 4;
-        int code=(tile*17+life.day*7+tile/5*4)%11;
+        int code=(tile*17+life.day*7+tile/5*4+tile%5*tile*3)%11;
         return code<2?0:code<6?1:code<9?2:3;
     }
     int DigCost(int tile)=>Seam(tile)==2?2:1;
@@ -78,7 +78,7 @@ public sealed partial class FarmInterface
         }
         Model(card,"MinerCache",248,99,103);
         Heading(card,stamina<2?"先恢复体力":life.fuel==0?"明天再来":Lit(Vault)?"已找到今天的宝箱":"找出底层的宝箱",20,Ink,249,39,222,38);
-        Label(card,"点亮路旁的矿石就能开采。\n数字表示要花多少灯油。\n每挖一次消耗 2 点体力，\n找到油瓶可以补 2 格油。",16,Wood,249,-41,221,118);
+        Label(card,"从矿灯旁边开始挖。\n数字表示要花多少灯油。\n每挖一次消耗 2 点体力，\n找到油瓶可以补 2 格油。",16,Wood,249,-41,221,118);
         Heading(card,"剩余体力  "+stamina,17,Green,250,-111,186,32);
         void Forge(bool lamp)
         {

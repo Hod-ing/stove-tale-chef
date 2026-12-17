@@ -103,10 +103,11 @@ public sealed partial class FarmInterface
         if(!guitar)return;
         float f=Time.unscaledDeltaTime;
         guitar.pitch=Mathf.MoveTowards(guitar.pitch,playing && Dark && !feast?.9f:1,f*.04f);
-        guitar.volume=Mathf.MoveTowards(guitar.volume,musicLevel*(feast?.88f:playing?.46f:.65f),f);
+        float bed=VoicePlaying?.3f:1;
+        guitar.volume=Mathf.MoveTowards(guitar.volume,musicLevel*bed*(feast?.88f:playing?.46f:.65f),f);
         var p=player.transform.position;
-        shower.volume=Mathf.MoveTowards(shower.volume,playing && Season!=3 && Today==Weather.Rain && !feast?soundVolume*(InsideHome?.043f:.17f):0,f);
-        bankSound.volume=Mathf.MoveTowards(bankSound.volume,playing?Mathf.Clamp01(1-Vector3.Distance(p,new Vector3(-13,0,4))/9)*soundVolume*.41f:0,f);
+        shower.volume=Mathf.MoveTowards(shower.volume,playing && Season!=3 && Today==Weather.Rain && !feast?soundVolume*bed*(InsideHome?.043f:.17f):0,f);
+        bankSound.volume=Mathf.MoveTowards(bankSound.volume,playing?Mathf.Clamp01(1-Vector3.Distance(p,new Vector3(-13,0,4))/9)*soundVolume*bed*.41f:0,f);
         float travel=PastureVisit.Flat(p-previousStep).magnitude;
         previousStep=p;
         if(playing && player.Jumping){inAir=true;return;}

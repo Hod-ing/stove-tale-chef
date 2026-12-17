@@ -8,6 +8,8 @@ public sealed partial class FarmInterface
         var tag=Action(menu,"存档 "+(slot+1)+"  切换",-154,-61,218,57,()=>Open("选择存档"),Pine);
         var rect=tag.GetComponent<RectTransform>();
         rect.anchorMax=rect.anchorMin=Vector2.one;
+        var demo=Action(menu,"课堂演示",-154,-128,218,51,()=>Open("课堂演示"),Gold).GetComponent<RectTransform>();
+        demo.anchorMax=demo.anchorMin=Vector2.one;
     }
     void Slots(RectTransform card)
     {

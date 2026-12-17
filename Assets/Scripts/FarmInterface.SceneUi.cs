@@ -54,13 +54,22 @@ public sealed partial class FarmInterface
                 "MasterChef","WaterCan","Bin","Basket","OrchardCottage","OrchardFrame"})
                 Check(probe.skin[key],key+" 图标缺失");
 
-            foreach(string id in new[]{"WovenRunner","DaisyJar","CopperClock","Porcini","TrailChest","ChestTop","AcornCaster","OrchardShelter","GroomingBrush","WoolComb","HarvestBanquet","GoldenChef","FestivalLights","GoldBand","Footbridge","GardenFlowers","Picket","LoreBook","AppleCrate","Pathstone","OldMine","Pantry","WildHerb","BerryBush","RiverPerch","Compost","Apiary","Chick","Duck","Lamplight","Butterfly","Honeybee","RiverPrawn","RedCrab","FishingBoot","DriftBottle","Freshwater0","Freshwater1","Freshwater2","Freshwater3","Freshwater4","Freshwater5"})
+            foreach(string id in new[]{"StormLamp","PitPick","FishingSpool","CoinStack","BistroTable","FreshMilk","NestEgg","WovenRunner","DaisyJar","CopperClock","Porcini","TrailChest","ChestTop","AcornCaster","OrchardShelter","GroomingBrush","WoolComb","HarvestBanquet","GoldenChef","FestivalLights","GoldBand","Footbridge","GardenFlowers","Picket","LoreBook","AppleCrate","Pathstone","OldMine","Pantry","WildHerb","BerryBush","RiverPerch","Compost","Apiary","Chick","Duck","Lamplight","Butterfly","Honeybee","RiverPrawn","RedCrab","FishingBoot","DriftBottle","Freshwater0","Freshwater1","Freshwater2","Freshwater3","Freshwater4","Freshwater5"})
                 Check(Resources.Load<GameObject>("Pasture/"+id),id+" 缺少模型");
             for(int i=0;i<26;i++){
                 var plated=Resources.Load<GameObject>("Pasture/"+PlateName(i));
                 Check(plated && plated.GetComponentInChildren<MeshFilter>().sharedMesh.vertexCount>300,"料理模型缺失 "+i);
             }
             Check(SlotKey(0)=="KitchenStory.UI." && SlotKey(0)!=SlotKey(1) && SlotKey(1)!=SlotKey(2),"存档键冲突");
+            Check(SlotKey(3)!=SlotKey(2) && progress.levelGifts==0,"演示存档或旧版奖励异常");
+            var clips=new System.Collections.Generic.HashSet<string>();
+            foreach(var cue in VillageLine.All)
+            {
+                var clip=cue.Clip;
+                Check(clips.Add(cue.Path) && clip && clip.channels==1 && clip.length>1 && clip.length<20,"对白录音异常 "+cue.Path);
+            }
+            Check(VillageLine.Orders.Length==clients.Length && VillageLine.Chapter.Length==patrons.Length,"对白数量不符");
+            for(int i=0;i<patrons.Length;i++)Check(VillageLine.Chapter[i].Actor==patrons[i],"委托人音色不符");
             Check(events.Length==targets.Length && events.Length==duration.Length,"庆典配置有遗漏");
             var story=new VillageLife{chapters=5,accepted=true,signature=0};
             probe.life=story;

@@ -6,13 +6,6 @@ using Role=FarmVillager.Role;
 
 public sealed partial class FarmInterface
 {
-    static readonly string[] ChapterLines={
-        "后院那几张桌子，该开张啦。给第一位客人端道菜，等他吃完再收桌。",
-        "我给你留了几样好工具。升一次级，再攒三次四星以上的评价，看看街坊们怎么说。",
-        "我从前也只会煮鱼。试出三道新菜，把最拿手的一道挂到招牌上吧。",
-        "今年庆典有好几场比赛。选一场感兴趣的，带一枚奖章回来！",
-        "有位客人专程来尝你的招牌菜。给评论家留个好印象，至少拿到四星。",
-        "还记得那盘萝卜吗？做盘萝卜，再加一碗蒸蛋、一道招牌。今晚你来掌勺。"};
     static readonly string[] chapterTitles={"小馆开张","街坊口碑","独家招牌","庆典夺魁","挑剔的食客","全村长桌宴"};
     static readonly string[] chapterIcons={"InnSign","Coins","RecipePage","Koi","Cloche","MasterChef"};
     static readonly Role[] patrons={Role.Aunt,Role.Merchant,Role.Fisher,Role.Fisher,Role.Merchant,Role.Aunt};
@@ -57,8 +50,8 @@ public sealed partial class FarmInterface
             case 0:return $"南瓜地外木牌开店，在桌边接单，用 Tab 端菜。\n已服务 {life.sales} 位客人，目标 1 位。";
             case 1:return $"四星以上评价 {life.goodReviews}/3  工坊升级 {(life.improvements!=0?1:0)}/1\n高品质、快速上菜能得到更好的评价。";
             case 2:return $"新菜 {life.discoveries}/3  招牌 {(life.signature<0?"待选":DishTitle(life.signature+6))}\n同一道新菜成功制作三次，在新菜图鉴中设为招牌。";
-            case 3:return $"打开庆典，任选一项挑战并达成目标。\n已获奖 {life.eventWins} 次，失败可重试。";
-            case 4:return "开店后下一位新客人是美食评论家。\n端上良好或完美的招牌菜，收到四星评价。";
+            case 3:return $"点上方的活动报名，赢得一场比赛。\n已获奖 {life.eventWins} 次，失败可重试。";
+            case 4:return "开店后，食评人白露会来尝招牌菜。\n端上良好或完美的招牌菜，收到四星评价。";
             default:
                 string[] course={"盐炒萝卜","鲜奶蒸蛋",life.signature<0?"招牌菜":DishTitle(life.signature+6)};
                 var ids=Courses();
@@ -71,9 +64,9 @@ public sealed partial class FarmInterface
         {
             Icon(card,"MasterChef",0,85,99);
             Heading(card,life.restaurant+"  全村长桌宴",26,Ink,0,8,651,41);
-            Label(card,$"已完成全部十章  发现新菜 {life.discoveries}/20\n累计招待 {life.sales} 位客人  庆典获奖 {life.eventWins} 次",19,Wood,0,-52,664,78);
+            Label(card,$"已完成十份主线委托  发现新菜 {life.discoveries}/20\n累计招待 {life.sales} 位客人  庆典获奖 {life.eventWins} 次",19,Wood,0,-52,664,78);
             Action(card,"回看授勋",-136,-150,221,49,()=>Open("大厨授勋"),Green);
-            Action(card,"村庄庆典",136,-150,221,49,()=>Open("村庄庆典"));
+            Action(card,life.open?"打烊后可回看":"重看晚宴",136,-150,221,49,BeginFeast).interactable=!life.open && life.signature>=0;
             return;
         }
         int j=life.chapters;

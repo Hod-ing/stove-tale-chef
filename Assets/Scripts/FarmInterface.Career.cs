@@ -96,7 +96,7 @@ public sealed partial class FarmInterface
                     Persist();Open("成长手册");feedback.PlayOneShot(bell,soundVolume);
                 },ready?Gold:Paper).interactable=ready&&!won;
             }
-            Label(card,"每项可领 30 金、20 经验。牧场伙伴需要七只动物各有 4 点亲密。",16,Wood,0,-206,714,35);
+            Label(card,"每项可领 30 金、20 积分。牧场伙伴需要七只动物各有 4 点亲密。",16,Wood,0,-206,714,35);
         }
         else
         {

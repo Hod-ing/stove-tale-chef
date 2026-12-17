@@ -203,6 +203,8 @@ public sealed partial class FarmInterface
     {
         Remove(ref discardPanel);
         modal.GetComponent<CanvasGroup>().interactable=true;
+        if(bagPopup)bagPopup.gameObject.SetActive(true);
+        BlockFrame();
     }
 
     void RequestDiscard(int item,int quality)
@@ -213,6 +215,7 @@ public sealed partial class FarmInterface
         if(available<=0) return;
         var group=modal.GetComponent<CanvasGroup>();
         if(!group) group=modal.gameObject.AddComponent<CanvasGroup>();
+        if(bagPopup)bagPopup.gameObject.SetActive(false);
         group.interactable=false;
         discardPanel=Full("丢弃确认",new Color(.10f,.066f,.028f,.62f));
         var box=Frame(discardPanel,"丢弃物品",Middle,0,0,534,380);

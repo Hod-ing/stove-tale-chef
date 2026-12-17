@@ -57,11 +57,11 @@ public sealed partial class FarmInterface
         if(!modal || lesson!=null || stoveRound!=null)life.remaining-=Time.unscaledDeltaTime;
         if(life.remaining<=0)
         {
-            life.challenge=-1;Persist();Notice("挑战结束  可重新报名");
+            life.challenge=-1;Persist();Notice("时间到了。按 "+Controls.Name(FarmKey.Task)+" 可以重新报名");
             return;
         }
         int id=life.challenge;
-        challengeText.text=$"{events[id]}  {life.progress}/{targets[id]}   {life.remaining:0} 秒";
+        challengeText.text=$"{events[id]}  {life.progress}/{targets[id]}   {life.remaining:0} 秒   {Controls.Name(FarmKey.Task)} 查看";
     }
 
     void AdvanceFestival(int id)
@@ -71,7 +71,7 @@ public sealed partial class FarmInterface
         if(life.progress<targets[id])return;
         life.challenge=-1;life.medals|=1<<id;life.eventWins++;life.chefXP+=50;coins+=40;
         feedback.PlayOneShot(bell,soundVolume);
-        Notice(events[id]+"获奖！  +40 金  +50 经验");
+        Notice(events[id]+"获奖！  +40 金  +50 积分");
     }
 
     void EventsPage(RectTransform card)
@@ -79,22 +79,38 @@ public sealed partial class FarmInterface
         int mystery=life.challenge==3?life.goal:BasketPick;
         string[] brief={"钓起三尾鱼虾","做两道良好以上的新菜","获得两次四星以上的评价",
             "良好以上  "+VillageLife.Menu[mystery].name,"给阿鲤送一份鲜奶蒸蛋"};
-        Heading(card,life.challenge<0?"任选一场报名  每次获胜 40 金币、50 经验":"正在挑战 "+events[life.challenge]+"    "+Mathf.CeilToInt(life.remaining)+" 秒",18,Wood,0,173,679,38);
+        bool running=life.challenge>=0;
+        Heading(card,running?$"{events[life.challenge]}    已完成 {life.progress} / {targets[life.challenge]}    剩余 {Mathf.CeilToInt(life.remaining)} 秒":
+            $"每次获胜得 40 金币和 50 积分       已获奖 {life.eventWins} 次",19,Wood,0,177,689,39);
         for(int j=0;j<events.Length;j++)
         {
             int i=j;
-            var row=Surface(card,"赛事",Middle,0,110-j*61,692,55,Light,14);
-            Heading(row,events[i],19,Ink,-266,0,146,43);
-            Label(row,brief[i],17,Wood,-67,0,260,40);
-            Label(row,duration[i]+" 秒",16,Wood,121,0,90,42);
             bool live=life.challenge==i;
+            bool won=(life.medals&(1<<i))!=0;
             int required=i==4?4:2;
-            Action(row,live?"退出":Level<required?required+" 级开放":(life.medals&(1<<i))!=0?"已获奖  再赛":"报名",249,0,159,41,()=>{
-                if(live){life.challenge=-1;Persist();Open("村庄庆典");return;}
-                life.challenge=i;life.progress=0;life.goal=mystery;life.remaining=duration[i];Persist();Back();Notice(brief[i]);
-            },live?Gold:Green).interactable=(live || life.challenge<0) && Level>=required;
+            var row=Surface(card,events[i],Middle,0,111-j*64,706,57,live?new Color32(251,226,171,255):Light,14);
+            if(i==0)Model(row,"Freshwater0",-318,0,51);
+            else if(i==2)Model(row,"BistroTable",-318,0,55);
+            else Model(row,PlateName(i==1?0:i==4?3:mystery+6),-318,0,55);
+            Heading(row,events[i],18,Ink,-228,0,126,41);
+            Label(row,brief[i],17,Wood,-40,0,239,41);
+            Label(row,duration[i]+" 秒",16,Wood,118,0,78,41);
+            Action(row,live?"退出比赛":Level<required?required+" 级开放":won?"已获奖  再赛":"报名",249,0,161,41,()=>{
+                if(live)
+                {
+                    Confirm("退出"+events[i]+"？本场进度会清空，已得奖章会保留。",()=>{
+                        life.challenge=-1;life.progress=0;life.remaining=0;
+                        Persist();Open("村庄庆典");
+                    });
+                    return;
+                }
+                if(life.challenge>=0 || Level<required)return;
+                life.challenge=i;life.progress=0;life.goal=mystery;life.remaining=duration[i];
+                Persist();Back();Notice(brief[i]);
+            },live?Amber:Green).interactable=live || (!running && Level>=required);
         }
-        Label(card,"移动和实际操作时计时  可在这里退出，无报名费用",16,Wood,0,-196,675,36);
+        Label(card,running?"查看菜单时暂停计时。返回不会退出比赛。":
+            "免费报名，随时可再赛。按 "+Controls.Name(FarmKey.Task)+" 或 "+Controls.Name(FarmKey.Book)+" 都能找到活动。",17,Wood,0,-207,668,40);
     }
 
     void MarketPage(RectTransform card)

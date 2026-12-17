@@ -39,7 +39,18 @@ Shader "Kitchen Story/Natural surfaces"
             half value=IN.color.r;
             half3 paint=_Color.rgb;
             o.Smoothness=.14;
-            if (_Kind < .5) // Limewash, clay, slate and fieldstone
+            if (_Kind < -.5) // Stream-worn limestone and moss above the spray line
+            {
+                half a=grain(uv*.93), b=grain(uv*5.4+a), c=grain(uv*24+b);
+                half bands=grain(float2(p.x*.61+p.z*.43,p.y*5.8+a+.29*b));
+                half wet=1-smoothstep(.05,.95,p.y-.25*b);
+                wet=max(wet,(1-smoothstep(1.45,2.97,abs(p.x+16.5)+.36*a))*step(24,p.z));
+                half moss=smoothstep(.72,1.2,.62*IN.worldNormal.y+.63*a+.23*b+.2*c)*(1-wet);
+                paint=lerp(paint,half3(.258,.394,.112),moss);
+                value*= (.63+.26*bands+.21*b+.15*c+.14*a)*(1-.29*wet);
+                o.Smoothness=.13+.51*wet;
+            }
+            else if (_Kind < .5) // Limewash, clay, slate and fieldstone
             {
                 half a=grain(uv*2.7), b=grain(uv*16+a), c=grain(uv*83);
                 value*=.76+.17*a+.10*b+.09*c;
