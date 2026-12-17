@@ -23,6 +23,8 @@ public sealed class LakesideFishing : MonoBehaviour
     Transform grip,shoulder,elbow,fish;
     Vector3 oldEye,bank,rodHome;
     Quaternion oldLook,oldFacing;
+    int species;
+    readonly Transform[] catches=new Transform[10];
     float oldFov, tension, landed, entrance, strain, length;
     Vector3 launchPoint;
     GameObject parked;
@@ -82,8 +84,13 @@ public sealed class LakesideFishing : MonoBehaviour
         shoulder=rig.GetBoneTransform(HumanBodyBones.RightUpperArm);
         elbow=rig.GetBoneTransform(HumanBodyBones.RightLowerArm);
         grip=rig.GetBoneTransform(HumanBodyBones.RightHand);
-        fish=PastureVisit.Prop("RiverPerch",transform);
-        fish.gameObject.SetActive(false);
+        string[] extras={"RiverPrawn","RedCrab","FishingBoot","DriftBottle"};
+        for(int i=0;i<catches.Length;i++)
+        {
+            catches[i]=PastureVisit.Prop(i<6?"Freshwater"+i:extras[i-6],transform);
+            catches[i].gameObject.SetActive(false);
+        }
+        fish=catches[0];
         var effect = new GameObject("钓鱼浮标与鱼线");
         effect.transform.SetParent(transform, false);
         line = effect.AddComponent<LineRenderer>();
@@ -196,7 +203,7 @@ public sealed class LakesideFishing : MonoBehaviour
 
     void Reel(float dt,bool held)
     {
-        tension=Mathf.Clamp01(tension+(held?.52f:-.64f)*dt);
+        tension=Mathf.Clamp01(tension+((held?.52f:-.64f)+(species==51 || species==50?.25f:.096f)*Mathf.Sin(5*elapsed))*dt);
         bool good=tension>.24f && tension<.81f;
         strain=good?0:strain+dt;
         landed=Mathf.Clamp01(landed+dt*(good?(held?.42f:.17f):-.09f));
@@ -204,9 +211,10 @@ public sealed class LakesideFishing : MonoBehaviour
         if (strain>1.42f || elapsed>15) {Finish("鱼挣脱了 · 让张力保持在绿色段"); return;}
         if (landed<1) return;
         launchPoint=bobber.position;
+        fish=catches[species-46];
         fish.gameObject.SetActive(true);
-        length=Random.Range(24,51);
-        fish.localScale=Vector3.one*(.63f+length*.008f);
+        length=ui.FishLength(species);
+        fish.localScale=Vector3.one*(species>=52?1.14f:.63f+length*.008f);
         SetPhase(Phase.Land);
         ui.SetFishingStatus("上钩了！",1);
     }
@@ -289,7 +297,8 @@ public sealed class LakesideFishing : MonoBehaviour
         bobber.position = tip;
         bobber.gameObject.SetActive(true);
         line.enabled = true;
-        wait = Random.Range(biteDelay.x, biteDelay.y);
+        species=ui.RollFish();
+        wait = Random.Range(biteDelay.x, biteDelay.y)*ui.WaitScale;
         SetPhase(Phase.Cast);
         ui.SetFishingStatus("抛竿", 1);
     }
@@ -307,8 +316,7 @@ public sealed class LakesideFishing : MonoBehaviour
     {
         if (phase!=Phase.Land) return;
         SetPhase(Phase.Release);
-        bool stored=ui.TryStoreLakeFish();
-        ui.CatchCard((int)length,stored,()=>Finish(null));
+        ui.CatchCard(species,(int)length,()=>Finish(null));
     }
 
     void SetPhase(Phase next)

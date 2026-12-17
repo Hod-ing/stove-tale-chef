@@ -135,7 +135,7 @@ public sealed partial class FarmInterface
                 return "牛奶已就绪 · 请走到奶牛身侧";
             return Suggest(Job.Milk,nearest,"奶牛 · 蹲下挤奶");
         }
-        if (kind==Kind.Sheep && sheepRest>0) return "羊群已经吃饱了";
+        if (kind==Kind.Sheep && sheepRest>0) return "今天的羊毛已收好";
         if (kind==Kind.Pig && pigRest>0) return "小猪已经吃饱了";
         if (feed==0) return "饲料用完了 · M 购买或去牛场草料槽";
         string name=kind==Kind.Hen?"鸡群":kind==Kind.Cow?"奶牛":kind==Kind.Sheep?"羊群":"小猪";
@@ -185,11 +185,13 @@ public sealed partial class FarmInterface
     {
         if (job==Job.Collect && laying==0 && TryAddItem(KitchenOrders.Egg))
         {
+            BondBonus(2,21);
             laying=-1;
             return "鸡蛋 ×1 已放入背包 · R 查看菜谱";
         }
         if (job==Job.Milk && milking==0 && TryAddItem(KitchenOrders.Milk))
         {
+            BondBonus(0,22);
             milking=-1;
             return "牛奶 ×1 已放入背包 · R 查看菜谱";
         }
@@ -200,12 +202,13 @@ public sealed partial class FarmInterface
         }
         if (job==Job.Feed && a && !a.Calm && a.Kind!=Kind.Boar && TryRemoveItem(KitchenOrders.Feed,1))
         {
+            if(life!=null)life.bond[(int)a.Kind]++;
             switch(a.Kind)
             {
-                case Kind.Hen: laying=LaySeconds; return "鸡群吃饱了 · 稍后到鸡舍左侧收蛋";
+                case Kind.Hen: laying=life!=null && life.hatch>=160?LaySeconds*.55f:LaySeconds; return "鸡群吃饱了 · 稍后到鸡舍左侧收蛋";
                 case Kind.Cow: milking=MilkSeconds; return "奶牛吃饱了 · 稍后到身侧挤奶";
-                case Kind.Sheep: sheepRest=25; return "小羊嚼着谷粒，安静地靠在你身边";
-                default: pigRest=25; return "小猪吃饱了，满足地摇了摇尾巴";
+                case Kind.Sheep: sheepRest=25; return "小羊吃饱了 · 靠近按 E 剪羊毛";
+                default: pigRest=25; return "小猪吃饱了 · 三级后带它沿南路找松露";
             }
         }
         return "这次没有拿取或消耗物品";

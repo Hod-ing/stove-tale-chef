@@ -61,7 +61,11 @@ public sealed partial class FarmInterface
     void LoadLife(bool resume)
     {
         var json=resume?PlayerPrefs.GetString(Save+"Life",""):"";
-        life=string.IsNullOrEmpty(json)?new VillageLife():JsonUtility.FromJson<VillageLife>(json);
+        life=new VillageLife();
+        if(!string.IsNullOrEmpty(json))JsonUtility.FromJsonOverwrite(json,life);
+        if(!lifeInitialized){InstallSeasons();lifeInitialized=true;}
+        SetWeather(true);
+        if(pasture) foreach(var a in pasture.Herd)a.ReturnHome();
         cookPage=0;first=second=serving=-1;
         arrival=2;
         for(int j=0;j<3;j++) SyncGuest(j);
@@ -75,12 +79,18 @@ public sealed partial class FarmInterface
             guests[j]=null;
             if(meals[j]) meals[j].gameObject.SetActive(false);
         }
+        if(dusk)
+        {
+            dusk.color=Color.clear;
+            foreach(var e in new[]{weatherFx,fireflies,stars})e.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
         if(tray)tray.gameObject.SetActive(false);
         if(avatar) avatar.Carrying=false;
     }
 
     void ServiceHud()
     {
+        clock=Heading(Surface(hud,"日历",new Vector2(0,1),155,-224,260,44,Pine,16),Hour,16,Cream,0,0,248,36);
         var journal=Surface(hud,"村庄手册",new Vector2(0,1),141,-167,232,53,Pine,17);
         sessionText=Heading(journal,"Tab    村庄手册",17,Cream,0,0,221,46);
         for(int j=0;j<3;j++)
@@ -96,6 +106,8 @@ public sealed partial class FarmInterface
     {
         switch(name)
         {
+            case "鱼类图鉴": FishBook(card); break;
+            case "牧场手账": RanchBook(card); break;
             case "村庄手册": Handbook(card); break;
             case "庭院餐厅": Service(card); break;
             case "点餐": TableMenu(card); break;
@@ -104,16 +116,21 @@ public sealed partial class FarmInterface
     }
     void Handbook(RectTransform card)
     {
-        string[] names={"庭院餐厅","菜谱","任务","背包","商店","设置"};
-        string[] icons={"InnSign","Cookbook","Order","Basket","Market","Gear"};
+        string[] names={"庭院餐厅","菜谱","任务","背包","商店","设置","鱼类图鉴","牧场手账","睡到明早"};
+        string[] icons={"InnSign","Cookbook","Order","Basket","Market","Gear","Koi","Wool","HoneyMilk"};
         for(int j=0;j<names.Length;j++)
         {
             string dest=names[j];
-            var cell=Action(card,dest,(j%3-1)*232,103-j/3*106,216,82,()=>SwitchModule(dest),Light);
+            var cell=Action(card,dest,(j%3-1)*232,125-j/3*91,216,73,()=>{
+                if(dest!="睡到明早")SwitchModule(dest);
+                else if(!InsideHome && !NearBench())Confirm("需要回厨房才能睡觉。",Back);
+                else if(life.open)Confirm("先在庭院餐厅打烊，再休息吧。",Back);
+                else Confirm("睡到明早七点，恢复体力并收获浇过水的作物？",NextDay);
+            },Light);
             cell.GetComponentInChildren<Text>().rectTransform.anchoredPosition=Vector2.right*26;
-            Icon(cell.transform,icons[j],-69,0,53);
+            Icon(cell.transform,icons[j],-69,0,50);
         }
-        Label(card,"南瓜地南侧有三张餐桌。到木牌前按 E 营业，\n到桌边接单，回灶台做菜，备好后从手册端菜。",20,Wood,0,-144,683,100);
+        Label(card,"南瓜地南侧按 E 营业，桌边接单，手册端菜。\n阵雨会给作物浇水，夜晚适合去栈桥守候鲶鱼。",19,Wood,0,-146,683,80);
     }
 
     int DishId(int recipe,int grade)=>recipe<6?classics[recipe].Dish(grade):VillageLife.Result(recipe-6,grade);
@@ -295,6 +312,7 @@ public sealed partial class FarmInterface
     }
     void TickVillage()
     {
+        TickSeasons();
         bool active=CanApproachBoard;
         if(life.open) TickService(Time.deltaTime);
         if(active && Near(sign,2.35f))Offer(sign.position,"庭院餐厅 · 营业管理",()=>Open("庭院餐厅"));

@@ -242,6 +242,21 @@ public sealed class GardenPlots : MonoBehaviour
         ui.SaveGardenProgress();
     }
 
+    public bool Irrigate(bool dawn)
+    {
+        bool changed=false;
+        long now=Now;
+        foreach(var plot in plots)
+        {
+            var state=plot.state;
+            if(state==null || state.crop<0 || (dawn ? state.readyAt<=now : state.readyAt!=0))continue;
+            state.readyAt=dawn ? now : now+growthSeconds;
+            UpdateAppearance(plot,now);
+            changed=true;
+        }
+        return changed;
+    }
+
     void UpdateAppearance(Plot plot, long now)
     {
         var state = plot.state;

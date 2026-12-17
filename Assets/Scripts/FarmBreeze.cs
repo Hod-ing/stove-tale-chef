@@ -2,6 +2,7 @@ using UnityEngine;
 
 public sealed class FarmBreeze : MonoBehaviour
 {
+    public static float Gust=1;
     public Transform[] foliage;
     public Transform[] flowers;
     Quaternion[] restRotation;
@@ -23,7 +24,7 @@ public sealed class FarmBreeze : MonoBehaviour
             var plant = foliage[i];
             if (!plant) continue;
             var p = plant.localPosition;
-            float gust = Mathf.Sin(time * 1.55f + p.x * .48f + p.z * .33f);
+            float gust = Gust*Mathf.Sin(time * 1.55f + p.x * .48f + p.z * .33f);
             plant.localRotation = Quaternion.Euler(gust * 2.0f, 0, gust * 3.2f) * restRotation[i];
         }
         for (int i = 0; i < flowers.Length; i++)
@@ -31,7 +32,7 @@ public sealed class FarmBreeze : MonoBehaviour
             var flower = flowers[i];
             if (!flower) continue;
             var p = restPosition[i];
-            float gust = Mathf.Sin(time * 1.8f + p.x * .49f + p.z * .33f);
+            float gust = Gust*Mathf.Sin(time * 1.8f + p.x * .49f + p.z * .33f);
             flower.localPosition = p + new Vector3(gust * .024f, 0, gust * .012f);
         }
     }

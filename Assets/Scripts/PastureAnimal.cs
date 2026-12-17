@@ -154,6 +154,15 @@ public sealed class PastureAnimal : MonoBehaviour
         gait=Mathf.Repeat(gait+(Mathf.Abs(Speed)*dt+Mathf.Abs(turn)*.003f)/.68f,1);
     }
 
+    public bool Guide;
+    bool homing;
+    public void ReturnHome()
+    {
+        if(!homing)return;
+        Guide=homing=false;
+        position=center;
+        SetGroundPose();
+    }
     public void Travel(float dt,Vector2 guest,List<PastureAnimal> herd)
     {
         time+=dt;
@@ -165,6 +174,24 @@ public sealed class PastureAnimal : MonoBehaviour
             returning=true;
             Retreating=false;
             Pursue(dt,guest);
+            return;
+        }
+        if(Guide || homing)
+        {
+            homing=true;
+            Vector2 trail=Guide?new Vector2(-2.03f,Mathf.Clamp(guest.y+1.24f,-25,-17.5f)):center;
+            var v=trail-position;
+            if(!Guide && v.magnitude<.18f){homing=false;Rest();return;}
+            float before=yaw;
+            if(v.magnitude>.18f)yaw=Mathf.MoveTowardsAngle(yaw,Mathf.Atan2(v.x,v.y)*Mathf.Rad2Deg,210*dt);
+            forward=new Vector2(Mathf.Sin(yaw*Mathf.Deg2Rad),Mathf.Cos(yaw*Mathf.Deg2Rad));
+            float guideTurn=Mathf.DeltaAngle(before,yaw);
+            Speed=Mathf.MoveTowards(Speed,Mathf.Min(2.4f,v.magnitude*2)*Mathf.Max(0,Vector2.Dot(forward,v.normalized)),dt*6);
+            position+=forward*(Speed*dt);
+            Foraging=Mathf.MoveTowards(Foraging,Speed<.3f?1:0,dt*4);
+            pose.Turning=guideTurn/Mathf.Max(.001f,dt);
+            pose.Strength=Mathf.MoveTowards(pose.Strength,Mathf.Clamp01(Speed+Mathf.Abs(guideTurn)*.2f),5*dt);
+            gait=Mathf.Repeat(gait+(Speed*dt+Mathf.Abs(guideTurn)*.003f)/.69f,1);
             return;
         }
         var toward=guest-position;

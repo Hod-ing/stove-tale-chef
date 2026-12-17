@@ -5,6 +5,11 @@ using UnityEngine;
 [Serializable]
 public sealed class VillageLife
 {
+    public int day=1,sheared,foundTruffle,bait,catches,released,letters;
+    public float hour=8,hatch,duckReady=-1,honey;
+    public int[] lengths=new int[8],bond=new int[4],brushed=new int[4];
+    public string[] petNames={"奶糖","雪球","豆花","团子"};
+    public bool pigWalk;
     public enum Technique { Stir, Pan, Stew, Steam, Grill, Bake, Pour, Plate }
     public sealed class Special
     {

@@ -45,7 +45,7 @@ public sealed partial class FarmInterface
                 "MasterChef","WaterCan","Bin","Basket","OrchardCottage","OrchardFrame"})
                 Check(probe.skin[key],key+" 图标缺失");
 
-            foreach(string id in new[]{"Porcini","TrailChest","ChestTop","AcornCaster","RiverPerch","Compost"})
+            foreach(string id in new[]{"Porcini","TrailChest","ChestTop","AcornCaster","RiverPerch","Compost","Apiary","Chick","Duck","Lamplight","Butterfly","Honeybee","RiverPrawn","RedCrab","FishingBoot","DriftBottle","Freshwater0","Freshwater1","Freshwater2","Freshwater3","Freshwater4","Freshwater5"})
                 Check(Resources.Load<GameObject>("Pasture/"+id),id+" 缺少模型");
             var pier=new Vector3(-12.83f,.325f,2.59f);
             var woods=new Vector3(1,0,-27);
