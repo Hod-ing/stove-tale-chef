@@ -6,7 +6,8 @@ public sealed partial class FarmInterface
     static readonly int[] GeneralStock = {2,5,6,7,0,1,8,9,3,KitchenOrders.Feed};
     static readonly int[] SeedStock = {12,13,14,15};
     GardenPlots garden;
-    bool seedShop;
+    bool seedShop,pantryShop;
+    static readonly int[] PantryStock={38,39,41,42,43,44,52,53,10,11};
 
     void InstallGarden()
     {
@@ -18,6 +19,7 @@ public sealed partial class FarmInterface
 
     void SelectShopTab(bool seeds)
     {
+        pantryShop=false;
         seedShop = seeds;
         selected = (seeds ? SeedStock : GeneralStock)[0];
         Open("商店");

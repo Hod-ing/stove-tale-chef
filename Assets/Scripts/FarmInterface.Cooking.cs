@@ -58,7 +58,7 @@ public sealed partial class FarmInterface
     string OrderHint()
     {
         var recipe = orders.Current;
-        if (recipe == null) return "大厨 · 自由经营";
+        if (recipe == null) return AfterHint();
         if (!orders.Accepted) return Invitation;
         if (orders.Dishes(recipe) > 0) return "去右窗交付 · E";
         if (orders.CanCook(recipe)) return "去灶台开锅 · E";
@@ -75,6 +75,8 @@ public sealed partial class FarmInterface
 
     void Recipe(RectTransform card)
     {
+        if(cookPage>0){ Specials(card); return; }
+        CookbookNav(card);
         var recipe = selectedRecipe;
         void Tab(RecipeInfo entry,int index)
         {
@@ -213,7 +215,7 @@ public sealed partial class FarmInterface
     void Tasks(RectTransform card)
     {
         var recipe = orders.Current;
-        if (orders.Chef) { Ceremony(card); return; }
+        if (orders.Chef) { AfterStory(card); return; }
         if (!orders.Accepted)
         {
             Icon(card,"Order",0,122,95);
@@ -254,7 +256,7 @@ public sealed partial class FarmInterface
                     selectedRecipe = orders.Current ?? recipe;
                     Persist();
                     feedback.PlayOneShot(bell, soundVolume);
-                    Open(orders.Chef?"大厨授勋":"任务");
+                    Open("任务");
                     if (!orders.Chef) Notice($"交付成功  +{payment} 金币  +{recipe.Experience} 经验");
                 }), Green).interactable = near && count > 0;
             Label(card, $"{recipe.Reward(grade)} 金币", 17, Wood, (grade - 2) * 179, -176, 162, 30);

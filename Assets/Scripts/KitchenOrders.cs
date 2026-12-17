@@ -6,7 +6,7 @@ public sealed class KitchenOrders
     public const int Carrot = 0, Salt = 2, Fish = 3;
     public const int Pumpkin = 11, Egg = 21, Milk = 22, Feed = 23;
     public const int Mushroom = 33, BoarMeat = 34;
-    public const int ItemCount = 38;
+    public const int ItemCount = 116;
 
     public sealed class Recipe
     {
@@ -46,7 +46,7 @@ public sealed class KitchenOrders
     public static readonly Recipe PumpkinSoup = new Recipe("奶香南瓜羹", Pumpkin, Milk, 30);
     public static readonly Recipe Stew = new Recipe("山菌炖肉", Mushroom, BoarMeat, 35, "萝卜婶", 100, 200);
     static readonly Recipe[] Story = { StirFry, Soup, Custard, Stew };
-    public static bool IsDish(int item) => item == 4 || (item >= 16 && item <= 20) || (item >= 24 && item <= 32) || (item >= 35 && item < ItemCount);
+    public static bool IsDish(int item) => item == 4 || (item >= 16 && item <= 20) || (item >= 24 && item <= 32) || (item >= 35 && item < 38) || (item>=VillageLife.First && item<ItemCount);
 
     readonly int[] stock;
     readonly int[,] chopped;

@@ -123,6 +123,21 @@ public static class KitchenOrderChecks
                 !orders.TryDeliver(story,1,out _), "Story replay or missing recipe");
         }
         Check(orders.Chef && orders.Current == null && orders.Experience == 570, "Missing chef rank");
+        var village=new VillageLife();
+        for (int i=0;i<VillageLife.Menu.Length;i++)
+        {
+            var dish=VillageLife.Menu[i];
+            Check(VillageLife.Pair(dish.b,dish.a)==i,"Ambiguous dish");
+            stock=new int[ItemCount];
+            cuts=new int[ItemCount,4];
+            stock[dish.a]=stock[dish.b]=2;
+            int result=VillageLife.Result(i,3);
+            Check(!village.Exchange(stock,cuts,2,dish.a,dish.b,result) &&
+                stock[dish.a]==2 && stock[dish.b]==2 && stock[result]==0,"Lost ingredients on a full backpack");
+            Check(village.Exchange(stock,cuts,3,dish.a,dish.b,result) && stock[result]==1 &&
+                stock[dish.a]==1 && stock[dish.b]==1 && IsDish(result),"Failed experiment exchange");
+        }
+        Check(VillageLife.Pair(38,41)==-1 && !IsDish(38),"Unknown combination");
         foreach (int fps in new[] { 15, 30, 60, 120 })
         {
             stock = new int[ItemCount];

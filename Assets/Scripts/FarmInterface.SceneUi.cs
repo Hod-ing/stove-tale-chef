@@ -37,6 +37,8 @@ public sealed partial class FarmInterface
             }
             foreach(int dish in new[]{4,18,24,27,30,35})
                 Check(unique.Add(probe.skin[iconNames[dish]]),"成品菜图标重复");
+            for(int r=0;r<VillageLife.Menu.Length;r++)
+                Check(unique.Add(probe.skin[iconNames[VillageLife.Result(r,1)]]),"新菜图标重复");
             foreach(int item in new[]{0,3,8,9})
                 Check(unique.Add(probe.skin[CutIcon(item)]),"切配图标重复");
             foreach(string key in new[]{"Toque","Cloche","Gear","Market","Cookbook","Coins","Order","Flame",

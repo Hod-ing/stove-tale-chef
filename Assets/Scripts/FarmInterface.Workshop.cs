@@ -1,0 +1,224 @@
+using System;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+using Method=VillageLife.Technique;
+
+public sealed partial class FarmInterface
+{
+    int cookPage, special, first=-1, second=-1;
+    static readonly string[] methods={"翻炒","双面煎","分段慢炖","蒸制","烧烤","烘焙","调饮","摆盘"};
+    static readonly int[] pantry={1,2,3,8,9,10,11,21,22,33,34,38,39,41,42,43,44,52,53};
+    void CookbookNav(RectTransform card)
+    {
+        string[] tabs={"家常菜","新菜图鉴","自由研发"};
+        for(int j=0;j<tabs.Length;j++)
+        {
+            int page=j;
+            Action(card,tabs[j],(j-1)*187,-224,172,41,()=>{
+                cookPage=page;
+                Open("菜谱");
+            },j==cookPage?Green:Paper);
+        }
+    }
+
+    void Specials(RectTransform card)
+    {
+        CookbookNav(card);
+        if(orders.Completed==0)
+        {
+            Icon(card,"Cookbook",0,68,138);
+            Heading(card,"完成第一份委托后开放试菜",24,Ink,0,-58,480,46);
+            return;
+        }
+        var book=VillageLife.Menu;
+        bool research=cookPage==2;
+        Heading(card,research?"任选两种完整食材":$"已学会   {life.discoveries} / {book.Length}",20,Wood,-163,174,407,38);
+        for(int j=0;j<(research?pantry.Length:book.Length);j++)
+        {
+            int id=j, food=research?pantry[id]:VillageLife.Result(j,1);
+            bool known=research || life.Knows(id);
+            var button=Action(card,"",-321+j%5*79,111-j/5*84,72,77,()=>{
+                if(!research) special=id;
+                else if(first==food) first=-1;
+                else if(second==food) second=-1;
+                else if(first<0) first=food;
+                else second=food;
+                Open("菜谱");
+            },(research?first==food || second==food:special==id)?Gold:Light);
+            if(known) ItemIcon(button.transform,food,0,9,48);
+            else
+            {
+                Icon(button.transform,iconNames[food],0,8,44);
+                button.transform.GetChild(1).GetComponent<Image>().color=new Color(.19f,.23f,.17f,.53f);
+            }
+            string label=research?items[food]+" "+counts[food]:known?book[j].name:"未发现";
+            var txt=Label(button.transform,label,14,Ink,0,-23,70,22);
+            txt.resizeTextForBestFit=true;txt.resizeTextMinSize=10;txt.resizeTextMaxSize=14;
+            button.interactable=!research || counts[food]>0;
+        }
+        var paper=Surface(card,"研发笔记",Middle,220,-3,305,389,Light,21);
+        int i=research?VillageLife.Pair(first,second):special;
+        bool learned=i>=0 && life.Knows(i);
+        var recipe=i<0?null:book[i];
+        int a=research?first:recipe.a,b=research?second:recipe.b;
+        if(learned) ItemIcon(paper,VillageLife.Result(i,1),0,117,94);
+        else Icon(paper,"RecipePage",0,117,88);
+        Heading(paper,learned?recipe.name:research?"试一试新搭配":"残页上的线索",22,Ink,0,50,288,38);
+        string Pair(int k)=>k<0?"请选食材":items[k]+" ×1";
+        Label(paper,Pair(a)+" ＋ "+Pair(b),17,Wood,0,9,293,38);
+        bool stocked=a>=0 && b>=0 && counts[a]>0 && counts[b]>0;
+        string tip=recipe==null?"搭配失败会消耗两份原料\n得到可堆肥的黑暗料理":
+            methods[(int)recipe.technique]+"   ·   已完成 "+life.mastery[i]+" 次\n"+(stocked?"两份原料可直接下锅":"可在商店或野外补充原料");
+        Label(paper,tip,16,Wood,0,-44,287,67);
+        if(learned && life.mastery[i]>=3)
+            Action(paper,life.signature==i?"本店招牌":"设为招牌",0,-97,162,34,()=>{life.signature=i;Persist();Open("菜谱");},Gold);
+        else Label(paper,learned?"制作三次后可设为招牌":"",15,Edge,0,-97,271,28);
+        bool near=At(cookpot);
+        Action(paper,!near?"请到灶台前":!stocked?"还需备料":learned?"开始制作":"试制新菜",0,-148,226,46,()=>{
+            if(!At(cookpot))return;
+            if(i<0) Confirm("这组搭配可能会烧焦，仍要尝试吗？",()=>FinishExperiment(a,b,-1,0));
+            else BeginLesson(i);
+        },Green).interactable=stocked && near;
+    }
+
+    sealed class Lesson
+    {
+        public int index, step, points;
+        public float time, gauge, stroke;
+        public bool held;
+        public RectTransform rail,mark,goal;
+        public Image food;
+        public Text words,stage;
+    }
+    Lesson lesson;
+    static readonly string[] directions={
+        "按住左键，按箭头方向快速划动翻锅","等颜色金黄、指针进入绿区，点击翻面",
+        "依次点击下料，火候落在绿区得分更高","按住加压，松开排气，保持在绿区",
+        "按 A / D 翻转烤串，空格确认熟度","按住左键来回揉面，再按空格入炉",
+        "按住左键倒入，液面到绿区时松手","点击下方指定的餐盘位置完成摆盘"
+    };
+
+    void BeginLesson(int index)
+    {
+        var recipe=VillageLife.Menu[index];
+        var round=lesson=new Lesson{index=index};
+        Remove(ref modal);
+        modal=Full("烹饪",new Color(.04f,.08f,.05f,.52f));
+        var panel=Frame(modal,"料理台",Middle,0,0,674,535);
+        Heading(panel,methods[(int)recipe.technique]+"   ·   "+recipe.name,28,Ink,0,209,524,48);
+        var dish=Plate(panel,"菜肴",Middle,0,95,152,152,Color.white);
+        round.food=dish.GetComponent<Image>();round.food.sprite=skin[iconNames[VillageLife.Result(index,1)]];
+        round.stage=Heading(panel,"",21,Wood,0,-4,560,36);
+        round.words=Label(panel,"",19,Ink,0,-123,594,64);
+        round.rail=Surface(panel,"操作区",Middle,0,-61,432,24,Wood,11);
+        round.goal=Surface(round.rail,"目标",Middle,0,0,100,22,Green,9);
+        round.mark=Surface(round.rail,"指针",Middle,0,0,9,40,Gold,4,1,1,Wood);
+        if(recipe.technique==Method.Plate)
+        {
+            round.rail.gameObject.SetActive(false);
+            for(int j=0;j<3;j++)
+            {
+                int place=j;
+                Action(panel,new[]{"左侧","中心","右侧"}[j],(j-1)*151,-64,135,48,
+                    ()=>{if(lesson==round) StepLesson(place==(round.step+round.index)%3?1:0);},Green);
+            }
+        }
+        Action(panel,"Esc   保留食材",0,-198,210,42,()=>{lesson=null; Back();});
+    }
+
+    void StepLesson(float value)
+    {
+        var r=lesson;
+        r.points+=Mathf.RoundToInt(100*Mathf.Clamp01(value));
+        r.time=0;r.gauge=0;r.stroke=0;r.held=false;
+        feedback.PlayOneShot(feedback.clip,soundVolume);
+        if(++r.step<3) return;
+        lesson=null;
+        var dish=VillageLife.Menu[r.index];
+        FinishExperiment(dish.a,dish.b,r.index,r.points/3);
+    }
+
+    void UpdateLesson()
+    {
+        if(Input.GetKeyDown(KeyCode.Escape)){lesson=null;Back();return;}
+        var r=lesson;
+        float dt=Time.unscaledDeltaTime;
+        r.time+=dt;
+        var recipe=VillageLife.Menu[r.index];
+        var m=recipe.technique;
+        int sign=r.step%2==0?1:-1;
+        float target=.42f+((r.index+r.step)%3)*.16f;
+        bool down=Input.GetMouseButtonDown(0),hold=Input.GetMouseButton(0);
+        bool submit=false;
+        string text=directions[(int)m], label=$"第 {r.step+1} 步   /   3";
+        float move=Input.GetAxisRaw("Mouse X")*.044f;
+        r.goal.sizeDelta=new Vector2(106,22);
+        switch(m)
+        {
+            case Method.Stir:
+                if(hold) r.gauge=Mathf.Clamp01(r.gauge+move*sign);
+                target=.9f;
+                label=sign>0?"向右翻锅 →":"← 向左翻锅";
+                r.food.rectTransform.localRotation=Quaternion.Euler(0,0,sign*24*Mathf.Sin(r.gauge*Mathf.PI));
+                submit=r.gauge>=.83f;
+                break;
+            case Method.Pan:
+            case Method.Stew:
+                r.gauge=Mathf.PingPong(r.time*.57f,1);
+                submit=down && r.time>.15f;
+                label=m==Method.Pan?new[]{"煎至金黄","翻面再煎","起锅装盘"}[r.step]:
+                    new[]{"放入"+items[recipe.a],"加入"+items[recipe.b],"小火收汁"}[r.step];
+                r.food.color=Color.Lerp(Color.white,new Color(.85f,.49f,.22f),r.gauge);
+                break;
+            case Method.Steam:
+                r.gauge=Mathf.Clamp01(r.gauge+(hold?.69f:-.46f)*dt);
+                if(Mathf.Abs(r.gauge-target)<.13f) r.stroke+=dt;
+                label=$"保持蒸汽   {r.stroke:0.0} / 0.8 秒";
+                submit=r.stroke>=.8f;
+                break;
+            case Method.Grill:
+                r.gauge=Mathf.Clamp01(r.gauge+Input.GetAxisRaw("Horizontal")*dt*.66f);
+                r.food.rectTransform.localRotation=Quaternion.Euler(0,0,180*r.gauge);
+                submit=Input.GetKeyDown(KeyCode.Space);
+                break;
+            case Method.Bake:
+                if(hold) r.gauge=Mathf.Clamp01(r.gauge+Mathf.Abs(move)*.49f);
+                label=new[]{"揉合面团","擀开饼皮","送入烤炉"}[r.step];
+                r.food.rectTransform.localScale=new Vector3(.68f+r.gauge*.58f,1.13f-r.gauge*.34f,1);
+                submit=Input.GetKeyDown(KeyCode.Space);
+                break;
+            case Method.Pour:
+                if(hold){r.gauge=Mathf.Min(1,r.gauge+dt*.56f);r.held=true;}
+                submit=r.held && !hold;
+                r.food.type=Image.Type.Filled;r.food.fillMethod=Image.FillMethod.Vertical;r.food.fillAmount=r.gauge;
+                break;
+            case Method.Plate:
+                label="请放在"+new[]{"左侧","中心","右侧"}[(r.index+r.step)%3];
+                break;
+        }
+        r.stage.text=label;
+        r.words.text=text+"\n已完成 "+r.step+" / 3    ·    本步剩余 "+Mathf.CeilToInt(9-r.time)+" 秒";
+        r.mark.anchoredPosition=Vector2.right*(r.gauge-.5f)*420;
+        r.goal.anchoredPosition=Vector2.right*(target-.5f)*420;
+        if(submit) StepLesson(1-Mathf.Max(0,Mathf.Abs(r.gauge-target)-.075f)*3);
+        else if(r.time>=9) StepLesson(0);
+    }
+
+    void FinishExperiment(int a,int b,int index,int score)
+    {
+        Back();
+        if(index>=0 && score<40){Notice("火候不合适 · 已保留食材");return;}
+        int product=index<0?45:VillageLife.Result(index,VillageLife.Grade(score));
+        if(!life.Exchange(counts,chopped,capacity,a,b,product)){Notice("请检查材料和背包空间 · 未扣料");return;}
+        ConsumeWashed(a,Mathf.Max(0,washed[a]-counts[a]));
+        ConsumeWashed(b,Mathf.Max(0,washed[b]-counts[b]));
+        bool found=index>=0 && life.mastery[index]++==0;
+        if(found) life.discoveries++;
+        if(index>=0)life.chefXP+=found?24:6;
+        first=second=-1;
+        Persist();
+        feedback.PlayOneShot(bell,soundVolume);
+        Notice((found?"发现新菜谱 · ":"获得 ")+items[product]);
+    }
+}

@@ -19,9 +19,28 @@ public sealed partial class FarmInterface : MonoBehaviour
         "炒萝卜·良好","炒萝卜·完美","清汤鱼·普通","清汤鱼·良好","清汤鱼·完美",
         "鸡蛋","牛奶","牧场饲料","田园煎蛋·普通","田园煎蛋·良好","田园煎蛋·完美",
         "鲜奶蒸蛋·普通","鲜奶蒸蛋·良好","鲜奶蒸蛋·完美","奶香南瓜羹·普通","奶香南瓜羹·良好","奶香南瓜羹·完美",
-        "林地蘑菇","野猪肉","山菌炖肉·普通","山菌炖肉·良好","山菌炖肉·完美"};
+        "林地蘑菇","野猪肉","山菌炖肉·普通","山菌炖肉·良好","山菌炖肉·完美",
+        "面粉","蜂蜜","羊毛","黑松露","鸭蛋","野莓",
+        "香草","黑暗料理","鲫鱼","鲤鱼","鲈鱼","鲶鱼",
+        "彩虹鳟","黄金锦鲤","河虾","河蟹","破靴子","漂流瓶",
+        "番茄炒蛋·普通","番茄炒蛋·良好","番茄炒蛋·完美","香煎湖鱼·普通","香煎湖鱼·良好","香煎湖鱼·完美",
+        "奶油蘑菇汤·普通","奶油蘑菇汤·良好","奶油蘑菇汤·完美","土豆炖肉·普通","土豆炖肉·良好","土豆炖肉·完美",
+        "苹果奶昔·普通","苹果奶昔·良好","苹果奶昔·完美","苹果派·普通","苹果派·良好","苹果派·完美",
+        "蜂蜜松饼·普通","蜂蜜松饼·良好","蜂蜜松饼·完美","南瓜饼·普通","南瓜饼·良好","南瓜饼·完美",
+        "番茄鱼汤·普通","番茄鱼汤·良好","番茄鱼汤·完美","香草烤鱼·普通","香草烤鱼·良好","香草烤鱼·完美",
+        "烤蘑菇串·普通","烤蘑菇串·良好","烤蘑菇串·完美","牛奶面包·普通","牛奶面包·良好","牛奶面包·完美",
+        "田园沙拉·普通","田园沙拉·良好","田园沙拉·完美","绵绵土豆泥·普通","绵绵土豆泥·良好","绵绵土豆泥·完美",
+        "蜂蜜牛奶·普通","蜂蜜牛奶·良好","蜂蜜牛奶·完美","松露煎蛋·普通","松露煎蛋·良好","松露煎蛋·完美",
+        "香草炒虾·普通","香草炒虾·良好","香草炒虾·完美","清蒸河蟹·普通","清蒸河蟹·良好","清蒸河蟹·完美",
+        "野莓冰沙·普通","野莓冰沙·良好","野莓冰沙·完美","茶香鸭蛋·普通","茶香鸭蛋·良好","茶香鸭蛋·完美"};
     readonly int[] counts = new int[items.Length];
-    readonly int[] prices = {8,10,5,20,0,55,75,45,9,10,12,16,4,5,5,6,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+    readonly int[] prices = MakePrices();
+    static int[] MakePrices()
+    {
+        int[] basePrices={8,10,5,20,0,55,75,45,9,10,12,16,4,5,5,6,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,12,16,12,35,9,9,6,0,10,12,14,17,24,60,12,16,1,3};
+        Array.Resize(ref basePrices,KitchenOrders.ItemCount);
+        return basePrices;
+    }
     readonly string[] modules = {"背包","菜谱","任务","商店"};
     // Stable inventory IDs also index the save. Dishes share art only across quality grades.
     static readonly string[] iconNames = {
@@ -30,7 +49,20 @@ public sealed partial class FarmInterface : MonoBehaviour
         "StirFry","StirFry","FishSoup","FishSoup","FishSoup",
         "FarmEgg","MilkBottle","GrainBag","FriedEgg","FriedEgg","FriedEgg",
         "Custard","Custard","Custard","PumpkinSoup","PumpkinSoup","PumpkinSoup",
-        "Porcini","BoarCut","Stew","Stew","Stew"
+        "Porcini","BoarCut","Stew","Stew","Stew",
+        "Flour","Honey","Wool","Truffle","DuckEgg","Berry",
+        "Herbs","Burnt","Crucian","Carp","Bass","Catfish",
+        "Trout","Koi","Shrimp","Crab","OldBoot","BottleNote",
+        "TomatoEgg","TomatoEgg","TomatoEgg","FryFish","FryFish","FryFish",
+        "MushroomSoup","MushroomSoup","MushroomSoup","PotatoStew","PotatoStew","PotatoStew",
+        "AppleMilk","AppleMilk","AppleMilk","ApplePie","ApplePie","ApplePie",
+        "Pancake","Pancake","Pancake","PumpkinCake","PumpkinCake","PumpkinCake",
+        "RedSoup","RedSoup","RedSoup","GrilledFish","GrilledFish","GrilledFish",
+        "MushroomGrill","MushroomGrill","MushroomGrill","Bread","Bread","Bread",
+        "GardenSalad","GardenSalad","GardenSalad","Mash","Mash","Mash",
+        "HoneyMilk","HoneyMilk","HoneyMilk","TruffleEgg","TruffleEgg","TruffleEgg",
+        "GarlicShrimp","GarlicShrimp","GarlicShrimp","SteamedCrab","SteamedCrab","SteamedCrab",
+        "BerryShake","BerryShake","BerryShake","TeaEgg","TeaEgg","TeaEgg"
     };
     readonly Dictionary<string,Sprite> skin = new Dictionary<string,Sprite>();
     FarmhouseWalkthrough player;
@@ -81,6 +113,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         InstallVillagers();
         InstallBench();
         InstallTrail();
+        BuildTerrace();
         ShowMenu();
     }
 
@@ -109,6 +142,8 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Update()
     {
+        if(lesson!=null) { UpdateLesson(); return; }
+        if(playing && !modal && !restPanel && care==null && !ChoppingActive) TickVillage();
         if (restPanel) { TickRest(Time.unscaledDeltaTime); return; }
         if (ChoppingActive)
         {
@@ -130,7 +165,8 @@ public sealed partial class FarmInterface : MonoBehaviour
         }
         if (playing && !modal)
         {
-            if (Input.GetKeyDown(KeyCode.B)) Open("背包");
+            if (Input.GetKeyDown(KeyCode.Tab)) Open("村庄手册");
+            else if (Input.GetKeyDown(KeyCode.B)) Open("背包");
             else if (Input.GetKeyDown(KeyCode.R)) Open("菜谱");
             else if (Input.GetKeyDown(KeyCode.J)) Open("任务");
             else if (Input.GetKeyDown(KeyCode.M)) Open("商店");
@@ -205,7 +241,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     Button Action(Transform parent,string caption,float x,float y,float width,float height,Action click,Color? color=null)
     {
         Color fill = color ?? new Color32(244,222,176,255);
-        bool pale = !color.HasValue || fill==Gold || fill==Paper;
+        bool pale = fill==Light || !color.HasValue || fill==Gold || fill==Paper;
         var rect = Surface(parent,caption,Middle,x,y,width,height,fill,Mathf.Min(14,height*.35f),
             fill == Green || fill == Gold ? 4 : 1,1.4f,fill == Pine ? Hairline : new Color32(134,80,27,94));
         var image = rect.GetComponent<Image>();
@@ -249,6 +285,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     void ShowMenu()
     {
         if(toast) toast.gameObject.SetActive(false);
+        HideGuests();
         playing = false;
         screen = null;
         Time.timeScale = 1;
@@ -289,6 +326,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         int previous = PlayerPrefs.GetInt(Save+"Delivered") == 1 ? 1 : 0;
         orders = new KitchenOrders(counts, chopped, resume ? PlayerPrefs.GetInt(Save+"Orders", previous) : 0,
             resume && PlayerPrefs.GetInt(Save+"Accepted")==1);
+        LoadLife(resume);
         LoadTrail(resume);
         saltClaimed = resume && PlayerPrefs.GetInt(Save+"MerchantSalt") == 1;
         selectedRecipe = orders.Current ?? KitchenOrders.StirFry;
@@ -334,6 +372,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         }
         else BuildHudLayout();
         InitBelt();
+        ServiceHud();
         BindStamina();
         RefreshHud();
     }
@@ -370,6 +409,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         SavePasture();
         PlayerPrefs.SetInt(Save+"Accepted",orders.Accepted?1:0);
         SaveTrail();
+        SaveLife();
         SaveBelt();
         if (garden) garden.Save();
         PlayerPrefs.Save();
@@ -382,6 +422,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         LeaveConversation();
         if(menu) menu.gameObject.SetActive(false);
         Remove(ref modal);
+        if(name!="菜谱") cookPage=0;
         if(name!="背包") { binMode=false; swapSource=-1; }
         screen=name;
         player.MenusOpen=true;
@@ -419,6 +460,7 @@ public sealed partial class FarmInterface : MonoBehaviour
                 Action(card,"返回主菜单",0,-149,265,50,()=>Confirm("确定返回主菜单吗？",()=>{Persist();ShowMenu();}));
                 break;
             case "设置": Settings(card); break;
+            default: VillagePanel(name,card); break;
             case "背包": Inventory(card); break;
             case "大厨授勋": Ceremony(card); break;
             case "菜谱": Recipe(card); break;
@@ -430,6 +472,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     void Back()
     {
         LeaveConversation();
+        cookPage=0;
         if(binMode) category=0;
         binMode=false;
         swapSource=-1;
@@ -521,9 +564,10 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Shop(RectTransform card)
     {
-        Action(card,"杂货",-278,175,185,46,()=>SelectShopTab(false),seedShop?Paper:Green);
-        Action(card,"种子",-79,175,185,46,()=>SelectShopTab(true),seedShop?Green:Paper);
-        int[] stock=seedShop?SeedStock:GeneralStock;
+        Action(card,"杂货",-310,175,128,46,()=>SelectShopTab(false),seedShop || pantryShop?Paper:Green);
+        Action(card,"种子",-176,175,128,46,()=>SelectShopTab(true),seedShop?Green:Paper);
+        Action(card,"食材",-42,175,128,46,()=>{pantryShop=true;seedShop=false;Open("商店");},pantryShop?Green:Paper);
+        int[] stock=pantryShop?PantryStock:seedShop?SeedStock:GeneralStock;
         if (Array.IndexOf(stock,selected)<0) selected=stock[0];
         for(int slot=0;slot<stock.Length;slot++)
         {
@@ -553,6 +597,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             if(selected==7) capacity+=4;
             else if(!TryAddItem(selected)){Notice("背包空间不足");return;}
             coins-=cost;
+            if(life.open) life.expenses+=cost;
             Persist();
             Open("商店");
             Notice("已购买  "+items[selected]);

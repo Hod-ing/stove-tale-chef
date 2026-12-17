@@ -31,6 +31,11 @@ public sealed partial class FarmInterface
     void LateUpdate()
     {
         if (!player) return;
+        if(tray && tray.gameObject.activeSelf)
+        {
+            if(!CanApproachBoard) {tray.gameObject.SetActive(false);avatar.Carrying=false;}
+            else tray.SetPositionAndRotation((hand.position+otherHand.position)*.5f+Vector3.up*.061f,player.transform.rotation);
+        }
         if ((aiming || (boar && boar.Hunting)) && !CanApproachBoard) EndAim();
         if (aiming)
             caster.SetPositionAndRotation(hand.position+player.transform.forward*.067f,player.eyes.transform.rotation);

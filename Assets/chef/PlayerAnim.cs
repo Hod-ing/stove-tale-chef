@@ -7,6 +7,7 @@ public class PlayerAnim : MonoBehaviour
     public PastureVisit Visit { get; set; }
     public float Seated { get; set; }
     public Vector3 Seat { get; set; }
+    public bool Carrying;
     public bool Aiming { get; set; }
     public LakesideFishing Fishing { get; set; }
     Animator animator;
@@ -79,6 +80,16 @@ public class PlayerAnim : MonoBehaviour
         if (Fishing)
         {
             Fishing.Pose();
+            return;
+        }
+        if(Carrying && !walkthrough.Jumping && !Aiming)
+        {
+            running=1;
+            Aim(left.arm,left.forearm,transform.forward*.32f-transform.up);
+            Aim(right.arm,right.forearm,transform.forward*.32f-transform.up);
+            Aim(left.forearm,left.hand,transform.forward+transform.right*.37f+transform.up*.24f);
+            Aim(right.forearm,right.hand,transform.forward-transform.right*.37f+transform.up*.24f);
+            running=0;
             return;
         }
         if (Seated>0)

@@ -17,7 +17,7 @@ public sealed partial class FarmInterface
     float boundaryHint,respawn,strikeDelay;
     PastureAnimal boar;
     Terrain land;
-    Transform caster,hand;
+    Transform caster,hand,otherHand;
     PlayerAnim avatar;
     RectTransform crosshair;
     Text aimHint;
@@ -120,6 +120,7 @@ public sealed partial class FarmInterface
         var rig=player.chef.GetComponentInChildren<Animator>();
         avatar=rig.GetComponent<PlayerAnim>();
         hand=rig.GetBoneTransform(HumanBodyBones.RightHand);
+        otherHand=rig.GetBoneTransform(HumanBodyBones.LeftHand);
         caster.gameObject.SetActive(false);
         crosshair=Rect(canvas,"果核瞄准",Middle,0,0,44,44);
         for(int i=0;i<4;i++)

@@ -1,0 +1,72 @@
+using System;
+using UnityEngine;
+
+// The original 38 inventory keys are permanent. Each new dish owns three grades.
+[Serializable]
+public sealed class VillageLife
+{
+    public enum Technique { Stir, Pan, Stew, Steam, Grill, Bake, Pour, Plate }
+    public sealed class Special
+    {
+        public readonly string name;
+        public readonly int a,b;
+        public readonly Technique technique;
+        public Special(string name,int a,int b,Technique technique)
+        {this.name=name; this.a=a; this.b=b; this.technique=technique;}
+        public bool Matches(int x,int y) => (a==x && b==y) || (a==y && b==x);
+    }
+
+    public static readonly Special[] Menu={
+        new Special("番茄炒蛋",8,21,Technique.Stir),
+        new Special("香煎湖鱼",3,2,Technique.Pan),
+        new Special("奶油蘑菇汤",33,22,Technique.Stew),
+        new Special("土豆炖肉",9,34,Technique.Stew),
+        new Special("苹果奶昔",1,22,Technique.Pour),
+        new Special("苹果派",1,38,Technique.Bake),
+        new Special("蜂蜜松饼",38,39,Technique.Bake),
+        new Special("南瓜饼",11,38,Technique.Pan),
+        new Special("番茄鱼汤",8,3,Technique.Stew),
+        new Special("香草烤鱼",3,44,Technique.Grill),
+        new Special("烤蘑菇串",33,44,Technique.Grill),
+        new Special("牛奶面包",38,22,Technique.Bake),
+        new Special("田园沙拉",8,10,Technique.Plate),
+        new Special("绵绵土豆泥",9,22,Technique.Plate),
+        new Special("蜂蜜牛奶",39,22,Technique.Pour),
+        new Special("松露煎蛋",41,21,Technique.Pan),
+        new Special("香草炒虾",52,44,Technique.Stir),
+        new Special("清蒸河蟹",53,2,Technique.Steam),
+        new Special("野莓冰沙",43,22,Technique.Pour),
+        new Special("茶香鸭蛋",42,44,Technique.Steam)
+    };
+    public const int First=56;
+    public static int Result(int index,int grade) => First+index*3+grade-1;
+    public static int Pair(int a,int b) => Array.FindIndex(Menu,d=>d.Matches(a,b));
+    public int[] mastery=new int[20];
+    public bool Knows(int index) => mastery[index]>0;
+    public int discoveries, sales, tips, reviews, stars, chefXP, shifts, expenses, takings, served, lost;
+    public int signature=-1;
+    public bool open,ending;
+    public Ticket[] tables={new Ticket(), new Ticket(),new Ticket()};
+    public enum Stage { Free, Walking, Arrived, Waiting, Eating, Leaving, Dirty }
+    [Serializable]
+    public sealed class Ticket
+    {
+        public Stage state;
+        public int guest, dish, rating, bill, tip, portions=1;
+        public float elapsed, patience;
+    }
+
+    // An experiment consumes whole ingredients. Validate the complete exchange
+    // before changing stock, including the slot released by the last portion.
+    public bool Exchange(int[] stock,int[,] cuts,int capacity,int a,int b,int result)
+    {
+        if(a<0 || b<0 || a==b || stock[a]<1 || stock[b]<1) return false;
+        var next=(int[])stock.Clone();
+        next[a]--; next[b]--; next[result]++;
+        if(KitchenOrders.UsedSlots(next,cuts)>capacity) return false;
+        Array.Copy(next,stock,stock.Length);
+        return true;
+    }
+
+    public static int Grade(int score) => score>=85?3:score>=65?2:score>=40?1:0;
+}

@@ -1,0 +1,329 @@
+using System;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+using Stage=VillageLife.Stage;
+using Ticket=VillageLife.Ticket;
+
+public sealed partial class FarmInterface
+{
+    VillageLife life;
+    readonly Transform[] tables=new Transform[3], meals=new Transform[3];
+    readonly BistroGuest[] guests=new BistroGuest[3];
+    readonly RectTransform[] bubbles=new RectTransform[3];
+    readonly Text[] captions=new Text[3];
+    readonly Image[] requests=new Image[3];
+    static readonly string[] clients={"老街坊","小食客","农场主","行商","旅行客","美食评论家"};
+    static readonly int[] favourites={1,3,5,2,0,3};
+    static readonly KitchenOrders.Recipe[] classics={KitchenOrders.StirFry,KitchenOrders.Soup,
+        KitchenOrders.FriedEgg,KitchenOrders.Custard,KitchenOrders.PumpkinSoup,KitchenOrders.Stew};
+    Transform sign,tray;
+    int serving=-1,focusTable;
+    Text sessionText;
+    float arrival;
+    Vector3 FloorPoint(float x,float z)
+    {
+        var pos=new Vector3(x,0,z);
+        if(land) pos.y=land.SampleHeight(pos)+land.transform.position.y;
+        return pos;
+    }
+    Transform Outdoor(string model,float x,float z,float size=1,float yaw=0,float width=0,float depth=0,float height=0)
+    {
+        var obj=PastureVisit.Prop(model,transform);
+        obj.SetPositionAndRotation(FloorPoint(x,z),Quaternion.Euler(0,yaw,0));
+        obj.localScale=Vector3.one*size;
+        if(width>0)
+        {
+            var box=obj.gameObject.AddComponent<BoxCollider>();
+            box.center=Vector3.up*height*.5f;
+            box.size=new Vector3(width,height,depth);
+        }
+        return obj;
+    }
+    void BuildTerrace()
+    {
+        sign=Outdoor("BistroSign",2.91f,-11.84f,1,12,.76f,.44f,1.08f);
+        for(int j=0;j<3;j++)
+        {
+            float x=4.62f+3.06f*j,z=-12.86f;
+            tables[j]=Outdoor("BistroTable",x,z,1,180,1.09f,.92f,.81f);
+            var chair=Outdoor("BistroChair",x,z+.734f,1,180,.52f,.49f,.91f);
+            chair.position=tables[j].position+Vector3.forward*.734f;
+            Outdoor("Parasol",x+.76f,z+.33f,1,15*j,.12f,.12f,2.5f);
+            meals[j]=PastureVisit.Prop("Supper",tables[j]);
+            meals[j].localPosition=Vector3.up*.82f;
+            meals[j].gameObject.SetActive(false);
+        }
+        tray=PastureVisit.Prop("Supper",transform);
+        tray.gameObject.SetActive(false);
+    }
+
+    void LoadLife(bool resume)
+    {
+        var json=resume?PlayerPrefs.GetString(Save+"Life",""):"";
+        life=string.IsNullOrEmpty(json)?new VillageLife():JsonUtility.FromJson<VillageLife>(json);
+        cookPage=0;first=second=serving=-1;
+        arrival=2;
+        for(int j=0;j<3;j++) SyncGuest(j);
+    }
+    void SaveLife()=>PlayerPrefs.SetString(Save+"Life",JsonUtility.ToJson(life));
+    void HideGuests()
+    {
+        for(int j=0;j<3;j++)
+        {
+            if(guests[j]) Destroy(guests[j].gameObject);
+            guests[j]=null;
+            if(meals[j]) meals[j].gameObject.SetActive(false);
+        }
+        if(tray)tray.gameObject.SetActive(false);
+        if(avatar) avatar.Carrying=false;
+    }
+
+    void ServiceHud()
+    {
+        var journal=Surface(hud,"村庄手册",new Vector2(0,1),141,-167,232,53,Pine,17);
+        sessionText=Heading(journal,"Tab    村庄手册",17,Cream,0,0,221,46);
+        for(int j=0;j<3;j++)
+        {
+            var box=bubbles[j]=Surface(hud,"点餐",Middle,0,0,189,58,Pine,17,2,1,Gold);
+            requests[j]=Plate(box,"餐点",Middle,-65,0,46,46,Color.white).GetComponent<Image>();
+            captions[j]=Heading(box,"",15,Cream,23,0,138,54);
+            box.gameObject.SetActive(false);
+        }
+    }
+
+    void VillagePanel(string name,RectTransform card)
+    {
+        switch(name)
+        {
+            case "村庄手册": Handbook(card); break;
+            case "庭院餐厅": Service(card); break;
+            case "点餐": TableMenu(card); break;
+            case "营业结算": Report(card); break;
+        }
+    }
+    void Handbook(RectTransform card)
+    {
+        string[] names={"庭院餐厅","菜谱","任务","背包","商店","设置"};
+        string[] icons={"InnSign","Cookbook","Order","Basket","Market","Gear"};
+        for(int j=0;j<names.Length;j++)
+        {
+            string dest=names[j];
+            var cell=Action(card,dest,(j%3-1)*232,103-j/3*106,216,82,()=>SwitchModule(dest),Light);
+            cell.GetComponentInChildren<Text>().rectTransform.anchoredPosition=Vector2.right*26;
+            Icon(cell.transform,icons[j],-69,0,53);
+        }
+        Label(card,"南瓜地南侧有三张餐桌。到木牌前按 E 营业，\n到桌边接单，回灶台做菜，备好后从手册端菜。",20,Wood,0,-144,683,100);
+    }
+
+    int DishId(int recipe,int grade)=>recipe<6?classics[recipe].Dish(grade):VillageLife.Result(recipe-6,grade);
+    string DishTitle(int recipe)=>recipe<6?classics[recipe].Name:VillageLife.Menu[recipe-6].name;
+    int BestFood(Ticket t)
+    {
+        for(int g=3;g>=1;g--) if(counts[DishId(t.dish,g)]>=t.portions)return g;
+        return 0;
+    }
+    bool Near(Transform target,float range=2f)=>target && Vector3.Distance(player.transform.position,target.position)<range;
+    string AfterHint()=>life.open?"Tab · 查看点单":life.sales==0?"南瓜地外 · 开店":"Tab · 庭院餐厅";
+    void AfterStory(RectTransform card)
+    {
+        Icon(card,"InnSign",0,124,113);
+        Heading(card,"第五章   ·   我的第一家餐厅",29,Ink,0,23,695,56);
+        Label(card,"去南瓜地南侧的黑板旁开店，招待第一位客人。\n累计服务 "+life.sales+" 人    ·    研发 "+life.discoveries+" 道新菜",20,Wood,0,-62,697,89);
+        Action(card,"庭院餐厅",-118,-161,208,51,()=>Open("庭院餐厅"),Green);
+        Action(card,"回看授勋",118,-161,208,51,()=>Open("大厨授勋"));
+    }
+    void Service(RectTransform card)
+    {
+        Heading(card,$"累计服务 {life.sales} 位   ·   口碑 "+(life.reviews==0?"待评价":((float)life.stars/life.reviews).ToString("0.0")+" / 5"),20,Ink,0,172,618,42);
+        for(int j=0;j<3;j++)
+        {
+            int i=j;
+            var t=life.tables[j];
+            var row=Surface(card,"餐桌",Middle,0,100-j*83,682,75,Light,15);
+            Icon(row,t.state==Stage.Free?"InnSign":iconNames[DishId(t.dish,1)],-281,0,58);
+            Heading(row,(j+1)+" 号桌   "+(t.state==Stage.Free?"空桌":clients[t.guest]),20,Ink,-124,13,224,32,TextAnchor.MiddleLeft);
+            Label(row,TicketNote(t),17,Wood,-45,-15,382,32,TextAnchor.MiddleLeft);
+            bool carry=t.state==Stage.Waiting && BestFood(t)>0;
+            Action(row,carry?(serving==j?"放回餐盘":"端菜上桌"):"查看餐桌",219,0,178,45,()=>{
+                if(carry){serving=serving==i?-1:i;Back();return;}
+                focusTable=i;Open("点餐");
+            },carry?Green:Paper).interactable=t.state!=Stage.Free;
+        }
+        bool close=life.tables.All(t=>t.state==Stage.Free);
+        string label=orders.Completed<1?"交付第一单后开放":!Near(sign,2.4f)?"到南瓜地南侧木牌前":!life.open?"开始营业":close?"打烊结算":"停止迎客";
+        Action(card,label,0,-159,300,52,()=>{
+            if(!life.open)
+            {
+                life.open=true;life.takings=life.served=life.lost=life.expenses=life.tips=0;arrival=.4f;
+                ending=false;Back();Notice("开店啦 · 等客人坐下再到桌边按 E");
+            }
+            else if(!close){ending=true;Back();Notice("已停止迎客 · 完成服务并清桌后可打烊");}
+            else {life.open=false;life.shifts++;ending=false;Open("营业结算");}
+            Persist();
+        },Green).interactable=orders.Completed>=1 && Near(sign,2.4f);
+        Label(card,"营业中可按 Tab 查看餐桌，图标显示客人想吃的菜。",16,Wood,0,-222,695,35);
+    }
+    bool ending {get=>life.ending; set=>life.ending=value;}
+    void Report(RectTransform card)
+    {
+        Icon(card,"Coins",0,127,91);
+        Heading(card,"第 "+life.shifts+" 次营业    ·    净收入 "+(life.takings-life.expenses)+" 金币",26,Ink,0,40,660,46);
+        Label(card,$"接待 {life.served} 位    ·    离开 {life.lost} 位\n菜金 {life.takings-life.tips}    ·    小费 {life.tips}    ·    营业期间采购 {life.expenses}",21,Wood,0,-53,694,111);
+        Action(card,"收工",0,-166,217,52,Back,Green);
+    }
+    string TicketNote(Ticket t)
+    {
+        switch(t.state)
+        {
+            case Stage.Free:return "等待开席";
+            case Stage.Walking:return "客人正在入座";
+            case Stage.Arrived:return "走近按 E 听取点单";
+            case Stage.Waiting:return DishTitle(t.dish)+" ×"+t.portions+"    还剩 "+Mathf.CeilToInt(t.patience)+" 秒";
+            case Stage.Eating:return "正在享用 · "+t.rating+" 星";
+            case Stage.Leaving:return t.rating==0?"等太久了，客人离开了":"已付款 "+t.bill+" 金币";
+            default:return "清理餐具 · "+t.rating+" 星";
+        }
+    }
+    void TableMenu(RectTransform card)
+    {
+        var t=life.tables[focusTable];
+        bool near=Near(tables[focusTable],2.26f);
+        Icon(card,iconNames[DishId(t.dish,1)],0,122,106);
+        Heading(card,clients[t.guest]+"   ·   "+DishTitle(t.dish)+" ×"+t.portions,26,Ink,0,37,657,47);
+        Label(card,TicketNote(t)+"\n"+new[]{"我不赶时间，清爽些就好。","我想尝个甜的，能快一点吗？","今天干活多，给我来两份。","做得好，小费少不了！","想尝尝你家的地方菜。","我很在意味道和摆盘。"}[t.guest],20,Wood,0,-36,687,81);
+        bool accept=t.state==Stage.Arrived;
+        Action(card,!near?"请走到桌旁":accept?"接下点单":BestFood(t)==0?"请先制作料理":"端给客人",0,-141,237,52,()=>{
+            if(accept){t.state=Stage.Waiting; t.patience=t.guest==1?125:t.guest==0?300:210;Persist();Back();}
+            else Serve(focusTable);
+        },Green).interactable=near && (accept || (t.state==Stage.Waiting && BestFood(t)>0));
+        Label(card,"优先端出最高品质的同款料理，按 Tab 查看已接点单。",16,Wood,0,-214,663,36);
+    }
+
+    void Serve(int i)
+    {
+        var t=life.tables[i];
+        int grade=BestFood(t);
+        if(!Near(tables[i],2.26f)||t.state!=Stage.Waiting || grade==0)return;
+        counts[DishId(t.dish,grade)]-=t.portions;
+        t.rating=Mathf.Clamp(grade+2+(t.patience>110?1:0)-(t.guest==5?1:0),1,5);
+        t.tip=t.rating>=4?(t.guest==3?16:7):0;
+        t.bill=(33+grade*8+(t.dish>=6?11:0)+(t.dish==life.signature+6 && life.signature>=0?16:0))*t.portions+t.tip;
+        t.state=Stage.Eating;t.elapsed=0;
+        serving=-1;
+        SyncGuest(i);Persist();Back();
+        Notice("上菜成功 · 客人正在品尝");
+    }
+
+    void Invite(int i)
+    {
+        var t=life.tables[i]=new Ticket{guest=(life.reviews+i+life.shifts)%6,state=Stage.Walking};
+        t.portions=t.guest==2?2:1;
+        int dish=favourites[t.guest];
+        t.dish=orders.Unlocked(classics[dish])?dish:0;
+        if(life.signature>=0 && (t.guest==5 || t.guest==4)) t.dish=6+life.signature;
+        SyncGuest(i);Persist();
+    }
+    void SyncGuest(int i)
+    {
+        var t=life.tables[i];
+        meals[i].gameObject.SetActive(t.rating>0 && (int)t.state>=(int)Stage.Eating);
+        if(t.state==Stage.Free || t.state==Stage.Dirty)
+        {
+            if(guests[i]) Destroy(guests[i].gameObject);
+            guests[i]=null;
+            return;
+        }
+        if(guests[i])return;
+        var actor=FarmVillager.Spawn((FarmVillager.Role)(t.guest%3),tables[i].position,180,player.transform);
+        if(t.guest==1) actor.transform.localScale=Vector3.one*.81f;
+        actor.transform.SetParent(transform,true);
+        guests[i]=actor.gameObject.AddComponent<BistroGuest>();
+        PositionGuest(i);
+    }
+    void PositionGuest(int i)
+    {
+        var t=life.tables[i];var g=guests[i];if(!g)return;
+        var chair=tables[i].position+Vector3.forward*.73f;
+        float away=t.state==Stage.Leaving?Mathf.Clamp01((t.elapsed-.48f)/5):t.state==Stage.Walking?1-Mathf.Clamp01(t.elapsed/5):0;
+        float f=away*3;
+        var side=chair+Vector3.left*.99f;
+        var door=side+Vector3.back*3.42f;
+        var p=f<.54f?Vector3.Lerp(chair,side,f/.54f):f<2.2f?Vector3.Lerp(side,door,(f-.54f)/1.66f):Vector3.Lerp(door,door+Vector3.left*1.55f,(f-2.2f)/.8f);
+        var heading=Quaternion.LookRotation(f<.54f?Vector3.right:f<2.2f?Vector3.forward:Vector3.right);
+        if(t.state==Stage.Leaving)heading*=Quaternion.Euler(0,180,0);
+        if(away<=.03f)heading=Quaternion.Euler(0,180,0);
+        g.transform.SetPositionAndRotation(p,Quaternion.RotateTowards(g.transform.rotation,heading,Time.deltaTime*420));
+        g.walking=away>0?1:0;
+        g.seated=t.state==Stage.Leaving?1-Mathf.SmoothStep(0,1,t.elapsed/.48f):
+            t.state==Stage.Walking?Mathf.SmoothStep(0,1,(t.elapsed-5)/.55f):1;
+        g.eating=t.state==Stage.Eating;
+    }
+
+    void TickService(float dt)
+    {
+        for(int i=0;i<3;i++)
+        {
+            var t=life.tables[i];
+            if(t.state==Stage.Free)continue;
+            t.elapsed+=dt;
+            if(t.state==Stage.Walking && t.elapsed>5.6f)t.state=Stage.Arrived;
+            if(t.state==Stage.Waiting && (t.patience-=dt)<=0)
+            {
+                if(serving==i)serving=-1;
+                t.state=Stage.Leaving;t.elapsed=0;life.lost++;life.reviews++;life.stars++;
+                Persist();Notice("有位客人没等到菜，已离开");
+            }
+            if(t.state==Stage.Eating && t.elapsed>5)
+            {
+                coins+=t.bill;life.takings+=t.bill;life.tips+=t.tip;life.reviews++;life.stars+=t.rating;
+                life.served++;life.sales++;life.chefXP+=t.rating*3;
+                t.state=Stage.Leaving;t.elapsed=0;
+                Persist();feedback.PlayOneShot(bell,soundVolume);
+                Notice($"{clients[t.guest]}给出 {t.rating} 星 · 收入 {t.bill} 金币");
+            }
+            if(t.state==Stage.Leaving && t.elapsed>5.6f)
+            {
+                t.state=t.rating>0?Stage.Dirty:Stage.Free;
+                SyncGuest(i);Persist();
+            }
+            PositionGuest(i);
+        }
+        if(ending || (arrival-=dt)>0)return;
+        int vacant=Array.FindIndex(life.tables,t=>t.state==Stage.Free);
+        if(vacant>=0){Invite(vacant);arrival=28;}
+    }
+    void TickVillage()
+    {
+        bool active=CanApproachBoard;
+        if(life.open) TickService(Time.deltaTime);
+        if(active && Near(sign,2.35f))Offer(sign.position,"庭院餐厅 · 营业管理",()=>Open("庭院餐厅"));
+        sessionText.text=life.open?"Tab  餐厅 · "+life.served+" 单  "+life.takings+" 金":"Tab    村庄手册";
+        for(int j=0;j<3;j++)
+        {
+            int i=j;
+            var t=life.tables[i];
+            var visible=t.state!=Stage.Free && t.state!=Stage.Walking && t.state!=Stage.Leaving;
+            var point=tables[i].position;
+            Vector3 v=player.eyes.WorldToViewportPoint(point+Vector3.up*2.02f);
+            bool show=active && visible && v.z>0 && v.z<12 && v.x>.08f && v.x<.92f && v.y<.9f && v.y>.14f;
+            bubbles[i].gameObject.SetActive(show);
+            if(show)
+            {
+                bubbles[i].anchoredPosition=new Vector2((v.x-.5f)*hud.rect.width,(v.y-.5f)*hud.rect.height);
+                requests[i].sprite=skin[iconNames[DishId(t.dish,1)]];
+                captions[i].text=(i+1)+" 号桌\n"+TicketNote(t);
+            }
+            if(!active || !visible || !Near(tables[i],2.22f)) continue;
+            if(t.state==Stage.Dirty)Offer(point,"清理餐桌",()=>{t.state=Stage.Free;SyncGuest(i);Persist();});
+            else if(t.state!=Stage.Eating)
+                Offer(point,serving==i?"端菜给客人":"查看 "+(i+1)+" 号桌",()=>{
+                    if(serving==i && BestFood(t)>0)Serve(i);
+                    else {focusTable=i;Open("点餐");}
+                });
+        }
+        bool carrying=serving>=0 && active && !aiming && BestFood(life.tables[serving])>0;
+        avatar.Carrying=carrying;
+        tray.gameObject.SetActive(carrying);
+    }
+}
