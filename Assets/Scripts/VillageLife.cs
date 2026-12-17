@@ -58,6 +58,10 @@ public sealed class VillageLife
     public bool Knows(int index) => mastery[index]>0;
     public int discoveries, sales, tips, reviews, stars, chefXP, shifts, expenses, takings, served, lost;
     public int signature=-1;
+    public int[] menuPrices=new int[26], portionsSold=new int[26];
+    public int recommended=-1,queue;
+    public bool expanded,assistant;
+    public float queueTime;
     public bool open,ending;
     public Ticket[] tables={new Ticket(), new Ticket(),new Ticket()};
     public enum Stage { Free, Walking, Arrived, Waiting, Eating, Leaving, Dirty }
@@ -65,7 +69,7 @@ public sealed class VillageLife
     public sealed class Ticket
     {
         public Stage state;
-        public int guest, dish, rating, bill, tip, portions=1;
+        public int guest, dish, rating, bill, tip, quoted, portions=1;
         public float elapsed, patience;
     }
 

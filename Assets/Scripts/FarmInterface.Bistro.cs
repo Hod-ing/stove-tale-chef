@@ -8,11 +8,11 @@ using Ticket=VillageLife.Ticket;
 public sealed partial class FarmInterface
 {
     VillageLife life;
-    readonly Transform[] tables=new Transform[3], meals=new Transform[3];
-    readonly BistroGuest[] guests=new BistroGuest[3];
-    readonly RectTransform[] bubbles=new RectTransform[3];
-    readonly Text[] captions=new Text[3];
-    readonly Image[] requests=new Image[3];
+    readonly Transform[] tables=new Transform[4], meals=new Transform[4];
+    readonly BistroGuest[] guests=new BistroGuest[4];
+    readonly RectTransform[] bubbles=new RectTransform[4];
+    readonly Text[] captions=new Text[4];
+    readonly Image[] requests=new Image[4];
     static readonly string[] clients={"老街坊","小食客","农场主","行商","旅行客","美食评论家"};
     static readonly int[] favourites={1,3,5,2,0,3};
     static readonly KitchenOrders.Recipe[] classics={KitchenOrders.StirFry,KitchenOrders.Soup,
@@ -43,13 +43,14 @@ public sealed partial class FarmInterface
     void BuildTerrace()
     {
         sign=Outdoor("BistroSign",2.91f,-11.84f,1,12,.76f,.44f,1.08f);
-        for(int j=0;j<3;j++)
+        for(int j=0;j<4;j++)
         {
-            float x=4.62f+3.06f*j,z=-12.86f;
+            float x=j==3?1.22f:4.62f+3.06f*j,z=j==3?-14.32f:-12.86f;
             tables[j]=Outdoor("BistroTable",x,z,1,180,1.09f,.92f,.81f);
             var chair=Outdoor("BistroChair",x,z+.734f,1,180,.52f,.49f,.91f);
             chair.position=tables[j].position+Vector3.forward*.734f;
-            Outdoor("Parasol",x+.76f,z+.33f,1,15*j,.12f,.12f,2.5f);
+            var parasol=Outdoor("Parasol",x+.76f,z+.33f,1,15*j,.12f,.12f,2.5f);
+            if(j==3){chair.SetParent(tables[j],true);parasol.SetParent(tables[j],true);tables[j].gameObject.SetActive(false);}
             meals[j]=new GameObject("餐桌料理").transform;
             meals[j].SetParent(tables[j],false);
             meals[j].localPosition=Vector3.up*.82f;
@@ -69,14 +70,19 @@ public sealed partial class FarmInterface
         SetWeather(true);
         if(pasture) foreach(var a in pasture.Herd)a.ReturnHome();
         cookPage=0;first=second=serving=-1;
+        if(life.tables.Length<4)Array.Resize(ref life.tables,4);
+        for(int j=0;j<4;j++)if(life.tables[j]==null)life.tables[j]=new Ticket();
+        tables[3].gameObject.SetActive(life.expanded);
+        pricePage=0;
         arrival=2;
-        for(int j=0;j<3;j++) SyncGuest(j);
+        for(int j=0;j<4;j++) SyncGuest(j);
     }
     void SaveLife()=>PlayerPrefs.SetString(Save+"Life",JsonUtility.ToJson(life));
     void HideGuests()
     {
-        for(int j=0;j<3;j++)
+        for(int j=0;j<4;j++)
         {
+            if(bubbles[j])bubbles[j].gameObject.SetActive(false);
             if(guests[j]) Destroy(guests[j].gameObject);
             guests[j]=null;
             if(meals[j]) meals[j].gameObject.SetActive(false);
@@ -97,7 +103,7 @@ public sealed partial class FarmInterface
         clock=Heading(Surface(hud,"日历",new Vector2(0,1),155,-224,260,44,Pine,16),Hour,16,Cream,0,0,248,36);
         var journal=Surface(hud,"村庄手册",new Vector2(0,1),141,-167,232,53,Pine,17);
         sessionText=Heading(journal,"Tab    村庄手册",17,Cream,0,0,221,46);
-        for(int j=0;j<3;j++)
+        for(int j=0;j<4;j++)
         {
             var box=bubbles[j]=Surface(hud,"点餐",Middle,0,0,189,58,Pine,17,2,1,Gold);
             requests[j]=Plate(box,"餐点",Middle,-65,0,46,46,Color.white).GetComponent<Image>();
@@ -120,6 +126,7 @@ public sealed partial class FarmInterface
             case "鱼类图鉴": FishBook(card); break;
             case "牧场手账": RanchBook(card); break;
             case "村庄手册": Handbook(card); break;
+            case "今日菜单": MenuBoard(card);break;
             case "庭院餐厅": Service(card); break;
             case "点餐": TableMenu(card); break;
             case "营业结算": Report(card); break;
@@ -158,14 +165,14 @@ public sealed partial class FarmInterface
         var entry=Entry(card,life.restaurant,-225,172,201,8);
         entry.onEndEdit.AddListener(s=>{if(!string.IsNullOrWhiteSpace(s))life.restaurant=s.Trim();entry.text=life.restaurant;Persist();});
         Heading(card,$"累计服务 {life.sales} 位   ·   口碑 "+(life.reviews==0?"待评价":((float)life.stars/life.reviews).ToString("0.0")+" / 5"),19,Ink,109,172,441,42);
-        for(int j=0;j<3;j++)
+        for(int j=0;j<TableCount;j++)
         {
             int i=j;
             var t=life.tables[j];
-            var row=Surface(card,"餐桌",Middle,0,100-j*83,682,75,Light,15);
+            var row=Surface(card,"餐桌",Middle,0,108-j*68,682,63,Light,15);
             Icon(row,t.state==Stage.Free?"InnSign":iconNames[DishId(t.dish,1)],-281,0,58);
             Heading(row,(j+1)+" 号桌   "+(t.state==Stage.Free?"空桌":clients[t.guest]),20,Ink,-124,13,224,32,TextAnchor.MiddleLeft);
-            Label(row,Controls.Caption(TicketNote(t)),17,Wood,-45,-15,382,32,TextAnchor.MiddleLeft);
+            Label(row,TicketNote(t),17,Wood,-45,-15,382,32,TextAnchor.MiddleLeft);
             bool carry=t.state==Stage.Waiting && BestFood(t)>0;
             Action(row,carry?(serving==j?"放回餐盘":"端菜上桌"):"查看餐桌",219,0,178,45,()=>{
                 if(carry){serving=serving==i?-1:i;Back();return;}
@@ -174,17 +181,19 @@ public sealed partial class FarmInterface
         }
         bool close=life.tables.All(t=>t.state==Stage.Free);
         string label=orders.Completed<1?"交付第一单后开放":!Near(sign,2.4f)?"到南瓜地南侧木牌前":!life.open?"开始营业":close?"打烊结算":"停止迎客";
-        Action(card,label,0,-159,300,52,()=>{
+        Action(card,label,-138,-166,305,47,()=>{
             if(!life.open)
             {
+                life.queue=0;life.queueTime=0;Array.Clear(life.portionsSold,0,26);
                 life.open=true;life.takings=life.served=life.lost=life.expenses=life.tips=0;arrival=.4f;
                 ending=false;Back();Notice("开店啦 · 等客人坐下再到桌边按 E");
             }
-            else if(!close){ending=true;Back();Notice("已停止迎客 · 完成服务并清桌后可打烊");}
-            else {life.open=false;life.shifts++;ending=false;Open("营业结算");}
+            else if(!close){ending=true;life.queue=0;Back();Notice("已停止迎客 · 完成服务并清桌后可打烊");}
+            else {life.open=false;life.queue=0;life.shifts++;ending=false;Open("营业结算");}
             Persist();
         },Green).interactable=orders.Completed>=1 && Near(sign,2.4f);
-        Label(card,Controls.Caption("营业中可按 Tab 查看餐桌，图标显示客人想吃的菜。"),16,Wood,0,-222,695,35);
+        Action(card,"今日菜单  ·  定价",163,-166,246,47,()=>Open("今日菜单"),Gold);
+        Label(card,$"等位 {life.queue} 人   ·   本场已服务 {life.served} 人   ·   菜单调整只影响新订单",16,Wood,0,-216,690,36);
     }
     bool ending {get=>life.ending; set=>life.ending=value;}
     void Report(RectTransform card)
@@ -200,7 +209,7 @@ public sealed partial class FarmInterface
         {
             case Stage.Free:return "等待开席";
             case Stage.Walking:return "客人正在入座";
-            case Stage.Arrived:return "走近按 E 听取点单";
+            case Stage.Arrived:return Controls.Caption("走近按 E 接单")+"   "+Mathf.CeilToInt(96-t.elapsed)+" 秒";
             case Stage.Waiting:return DishTitle(t.dish)+" ×"+t.portions+"    还剩 "+Mathf.CeilToInt(t.patience)+" 秒";
             case Stage.Eating:return "正在享用 · "+t.rating+" 星";
             case Stage.Leaving:return t.rating==0?"等太久了，客人离开了":"已付款 "+t.bill+" 金币";
@@ -213,10 +222,10 @@ public sealed partial class FarmInterface
         bool near=Near(tables[focusTable],2.26f);
         Icon(card,iconNames[DishId(t.dish,1)],0,122,106);
         Heading(card,clients[t.guest]+"   ·   "+DishTitle(t.dish)+" ×"+t.portions,26,Ink,0,37,657,47);
-        Label(card,TicketNote(t)+"\n"+new[]{"我不赶时间，清爽些就好。","我想尝个甜的，能快一点吗？","今天干活多，给我来两份。","做得好，小费少不了！","想尝尝你家的地方菜。","我很在意味道和摆盘。"}[t.guest],20,Wood,0,-36,687,81);
+        Label(card,TicketNote(t)+"\n"+(t.guest==1 && preferred[t.dish]!=1?"来一份今天的推荐吧。":new[]{"我不赶时间，清爽些就好。","我想尝个甜的，能快一点吗？","今天干活多，给我来两份。","做得好，小费少不了！","想尝尝你家的地方菜。","我很在意味道和摆盘。"}[t.guest]),20,Wood,0,-36,687,81);
         bool accept=t.state==Stage.Arrived;
         Action(card,!near?"请走到桌旁":accept?"接下点单":BestFood(t)==0?"请先制作料理":"端给客人",0,-141,237,52,()=>{
-            if(accept){t.state=Stage.Waiting; t.patience=(t.guest==1?125:t.guest==0?300:210)+(Improved(3)?65:0);Persist();Back();}
+            if(accept){t.state=Stage.Waiting; t.patience=Patience(t);Persist();Back();}
             else Serve(focusTable);
         },Green).interactable=near && (accept || (t.state==Stage.Waiting && BestFood(t)>0));
         Label(card,Controls.Caption("优先端出最高品质的同款料理，按 Tab 查看已接点单。"),16,Wood,0,-214,663,36);
@@ -230,7 +239,8 @@ public sealed partial class FarmInterface
         counts[DishId(t.dish,grade)]-=t.portions;
         t.rating=Mathf.Clamp(grade+2+(t.patience>110?1:0)-(t.guest==5?1:0),1,5);
         t.tip=t.rating>=4?(t.guest==3?16:7)+Mathf.Min(8,DecorationCount):0;
-        t.bill=(33+grade*8+(t.dish>=6?11:0)+(t.dish==life.signature+6 && life.signature>=0?16:0))*t.portions+t.tip;
+        t.bill=((t.quoted>0?t.quoted:Fair(t.dish))+grade*8+(t.dish==life.signature+6 && life.signature>=0?16:0))*t.portions+t.tip;
+        life.portionsSold[t.dish]+=t.portions;
         t.state=Stage.Eating;t.elapsed=0;
         serving=-1;
         SyncGuest(i);Persist();Back();
@@ -242,9 +252,8 @@ public sealed partial class FarmInterface
         var t=life.tables[i]=new Ticket{guest=(life.reviews+i+life.shifts)%6,state=Stage.Walking};
         if(NeedsCritic && !life.tables.Any(q=>q!=t && q.guest==5 && q.state!=Stage.Free)) t.guest=5;
         t.portions=t.guest==2?2:1;
-        int dish=favourites[t.guest];
-        t.dish=orders.Unlocked(classics[dish])?dish:0;
-        if(life.signature>=0 && (t.guest==5 || t.guest==4)) t.dish=6+life.signature;
+        t.dish=ChooseDish(t.guest,i);
+        t.quoted=Price(t.dish);
         SyncGuest(i);Persist();
     }
     void SyncGuest(int i)
@@ -286,12 +295,16 @@ public sealed partial class FarmInterface
 
     void TickService(float dt)
     {
-        for(int i=0;i<3;i++)
+        for(int i=0;i<TableCount;i++)
         {
             var t=life.tables[i];
             if(t.state==Stage.Free)continue;
             t.elapsed+=dt;
-            if(t.state==Stage.Walking && t.elapsed>5.6f)t.state=Stage.Arrived;
+            if(t.state==Stage.Walking && t.elapsed>5.6f){t.state=Stage.Arrived;t.elapsed=0;}
+            if(t.state==Stage.Arrived && life.assistant && t.elapsed>4)
+            {t.state=Stage.Waiting;t.patience=Patience(t);Persist();}
+            if(t.state==Stage.Arrived && t.elapsed>=96){t.state=Stage.Leaving;t.elapsed=0;life.lost++;Persist();Notice("无人接单，客人离开了");}
+            if(t.state==Stage.Dirty && life.assistant && t.elapsed>=9){t.state=Stage.Free;SyncGuest(i);Persist();}
             if(t.state==Stage.Waiting && (t.patience-=dt)<=0)
             {
                 if(serving==i)serving=-1;
@@ -316,9 +329,19 @@ public sealed partial class FarmInterface
             }
             PositionGuest(i);
         }
-        if(ending || (arrival-=dt)>0)return;
-        int vacant=Array.FindIndex(life.tables,t=>t.state==Stage.Free);
-        if(vacant>=0){Invite(vacant);arrival=28;}
+        if(ending)return;
+        arrival-=dt;
+        int vacant=Array.FindIndex(life.tables,0,TableCount,t=>t.state==Stage.Free);
+        if(life.queue>0 && vacant>=0)
+        {
+            life.queue--;life.queueTime=0;Invite(vacant);return;
+        }
+        if(life.queue>0 && (life.queueTime+=dt)>68)
+        {life.queueTime=0;life.queue--;life.lost++;Notice("有位等位客人离开了");}
+        if(arrival>0)return;
+        arrival=28;
+        if(vacant>=0)Invite(vacant);
+        else if(life.queue<3)life.queue++;
     }
     void TickVillage()
     {
@@ -330,7 +353,7 @@ public sealed partial class FarmInterface
         if(active && Near(sign,2.35f))Offer(sign.position,"庭院餐厅 · 营业管理",()=>Open("庭院餐厅"));
         sessionText.text=Controls.Name(FarmKey.Book)+(life.open?"  餐厅 · "+life.served+" 单  "+life.takings+" 金":"    村庄手册");
         FollowRoute();
-        for(int j=0;j<3;j++)
+        for(int j=0;j<TableCount;j++)
         {
             int i=j;
             var t=life.tables[i];
