@@ -4,7 +4,7 @@ using UnityEngine;
 // exchange inventory, after the entire visit finishes without interruption.
 public sealed class PastureVisit
 {
-    public enum Action { Feed, Collect, Milk, Refill }
+    public enum Action { Feed, Collect, Milk, Refill, Brush, Shear }
     public readonly Action Job;
     public readonly PastureAnimal Animal;
     public string Interruption { get; private set; }
@@ -12,6 +12,7 @@ public sealed class PastureVisit
     public float Progress => Mathf.Clamp01(elapsed/duration);
     public string Caption => Interruption!=null ? "收起工具" : !arrived ? "走近一点…" :
         Job==Action.Collect ? "轻轻捡起鸡蛋" : Job==Action.Milk ? "挤牛奶" :
+        Job==Action.Brush ? "轻梳被毛" : Job==Action.Shear ? "梳取羊毛" :
         Job==Action.Refill ? "装取饲料" : "撒下饲料";
 
     readonly FarmhouseWalkthrough player;
@@ -48,13 +49,13 @@ public sealed class PastureVisit
         fov=camera.fieldOfView;
         duration=job==Action.Milk?4.85f:job==Action.Feed?3.38f:2.78f;
         if (animal) animal.Attend(true,job==Action.Feed);
-        if (job==Action.Milk)
+        if (job==Action.Milk || job==Action.Shear || job==Action.Brush)
         {
             var side=Flat(animal.transform.right).normalized;
             if (Vector3.Dot(side,hero.position-animal.transform.position)<0) side=-side;
             face=-side;
             focus=animal.transform.position-animal.transform.forward*.10f;
-            destination=focus+side*.871f;
+            destination=focus+side*(job==Action.Milk?.871f:Mathf.Clamp(.43f+animal.Size*.45f,.54f,.96f));
         }
         else if (job==Action.Collect)
         {
@@ -143,20 +144,29 @@ public sealed class PastureVisit
         var center=hero.position+face*.45f+Vector3.up*.84f;
         Vector3 best=Vector3.zero;
         float merit=float.NegativeInfinity;
-        float preferred=Job==Action.Milk ? Mathf.Sign(Vector3.Dot(hero.right,Animal.transform.forward)) : 1;
-        for(int i=0;i<4;i++)
+        float preferred=Animal && Job!=Action.Feed ? Mathf.Sign(Vector3.Dot(hero.right,Animal.transform.forward)) : 1;
+        for(int i=0;i<8;i++)
         {
             float sign=(i%2==0?1:-1)*preferred;
-            var offset=Job==Action.Milk
+            var offset=Animal && Job!=Action.Feed
                 ? hero.right*sign*(i<2?2.18f:1.75f)+Vector3.up*.185f-face*(i<2?1.73f:1.99f)
                 : hero.right*sign*2.63f+Vector3.up*.42f+face*(i<2?.19f:-1.13f);
+            if(i>=4)offset=hero.right*sign*2.12f+Vector3.up*(i<6?.72f:1.12f)-face*.43f;
             float room=offset.magnitude;
             foreach (var hit in Physics.SphereCastAll(center,.12f,offset.normalized,room,~0,QueryTriggerInteraction.Ignore))
             {
                 if (hit.transform.IsChildOf(hero) || (Animal && hit.transform.IsChildOf(Animal.transform))) continue;
                 room=Mathf.Min(room,hit.distance);
             }
-            float score=Mathf.Min(room,2.35f)-i*.15f;
+            // The center ray can clear an upright while it still hides a hand or the animal.
+            float score=Mathf.Min(room,2.35f)-i*.05f;
+            var eye=center+offset.normalized*Mathf.Min(room,2.65f);
+            for(int j=-1;j<=1;j++)
+            {
+                Vector3 sight=eye-(center+face*(j*.43f));
+                foreach(var hit in Physics.SphereCastAll(eye,.135f,-sight.normalized,sight.magnitude,~0,QueryTriggerInteraction.Ignore))
+                    if(!hit.transform.IsChildOf(hero) && !(Animal && hit.transform.IsChildOf(Animal.transform)))score-=2;
+            }
             if (score<=merit) continue;
             best=offset.normalized*Mathf.Clamp(room-.06f,1.53f,2.68f);
             merit=score;
@@ -169,7 +179,7 @@ public sealed class PastureVisit
         if (!arrived) return;
         motion.Sample(elapsed,blend,Interruption!=null);
         var center=hero.position+face*(Job==Action.Feed?.69f:.45f)
-            +Vector3.up*(Job==Action.Milk?.761f:Job==Action.Feed?.798f:1.071f);
+            +Vector3.up*(Job==Action.Shear || Job==Action.Brush?.73f:Job==Action.Milk?.761f:Job==Action.Feed?.798f:1.071f);
         var start=hero.TransformPoint(eyeStart);
         var eye=camera.transform;
         eye.position=center+Vector3.Slerp(start-center,view,blend);

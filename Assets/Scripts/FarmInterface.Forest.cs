@@ -60,6 +60,7 @@ public sealed partial class FarmInterface
         life.clues=finds.Count(f=>f.Treasure && Opened(f));
         crate.position=BoxPoint(life.boxX,life.boxZ)+Vector3.up*.114f;
         footbridge.gameObject.SetActive(life.bridge);
+        LoadFestival();
         waypoint=null;stockPage=0;withdraw=false;
         for(int i=0;i<life.decor.Length;i++)PlaceDecoration(i);
     }

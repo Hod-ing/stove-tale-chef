@@ -94,7 +94,7 @@ public sealed partial class FarmInterface
     Lesson lesson;
     static readonly string[] directions={
         "按住左键，按箭头方向快速划动翻锅","等颜色金黄、指针进入绿区，点击翻面",
-        "依次点击下料，火候落在绿区得分更高","按住加压，松开排气，保持在绿区",
+        "按住左键煨汤，松开后等余温进入绿区","按住加压，松开排气，保持在绿区",
         "按 A / D 翻转烤串，空格确认熟度","按住左键来回揉面，再按空格入炉",
         "按住左键倒入，液面到绿区时松手","点击下方指定的餐盘位置完成摆盘"
     };
@@ -164,12 +164,18 @@ public sealed partial class FarmInterface
                 submit=r.gauge>=.83f;
                 break;
             case Method.Pan:
-            case Method.Stew:
                 r.gauge=Mathf.PingPong(r.time*.57f,1);
                 submit=down && r.time>.15f;
-                label=m==Method.Pan?new[]{"煎至金黄","翻面再煎","起锅装盘"}[r.step]:
-                    new[]{"放入"+items[recipe.a],"加入"+items[recipe.b],"小火收汁"}[r.step];
+                label=new[]{"煎至金黄","翻面再煎","起锅装盘"}[r.step];
                 r.food.color=Color.Lerp(Color.white,new Color(.85f,.49f,.22f),r.gauge);
+                break;
+            case Method.Stew:
+                // The pot retains heat after the flame is turned off.
+                if(hold){r.held=true;r.stroke=Mathf.MoveTowards(r.stroke,.54f,dt*.91f);}
+                else r.stroke=Mathf.MoveTowards(r.stroke,0,dt*1.45f);
+                r.gauge=Mathf.Min(1,r.gauge+r.stroke*dt);
+                label=new[]{"放入"+items[recipe.a],"加入"+items[recipe.b],"小火收汁"}[r.step];
+                submit=r.held && !hold && r.stroke==0;
                 break;
             case Method.Steam:
                 r.gauge=Mathf.Clamp01(r.gauge+(hold?.69f:-.46f)*dt);
@@ -216,6 +222,11 @@ public sealed partial class FarmInterface
         ConsumeWashed(b,Mathf.Max(0,washed[b]-counts[b]));
         bool found=index>=0 && life.mastery[index]++==0;
         if(found) life.discoveries++;
+        if(index>=0 && score>=65)
+        {
+            AdvanceFestival(1);
+            if(index==life.goal)AdvanceFestival(3);
+        }
         if(index>=0)life.chefXP+=found?24:6;
         first=second=-1;
         Persist();

@@ -5,7 +5,7 @@ using UnityEngine;
 
 public sealed class GardenPlots : MonoBehaviour
 {
-    const string SaveKey = "KitchenStory.UI.Garden";
+    string SaveKey=>ui.Save+"Garden";
     static readonly string[] Anchors = { "Carrot", "Tomato stake", "Cabbage head", "Pumpkin stem" };
     static readonly int[] Produce = { 0, 8, 10, 11 };
 

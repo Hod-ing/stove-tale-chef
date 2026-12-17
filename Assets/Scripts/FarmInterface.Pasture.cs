@@ -149,7 +149,7 @@ public sealed partial class FarmInterface
         if (job==Job.Collect && laying!=0) return;
         if (job==Job.Milk && (!animal || animal.Kind!=Kind.Cow || milking!=0)) return;
         if (job==Job.Refill && counts[KitchenOrders.Feed]!=0) return;
-        if (job!=Job.Feed && !CanGather()) return;
+        if (job!=Job.Feed && job!=Job.Brush && !CanGather()) return;
         restoreCan=garden && garden.HasCan;
         if (restoreCan) garden.ToggleCan();
         player.MenusOpen=true;
@@ -183,6 +183,17 @@ public sealed partial class FarmInterface
 
     string SettleVisit(Job job, PastureAnimal a)
     {
+        if(job==Job.Brush && a && life.brushed[(int)a.Kind]!=life.day)
+        {
+            int i=(int)a.Kind;
+            life.brushed[i]=life.day;life.bond[i]++;
+            return life.petNames[i]+"舒服地眯起了眼睛 · 好感 +1";
+        }
+        if(job==Job.Shear && a && a.Kind==Kind.Sheep && life.sheared!=life.day && TryAddItem(40))
+        {
+            life.sheared=life.day;BondBonus(1,40);
+            return "已收好羊毛 · 可用来修桥";
+        }
         if (job==Job.Collect && laying==0 && TryAddItem(KitchenOrders.Egg))
         {
             BondBonus(2,21);

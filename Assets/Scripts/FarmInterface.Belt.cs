@@ -166,11 +166,12 @@ public sealed partial class FarmInterface
     void BagBar(RectTransform card)
     {
         var strip=Surface(card,"快捷栏",Middle,0,-226,765,74,Pine,17,3,1);
-        Label(strip,$"容量 {UsedSlots()}/{capacity}\n"+(swapSource==Empty?"点物品交换":"再点一格"),16,Cream,-307,0,136,58);
+        Label(strip,$"容量 {UsedSlots()}/{capacity}\n"+(swapSource==Empty?"拖动或点击":"再点一格"),16,Cream,-307,0,136,58);
         for(int i=0;i<6;i++)
         {
             int k=belt[i],addr=-i-2;
             var tile=Action(strip,"",-194+i*83,0,75,57,()=>ChooseSlot(addr),swapSource==addr?Gold:Cream).transform;
+            DragTarget(tile,addr);
             if (k>=0)
             {
                 Icon(tile,StockIcon(Item(k),Grade(k)),0,0,46);

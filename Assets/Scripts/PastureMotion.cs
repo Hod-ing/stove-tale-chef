@@ -41,7 +41,7 @@ sealed class PastureMotion
 
     readonly Job job;
     readonly PastureAnimal animal;
-    readonly Transform hero,hips,spine,neck,egg,props,scoop,mix,pail,milk,stream;
+    readonly Transform hero,hips,spine,neck,egg,props,scoop,mix,pail,milk,stream,comb;
     readonly Limb left,right,legL,legR;
     readonly Transform[] grain;
     readonly Vector3[] launch;
@@ -77,6 +77,7 @@ sealed class PastureMotion
             var material=mix.GetComponentInChildren<MeshRenderer>(true).sharedMaterial;
             for(int i=0;i<grain.Length;i++) grain[i]=Drop(material);
         }
+        if(job==Job.Shear || job==Job.Brush)comb=PastureVisit.Prop(job==Job.Shear?"WoolComb":"GroomingBrush",props);
         if (job==Job.Milk)
         {
             pail=PastureVisit.Prop("MilkPail",props);
@@ -101,7 +102,7 @@ sealed class PastureMotion
     public void Sample(float t,float w,bool cancelled)
     {
         props.gameObject.SetActive(w>.015f);
-        bool low=job==Job.Milk;
+        bool low=job==Job.Milk || (comb && animal.Size<.76f);
         bool feed=job==Job.Feed;
         float reach=Ease(.29f,.96f,t)*(1-Ease(low?3.74f:1.39f,low?4.44f:2.18f,t));
         float pull=low ? Mathf.Sin((t-1.1f)*Mathf.PI*3.4f) : 0;
@@ -121,7 +122,15 @@ sealed class PastureMotion
         Plant(legR,1);
 
         Vector3 handL,handR;
-        if (low)
+        if(comb)
+        {
+            float height=Mathf.Clamp(animal.Size*1.04f,.28f,1.06f);
+            float sweep=Mathf.Sin((t-.72f)*8.6f);
+            float travel=Ease(.24f,.69f,t)*(1-Ease(2.06f,2.58f,t));
+            handL=Point(-.135f,height+.09f,.42f);
+            handR=Vector3.Lerp(Point(.21f,height+.17f,.24f),Point(.073f+.102f*sweep,height+.044f+.035f*Mathf.Cos(t*8.6f),.5f),travel);
+        }
+        else if (low)
         {
             handL=Point(-.076f,.343f+.037f*pull,.383f);
             handR=Point(.076f,.343f-.037f*pull,.383f);
@@ -145,7 +154,13 @@ sealed class PastureMotion
         }
         Arm(left,-1,handL);
         Arm(right,1,handR);
-        if (job==Job.Collect)
+        if(comb)
+        {
+            comb.SetPositionAndRotation(right.Palm+hero.forward*.028f-hero.up*.041f,
+                hero.rotation*Quaternion.Euler(-8,7*Mathf.Sin(t*8.6f),0));
+            comb.localScale=Vector3.one*.74f*w;
+        }
+        else if (job==Job.Collect)
         {
             float lift=Ease(1.16f,1.58f,t)*(cancelled?w:1);
             var palms=(left.Palm+right.Palm)*.5f;

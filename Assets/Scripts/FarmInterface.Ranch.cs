@@ -11,7 +11,7 @@ public sealed partial class FarmInterface
         foreach(var a in pasture.Herd)
         {
             if(a.Kind==Kind.Sheep && sheepRest>0 && life.sheared!=life.day && Near(a.transform,2.24f))
-                Offer(a.transform.position,"剪下柔软的羊毛",()=>CollectFarm(40),-.4f);
+                Offer(a.transform.position,"剪下柔软的羊毛",()=>BeginCare(PastureVisit.Action.Shear,a),-.4f);
             if(a.Kind!=Kind.Pig)continue;
             a.Guide=life.pigWalk;
             if(Level<3 || life.foundTruffle==life.day)continue;
@@ -61,8 +61,11 @@ public sealed partial class FarmInterface
             bool ready=life.brushed[i]!=life.day;
             Action(row,ready?"梳毛":"已梳理",251,0,139,43,()=>{
                 if(!ready)return;
-                if(!pasture.Herd.Any(a=>(int)a.Kind==i && Near(a.transform,3f))){Back();Notice("靠近"+life.petNames[i]+"再梳毛");return;}
-                life.brushed[i]=life.day;life.bond[i]++;Persist();Open("牧场手账");
+                var nearest=pasture.Herd.Where(a=>(int)a.Kind==i && Near(a.transform,2.55f))
+                    .OrderBy(a=>(a.transform.position-player.transform.position).sqrMagnitude).FirstOrDefault();
+                Back();
+                if(!nearest || nearest.Guide){Notice("请在牧场靠近"+life.petNames[i]+"再梳毛");return;}
+                BeginCare(PastureVisit.Action.Brush,nearest);
             },ready?Green:Light);
         }
         Action(card,life.hatch>0?life.hatch>=160?"小鸡已长大":"小鸡成长 "+(int)(life.hatch/1.6f)+"%":"孵化鸡蛋 ×1",-174,-154,310,53,()=>{

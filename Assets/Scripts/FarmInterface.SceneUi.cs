@@ -52,8 +52,21 @@ public sealed partial class FarmInterface
                 "MasterChef","WaterCan","Bin","Basket","OrchardCottage","OrchardFrame"})
                 Check(probe.skin[key],key+" 图标缺失");
 
-            foreach(string id in new[]{"Porcini","TrailChest","ChestTop","AcornCaster","Footbridge","GardenFlowers","Picket","LoreBook","AppleCrate","Pathstone","OldMine","Pantry","WildHerb","BerryBush","RiverPerch","Compost","Apiary","Chick","Duck","Lamplight","Butterfly","Honeybee","RiverPrawn","RedCrab","FishingBoot","DriftBottle","Freshwater0","Freshwater1","Freshwater2","Freshwater3","Freshwater4","Freshwater5"})
+            foreach(string id in new[]{"Porcini","TrailChest","ChestTop","AcornCaster","OrchardShelter","GroomingBrush","WoolComb","HarvestBanquet","GoldenChef","FestivalLights","GoldBand","Footbridge","GardenFlowers","Picket","LoreBook","AppleCrate","Pathstone","OldMine","Pantry","WildHerb","BerryBush","RiverPerch","Compost","Apiary","Chick","Duck","Lamplight","Butterfly","Honeybee","RiverPrawn","RedCrab","FishingBoot","DriftBottle","Freshwater0","Freshwater1","Freshwater2","Freshwater3","Freshwater4","Freshwater5"})
                 Check(Resources.Load<GameObject>("Pasture/"+id),id+" 缺少模型");
+            Check(SlotKey(0)=="KitchenStory.UI." && SlotKey(0)!=SlotKey(1) && SlotKey(1)!=SlotKey(2),"存档键冲突");
+            Check(events.Length==targets.Length && events.Length==duration.Length,"庆典配置有遗漏");
+            var story=new VillageLife{chapters=5,accepted=true,signature=0};
+            probe.life=story;
+            probe.orders=new KitchenOrders(probe.counts,probe.chopped,4);
+            Check(probe.Level==10 && !probe.Master && !probe.ChapterReady,"未备菜提前通关");
+            probe.counts[4]=probe.counts[27]=probe.counts[56]=1;
+            Check(probe.ChapterReady,"三道菜齐备仍不能开席");
+            story.open=true;
+            Check(!probe.ChapterReady,"餐厅营业中不可开席");
+            story.open=false;story.chapters=6;story.accepted=false;
+            Check(probe.Master && !probe.ChapterReady && probe.Level==10,"结局可被重复领取");
+            probe.life=null;Array.Clear(probe.counts,0,probe.counts.Length);
             var pier=new Vector3(-12.83f,.325f,2.59f);
             var woods=new Vector3(1,0,-27);
             var deep=new Vector3(-2,2,-42);

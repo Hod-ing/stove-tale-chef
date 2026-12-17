@@ -90,6 +90,8 @@ public sealed partial class FarmInterface
 
     void ServiceHud()
     {
+        challengeText=Heading(Surface(hud,"庆典",new Vector2(0,1),155,-275,260,44,Pine,16),"",16,Cream,0,0,248,36);
+        challengeText.transform.parent.gameObject.SetActive(false);
         clock=Heading(Surface(hud,"日历",new Vector2(0,1),155,-224,260,44,Pine,16),Hour,16,Cream,0,0,248,36);
         var journal=Surface(hud,"村庄手册",new Vector2(0,1),141,-167,232,53,Pine,17);
         sessionText=Heading(journal,"Tab    村庄手册",17,Cream,0,0,221,46);
@@ -106,6 +108,8 @@ public sealed partial class FarmInterface
     {
         switch(name)
         {
+            case "村庄庆典": EventsPage(card); break;
+            case "灯火夜市": MarketPage(card); break;
             case "林中手记": Journal(card); break;
             case "储藏室": StoreRoom(card); break;
             case "升级工坊": Upgrades(card); break;
@@ -135,7 +139,8 @@ public sealed partial class FarmInterface
             cell.GetComponentInChildren<Text>().rectTransform.anchoredPosition=Vector2.right*26;
             Icon(cell.transform,icons[j],-69,0,50);
         }
-        Label(card,"屋前储藏室可存取或出售物品   ·   按 G 布置餐厅东边的小花园",17,Wood,0,-176,698,38);
+        Action(card,"村庄庆典",-176,-181,279,48,()=>Open("村庄庆典"),Green);
+        Action(card,"灯火夜市",176,-181,279,48,()=>Open("灯火夜市"),Gold);
     }
 
     int DishId(int recipe,int grade)=>recipe<6?classics[recipe].Dish(grade):VillageLife.Result(recipe-6,grade);
@@ -146,18 +151,11 @@ public sealed partial class FarmInterface
         return 0;
     }
     bool Near(Transform target,float range=2f)=>target && Vector3.Distance(player.transform.position,target.position)<range;
-    string AfterHint()=>life.open?"Tab · 查看点单":life.sales==0?"南瓜地外 · 开店":"Tab · 庭院餐厅";
-    void AfterStory(RectTransform card)
-    {
-        Icon(card,"InnSign",0,124,113);
-        Heading(card,"第五章   ·   我的第一家餐厅",29,Ink,0,23,695,56);
-        Label(card,"去南瓜地南侧的黑板旁开店，招待第一位客人。\n累计服务 "+life.sales+" 人    ·    研发 "+life.discoveries+" 道新菜",20,Wood,0,-62,697,89);
-        Action(card,"庭院餐厅",-118,-161,208,51,()=>Open("庭院餐厅"),Green);
-        Action(card,"回看授勋",118,-161,208,51,()=>Open("大厨授勋"));
-    }
     void Service(RectTransform card)
     {
-        Heading(card,$"累计服务 {life.sales} 位   ·   口碑 "+(life.reviews==0?"待评价":((float)life.stars/life.reviews).ToString("0.0")+" / 5"),20,Ink,0,172,618,42);
+        var entry=Entry(card,life.restaurant,-225,172,201,8);
+        entry.onEndEdit.AddListener(s=>{if(!string.IsNullOrWhiteSpace(s))life.restaurant=s.Trim();entry.text=life.restaurant;Persist();});
+        Heading(card,$"累计服务 {life.sales} 位   ·   口碑 "+(life.reviews==0?"待评价":((float)life.stars/life.reviews).ToString("0.0")+" / 5"),19,Ink,109,172,441,42);
         for(int j=0;j<3;j++)
         {
             int i=j;
@@ -240,6 +238,7 @@ public sealed partial class FarmInterface
     void Invite(int i)
     {
         var t=life.tables[i]=new Ticket{guest=(life.reviews+i+life.shifts)%6,state=Stage.Walking};
+        if(NeedsCritic && !life.tables.Any(q=>q!=t && q.guest==5 && q.state!=Stage.Free)) t.guest=5;
         t.portions=t.guest==2?2:1;
         int dish=favourites[t.guest];
         t.dish=orders.Unlocked(classics[dish])?dish:0;
@@ -299,6 +298,9 @@ public sealed partial class FarmInterface
             if(t.state==Stage.Eating && t.elapsed>5)
             {
                 coins+=t.bill;life.takings+=t.bill;life.tips+=t.tip;life.reviews++;life.stars+=t.rating;
+                if(t.rating>=4)life.goodReviews++;
+                if(NeedsCritic && t.guest==5 && t.rating>=4 && t.dish==6+life.signature)life.critic=true;
+                if(t.rating>=4)AdvanceFestival(2);
                 life.served++;life.sales++;life.chefXP+=t.rating*3;
                 t.state=Stage.Leaving;t.elapsed=0;
                 Persist();feedback.PlayOneShot(bell,soundVolume);
@@ -319,6 +321,7 @@ public sealed partial class FarmInterface
     {
         TickSeasons();
         Explore();
+        TickFestival();
         bool active=CanApproachBoard;
         if(life.open) TickService(Time.deltaTime);
         if(active && Near(sign,2.35f))Offer(sign.position,"庭院餐厅 · 营业管理",()=>Open("庭院餐厅"));

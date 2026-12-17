@@ -19,6 +19,7 @@ public sealed partial class FarmInterface
     Transform beeYard,duck,duckNest,petChick;
     readonly Transform[] wildlife=new Transform[16];
     Transform rainbow;
+    Mesh mote;
     float autosave;
     string Hour=>$"第 {life.day} 天   {(int)life.hour:00}:{(int)(life.hour%1*60):00}   {skies[(int)Today]}";
     bool InsideHome
@@ -39,7 +40,15 @@ public sealed partial class FarmInterface
         var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=area;
         var render=ps.GetComponent<ParticleSystemRenderer>();
         render.sharedMaterial=new Material(Shader.Find("Sprites/Default"));
-        render.renderMode=ParticleSystemRenderMode.Mesh;render.mesh=Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+        // A thousand raindrops need only eight triangles each.
+        if(!mote)
+        {
+            mote=new Mesh{name="雨滴"};
+            mote.vertices=new[]{Vector3.up*.5f,Vector3.down*.5f,Vector3.left*.5f,Vector3.forward*.5f,Vector3.right*.5f,Vector3.back*.5f};
+            mote.triangles=new[]{0,2,3,0,3,4,0,4,5,0,5,2,1,3,2,1,4,3,1,5,4,1,2,5};
+            mote.colors=Enumerable.Repeat(Color.white,6).ToArray();
+        }
+        render.renderMode=ParticleSystemRenderMode.Mesh;render.mesh=mote;
         if(gravity>0)
         {
             main.startSize3D=true;main.startSizeY=.229f;main.startSizeZ=size;
@@ -92,6 +101,19 @@ public sealed partial class FarmInterface
             for(int k=0;k<51;k++)arc.SetPosition(k,new Vector3(Mathf.Cos(k*.06283f),Mathf.Sin(k*.06283f),0)*(24-i*.46f));
         }
         rainbow.position=new Vector3(-11,1,32);
+        void Shelter(float x,float z,float size)
+        {
+            var roof=Outdoor("OrchardShelter",x,z,size);
+            for(int i=0;i<4;i++)
+            {
+                var post=roof.gameObject.AddComponent<BoxCollider>();
+                post.center=new Vector3(i%2==0?1.75f:-1.75f,1.2f,i<2?1.16f:-1.16f);
+                post.size=new Vector3(.17f,2.4f,.17f);
+            }
+        }
+        Shelter(-16.72f,-5.52f,1);
+        Shelter(-6.35f,-11.39f,.81f);
+        Shelter(14.05f,-5.97f,.64f);
         beeYard=Outdoor("Apiary",-3.02f,-4.8f,1,175,.77f,.6f,1);
         duck=Outdoor("Duck",-10,4.4f);
         duckNest=Outdoor("NestEgg",-10.67f,3.32f,1.25f);
@@ -153,6 +175,8 @@ public sealed partial class FarmInterface
         if(old!=(int)(life.hour/4))Notice("青篱村   ·   "+Hour);
         if((autosave-=dt)<=0){autosave=28;Persist();}
         if(Today==Weather.Rain && garden && garden.Irrigate(false))Persist();
+        if(pasture)foreach(var a in pasture.Herd)
+            a.Shelter=(Today==Weather.Rain || Dark) && (a.Kind==Kind.Cow || a.Kind==Kind.Hen || a.Kind==Kind.Sheep);
         clock.text=Hour;
         SetWeather(false);
         float t=Time.time;
@@ -201,7 +225,6 @@ public sealed partial class FarmInterface
         if(!CanGather() || !TryAddItem(id))return;
         if(id==39)life.honey=65;
         if(id==42)life.duckReady=-1;
-        if(id==40){life.sheared=life.day;BondBonus(1,id);}
         if(id==41){BondBonus(3,id);life.foundTruffle=life.day;life.pigWalk=false;}
         Persist();Notice(items[id]+" ×1 已入包");
     }

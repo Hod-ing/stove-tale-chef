@@ -269,6 +269,6 @@ public sealed partial class FarmInterface
         Heading(card,"长桌掌勺人  ·  米团大厨",32,Ink,0,5,640,51);
         Label(card,"“掌勺的也得坐下吃。来，这一碗给你留着呢。”\n—— 萝卜婶",20,Wood,0,-71,620,82);
         Action(card,"继续自由烹饪",0,-165,239,51,Back,Green);
-        Label(card,"四份委托已交付    ·    六道菜谱已学会",16,Wood,0,-221,590,30);
+        Label(card,"十章完结    ·    金厨帽已授予    ·    村庄继续开放",16,Wood,0,-221,590,30);
     }
 }

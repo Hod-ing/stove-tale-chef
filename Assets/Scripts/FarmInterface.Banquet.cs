@@ -1,0 +1,91 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+public sealed partial class FarmInterface
+{
+    Transform feast, headBone;
+    readonly BistroGuest[] company=new BistroGuest[5];
+    Vector3 beforeFeast;
+    Quaternion feastRotation;
+    float film,dayTime;
+    Text subtitle;
+
+    void BeginFeast()
+    {
+        Back();if(toast)toast.gameObject.SetActive(false);
+        beforeFeast=player.transform.position;feastRotation=player.transform.rotation;
+        var eye=player.eyes;
+        cameraPos=eye.transform.localPosition;cameraLook=eye.transform.localRotation;savedFov=eye.fieldOfView;
+        dayTime=life.hour;life.hour=19.85f;SetWeather(true);life.hour=dayTime;
+        market.gameObject.SetActive(false);
+        cup.gameObject.SetActive(true);chefBand.gameObject.SetActive(true);
+        player.MenusOpen=true;player.SetCursor();hud.gameObject.SetActive(false);
+        modal=Full("全村长桌宴",Color.clear);screen="全村长桌宴";
+        var captions=Surface(modal,"席间对白",new Vector2(.5f,0),0,92,841,103,Pine,23,2,1,Gold);
+        subtitle=Heading(captions,"",23,Cream,0,0,812,90);
+        var skip=Action(modal,"跳过",551,-58,133,49,EndFeast,Pine).GetComponent<RectTransform>();
+        skip.anchorMin=skip.anchorMax=new Vector2(.5f,1);
+        feast=Outdoor("HarvestBanquet",7.74f,-18.96f);
+        Transform Prop(string model,float x,float z,float y,float yaw=0)
+        {
+            var t=PastureVisit.Prop(model,feast);
+            t.SetLocalPositionAndRotation(new Vector3(x,y,z),Quaternion.Euler(0,yaw,0));return t;
+        }
+        Prop("FestivalLights",0,-1.54f,0);
+        Prop("GoldenChef",1.57f,0,.84f);
+        for(int j=0;j<3;j++)
+        {
+            var l=new GameObject("宴席灯").AddComponent<Light>();
+            l.transform.SetParent(feast,false);
+            l.transform.localPosition=new Vector3((j-1)*1.74f,2.65f,-.12f);
+            l.color=new Color(1,.7f,.4f);l.range=4.3f;l.intensity=1.7f;
+            foreach(float side in new[]{-1,1})Prop("Supper",(j-1)*1.23f,side*.354f,.83f);
+        }
+        for(int i=0;i<company.Length;i++)
+        {
+            bool far=i<3;float x=far?(i-1)*1.23f:i==3?-1.23f:1.23f;
+            var chair=Prop("BistroChair",x,far?-.87f:.87f,0,far?0:180);
+            var diner=FarmVillager.Spawn((FarmVillager.Role)(i%3),chair.position,far?0:180,player.transform);
+            diner.transform.SetParent(feast,true);
+            diner.GetComponent<Collider>().enabled=false;
+            if(i==3)diner.transform.localScale=Vector3.one*.8f;
+            var guest=company[i]=diner.gameObject.AddComponent<BistroGuest>();
+            guest.Seat=chair;guest.seated=1;guest.eating=true;
+        }
+        player.Relocate(feast.position+new Vector3(-2.38f,.013f,.15f),Quaternion.Euler(0,59,0));
+        film=0;TickFeast();
+    }
+
+    void Crown()
+    {
+        if(!playing || !Master || !chefBand)return;
+        if(!headBone)headBone=avatar.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Head);
+        // Follow the head even when the tending pose tilts the neck.
+        chefBand.SetPositionAndRotation(headBone.position+headBone.rotation*new Vector3(-.005f,.274f,.022f),headBone.rotation);
+        chefBand.localScale=new Vector3(1.45f,.82f,1.45f);
+    }
+    void TickFeast()
+    {
+        film+=Time.deltaTime;
+        if(film>14 || Input.GetKeyDown(KeyCode.Escape)){EndFeast();return;}
+        float t=Mathf.SmoothStep(0,1,film/9);
+        var camera=player.eyes;
+        camera.fieldOfView=47;
+        var point=feast.position+Vector3.Lerp(new Vector3(2.87f,3.15f,5.67f),new Vector3(-2.54f,2.19f,4.67f),t);
+        camera.transform.position=point;
+        camera.transform.LookAt(feast.position+new Vector3(-.16f-t*.53f,.95f,0));
+        subtitle.text=film<4?"阿鲤   ·   第一碗清汤鱼，是我在码头等来的。":
+            film<8?"铜扣   ·   后来每次赶集，我都想早点回村，等你开门。":
+            "萝卜婶   ·   米团大厨，别忙了。桌上这把椅子是给你留的。";
+    }
+    void EndFeast()
+    {
+        if(!feast)return;
+        Destroy(feast.gameObject);feast=null;
+        player.Relocate(beforeFeast,feastRotation);
+        player.eyes.transform.SetLocalPositionAndRotation(cameraPos,cameraLook);
+        player.eyes.fieldOfView=savedFov;
+        market.gameObject.SetActive(MarketOpen);SetWeather(true);
+        Persist();Open("大厨授勋");
+    }
+}

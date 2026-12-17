@@ -11,7 +11,7 @@ public sealed partial class FarmInterface
     Transform restBench;
 
     int Experience => (orders?.Experience ?? 0) + choppingExperience + trailXP + (life?.chefXP??0);
-    internal int Level => Mathf.Min(4, 1 + (orders?.Completed ?? 0));
+    internal int Level => Mathf.Min(10,1+(orders?.Completed??0)+(orders!=null && orders.Chef?(life?.chapters??0):0));
     int MaxStamina => 60 + (Level - 1) * 10;
 
     void LoadStamina(bool resume)

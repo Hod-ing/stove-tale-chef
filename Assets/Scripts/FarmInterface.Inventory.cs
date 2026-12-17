@@ -138,6 +138,7 @@ public sealed partial class FarmInterface
             tiles[n].raycastTarget=true;
             var btn=tile.gameObject.AddComponent<Button>();
             btn.targetGraphic=tiles[n];
+            if(!binMode)DragTarget(tile,Key(item,q));
             btn.onClick.AddListener(()=>{ if(binMode) Select(n); else ChooseSlot(Key(item,q)); });
         }
         if(entries.Count>0) Select(index);
@@ -161,6 +162,11 @@ public sealed partial class FarmInterface
             item>=FirstSeed && item<FirstSeed+SeedStock.Length?"到空菜地按 E 播种":
             binMode?"厨余处理 · 丢弃后无法恢复":
             WashedCount(item)>0 ? $"已洗 {WashedCount(item)} · 未洗 {UnwashedCount(item)}\n到砧板按 E 切配":
+            item==40?"带两份羊毛去林中修桥":
+            item==45?"在牧场手账中堆肥":
+            item==55?"月亮、繁星、日出 · 林中灯谜":
+            item==41?"试试用松露和鸡蛋做料理":
+            item==38?"可以制饵或研发点心":
             item==KitchenOrders.Feed?"靠近家畜按 E 投喂":
             item==KitchenOrders.Egg?"可做田园煎蛋、鲜奶蒸蛋":
             item==KitchenOrders.Milk?"可做鲜奶蒸蛋、奶香南瓜羹":

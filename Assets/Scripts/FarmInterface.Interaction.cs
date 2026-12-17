@@ -31,6 +31,7 @@ public sealed partial class FarmInterface
     void LateUpdate()
     {
         if (!player) return;
+        Crown();
         if(tray && tray.gameObject.activeSelf)
         {
             if(!CanApproachBoard) {tray.gameObject.SetActive(false);avatar.Carrying=false;}

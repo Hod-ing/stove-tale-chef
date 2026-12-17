@@ -107,7 +107,7 @@ public sealed partial class FarmInterface
         bool living=id<54;
         bool record=living && life.lengths[id-46]<length;
         if(record)life.lengths[id-46]=length;
-        if(living)life.catches++;
+        if(living){life.catches++;AdvanceFestival(0);}
         Persist();
         feedback.PlayOneShot(bell,soundVolume*.6f);
         fishingPanel=Frame(canvas,"本次渔获",new Vector2(1,.5f),-198,0,351,476);

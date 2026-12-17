@@ -154,7 +154,7 @@ public sealed class PastureAnimal : MonoBehaviour
         gait=Mathf.Repeat(gait+(Mathf.Abs(Speed)*dt+Mathf.Abs(turn)*.003f)/.68f,1);
     }
 
-    public bool Guide;
+    public bool Guide,Shelter;
     bool homing;
     public void ReturnHome()
     {
@@ -236,7 +236,14 @@ public sealed class PastureAnimal : MonoBehaviour
             Retreating=false;
             Rest();
         }
-        if (!going && untilNextTrip<=0 && !aware) ChooseGoal(guest,herd,false);
+        if(Shelter && !aware && !Retreating)
+        {
+            // Keep the animal's ordinary steering and separation checks on its way to cover.
+            goal=center+new Vector2(Mathf.Clamp(position.x-center.x,-radius.x*.4f,radius.x*.4f),radius.y*.49f);
+            going=(position-goal).magnitude>.21f;
+            untilNextTrip=1;
+        }
+        else if (!going && untilNextTrip<=0 && !aware) ChooseGoal(guest,herd,false);
         if (going && (untilNextTrip<=0 || (goal-position).magnitude<.14f)) Rest();
 
         var target=goal-position;

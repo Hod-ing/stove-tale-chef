@@ -6,7 +6,10 @@ using UnityEngine.UI;
 
 public sealed partial class FarmInterface : MonoBehaviour
 {
-    const string Save = "KitchenStory.UI.";
+    const string Preferences="KitchenStory.UI.";
+    int slot;
+    internal string Save=>SlotKey(slot);
+    static string SlotKey(int i)=>i==0?Preferences:Preferences+"Slot"+i+".";
     static readonly Color Ink = new Color32(46,51,42,255);
     static readonly Color Wood = new Color32(91,79,60,255);
     static readonly Color Edge = new Color32(157,78,43,255);
@@ -98,8 +101,8 @@ public sealed partial class FarmInterface : MonoBehaviour
         if(layout) canvas=layout.StartRuntime();
         else canvas=CreateCanvas(transform);
         if (!FindObjectOfType<EventSystem>()) new GameObject("UI Event System",typeof(EventSystem),typeof(StandaloneInputModule));
-        AudioListener.volume = PlayerPrefs.GetFloat(Save+"Audio",.8f);
-        soundVolume = PlayerPrefs.GetFloat(Save+"Effects",.8f);
+        AudioListener.volume = PlayerPrefs.GetFloat(Preferences+"Audio",.8f);
+        soundVolume = PlayerPrefs.GetFloat(Preferences+"Effects",.8f);
         feedback=gameObject.AddComponent<AudioSource>();
         feedback.playOnAwake=false;
         var samples=new float[1600];
@@ -107,6 +110,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             samples[i]=Mathf.Sin(i*.31f)*Mathf.Pow(1-i/(float)samples.Length,3)*.19f;
         feedback.clip=AudioClip.Create("UI button tap",samples.Length,1,22050,false);
         feedback.clip.SetData(samples,0);
+        InstallSoundtrack();
         InstallFishing();
         InstallGarden();
         LocateKitchen();
@@ -143,6 +147,9 @@ public sealed partial class FarmInterface : MonoBehaviour
     void Update()
     {
         if(screen=="庭院布置")TickLayout();
+        UpdateSound();
+        if(feast){TickFeast();return;}
+        EventTimer();
         if(lesson!=null) { UpdateLesson(); return; }
         if(playing && !modal && !restPanel && care==null && !ChoppingActive) TickVillage();
         if (restPanel) { TickRest(Time.unscaledDeltaTime); return; }
@@ -300,6 +307,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         if(layout && layout.StyleVersion >= 3)
         {
             menu=layout.Copy(layout.MainMenu,font);
+            ChooseSave();
             Bind(menu,"开始游戏",RequestNewGame);
             Bind(menu,"继续游戏",()=>StartGame(true)).interactable=PlayerPrefs.HasKey(Save+"Game");
             Bind(menu,"设置",()=>Open("设置"));
@@ -307,6 +315,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             return;
         }
         BuildMenuLayout();
+        ChooseSave();
     }
 
     void RequestNewGame()
@@ -387,8 +396,8 @@ public sealed partial class FarmInterface : MonoBehaviour
         RefreshStamina();
         int xp=Experience;
         int level=Level;
-        experience.text=orders.Chef ? $"大厨   ·   {xp} 经验" : $"等级 {level}    {xp} 经验";
-        experienceFill.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,44*orders.Completed);
+        experience.text=Master ? $"大厨   ·   {xp} 经验" : $"等级 {level}    {xp} 经验";
+        experienceFill.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,17.6f*(orders.Completed+life.chapters));
         DrawBelt();
     }
 
@@ -398,6 +407,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         PlayerPrefs.SetInt(Save+"Game",1);
         PlayerPrefs.SetInt(Save+"Coins",coins);
         PlayerPrefs.SetInt(Save+"Delivered",orders.Completed > 0 ? 1 : 0);
+        PlayerPrefs.SetString(Save+"Summary",$"第 {life.day} 天   ·   {Level} 级   ·   {coins} 金币   ·   {life.restaurant}");
         PlayerPrefs.SetInt(Save+"Orders",orders.Completed);
         PlayerPrefs.SetInt(Save+"MerchantSalt", saltClaimed ? 1 : 0);
         PlayerPrefs.SetInt(Save+"Capacity",capacity);
@@ -461,6 +471,7 @@ public sealed partial class FarmInterface : MonoBehaviour
                 Action(card,"设置",0,-73,265,48,()=>Open("设置"));
                 Action(card,"返回主菜单",0,-149,265,50,()=>Confirm("确定返回主菜单吗？",()=>{Persist();ShowMenu();}));
                 break;
+            case "选择存档": Slots(card); break;
             case "设置": Settings(card); break;
             default: VillagePanel(name,card); break;
             case "背包": Inventory(card); break;
@@ -508,32 +519,34 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Settings(RectTransform card)
     {
-        SliderRow(card,"全局音量",130,AudioListener.volume,value =>
+        SliderRow(card,"全局音量",162,AudioListener.volume,value =>
         {
             AudioListener.volume=value;
-            PlayerPrefs.SetFloat(Save+"Audio",value);
+            PlayerPrefs.SetFloat(Preferences+"Audio",value);
         });
-        SliderRow(card,"提示音音量",63,soundVolume,value =>
+        SliderRow(card,"提示音音量",105,soundVolume,value =>
         {
             soundVolume=value;
-            PlayerPrefs.SetFloat(Save+"Effects",value);
+            PlayerPrefs.SetFloat(Preferences+"Effects",value);
         });
-        Action(card,"画面质量  "+QualitySettings.names[QualitySettings.GetQualityLevel()],0,-13,352,48,() =>
+        SliderRow(card,"背景音乐",48,musicLevel,v=>{musicLevel=v;PlayerPrefs.SetFloat(Preferences+"Music",v);});
+        SliderRow(card,"鼠标灵敏度",-9,look,v=>{look=v;PlayerPrefs.SetFloat(Preferences+"Look",v);});
+        Action(card,"画面质量  "+QualitySettings.names[QualitySettings.GetQualityLevel()],-161,-78,300,48,() =>
         {
             QualitySettings.SetQualityLevel((QualitySettings.GetQualityLevel()+1)%QualitySettings.names.Length,true);
             Open("设置");
         });
-        Action(card,"垂直同步  "+(QualitySettings.vSyncCount>0?"开启":"关闭"),0,-77,352,48,() =>
+        Action(card,"垂直同步  "+(QualitySettings.vSyncCount>0?"开启":"关闭"),161,-78,300,48,() =>
         {
             QualitySettings.vSyncCount=QualitySettings.vSyncCount>0?0:1;
             Open("设置");
         });
-        Action(card,"显示  "+(Screen.fullScreen?"全屏":"窗口"),0,-141,352,48,() =>
+        Action(card,"显示  "+(Screen.fullScreen?"全屏":"窗口"),-161,-149,300,48,() =>
         {
             Screen.fullScreen=!Screen.fullScreen;
             Open("设置");
         });
-        Action(card,"返回",0,-211,155,43,()=>{PlayerPrefs.Save(); if(playing) Open("游戏暂停"); else Back();},Green);
+        Action(card,"返回",161,-149,300,48,()=>{PlayerPrefs.Save(); if(playing) Open("游戏暂停"); else Back();},Green);
     }
 
     void SliderRow(RectTransform card,string title,float y,float start,Action<float> changed)

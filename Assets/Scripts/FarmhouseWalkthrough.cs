@@ -75,8 +75,9 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
         }
         if (!walking) return;
 
-        transform.Rotate(0, Input.GetAxis("Mouse X") * 2.5f, 0);
-        pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 2.5f, -75, 75);
+        float sensitivity=World?World.Sensitivity:2.5f;
+        transform.Rotate(0, Input.GetAxis("Mouse X") * sensitivity, 0);
+        pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * sensitivity, -75, 75);
         viewRotation = Quaternion.Euler(pitch, 0, 0);
         var move = Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical")), 1);
         StepJump(Input.GetKeyDown(KeyCode.Space),Time.deltaTime);

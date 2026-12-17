@@ -37,6 +37,7 @@ public sealed partial class FarmInterface
 
     void LayoutView(RectTransform card)
     {
+        if(!player.IsWalking){Label(card,"按 F 回到人物视角再布置庭院",22,Ink,0,0,680,62);return;}
         if(Level<2){Label(card,"完成第一份委托后可布置庭院",22,Ink,0,0,680,62);return;}
         var eye=player.eyes;
         cameraPos=eye.transform.localPosition;cameraLook=eye.transform.localRotation;savedFov=eye.fieldOfView;

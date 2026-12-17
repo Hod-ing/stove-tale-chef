@@ -58,11 +58,11 @@ public sealed partial class FarmInterface
     void TrackVillager()
     {
         if (!guide) return;
-        if (!orders.Accepted && !orders.Chef && CanApproachBoard)
+        if (CanApproachBoard && (orders.Chef?!Master && !life.accepted:!orders.Accepted))
         {
             foreach(var person in villagers)
             {
-                if (!person || person.Identity!=QuestGiver) continue;
+                if (!person || person.Identity!=(orders.Chef?Patron:QuestGiver)) continue;
                 Vector3 v=player.eyes.WorldToViewportPoint(person.Face+Vector3.up*.45f);
                 if(v.z<=0 || v.z>24 || v.x<.04f || v.x>.96f || v.y<.19f || v.y>.85f) break;
                 var rect=hud.rect;
@@ -132,6 +132,14 @@ public sealed partial class FarmInterface
         var gift=Action(card,"送礼 · "+life.friends[who],-103,-76,190,47,()=>Gift(role),Green);
         gift.interactable=life.gifted[who]!=life.day;
         Action(card,"Esc   结束交谈",-326,-76,186,47,Back,Pine);
+        if(orders.Chef && !Master && role==Patron && !life.accepted)
+        {
+            Action(card,"接下委托",322,-76,194,52,()=>{
+                life.accepted=true;Persist();Open("任务");
+            },Gold);
+            if(role==Role.Merchant)Action(card,"看看货物",116,-76,184,52,()=>SelectShopTab(false),Green);
+            return;
+        }
         if (!orders.Chef && !orders.Accepted && role==QuestGiver)
         {
             var request=orders.Current;
@@ -174,7 +182,9 @@ public sealed partial class FarmInterface
 
     string Dialogue(Role role)
     {
-        if (orders.Chef)
+        if(orders.Chef && !Master && role==Patron)return ChapterLines[life.chapters];
+        if(orders.Chef && !Master)return "米团，"+PatronName+"在等你呢。听说小馆又有新的计划了。";
+        if (Master)
             return role==Role.Aunt ? "大厨，给你留了张椅子。今天不用站在灶边吃了！" :
                 role==Role.Fisher ? "连汤底我都没剩，米团大厨，下回再来湖边坐坐。" : "大厨来了！下回宴席，我还要点那道山菌炖肉。";
         if (role==QuestGiver)
@@ -186,7 +196,7 @@ public sealed partial class FarmInterface
                     case 0: return "你就是米团吧？外婆把这间厨房的钥匙交给我了。\n村里人一直惦记她那口锅。想试着做第一单吗？";
                     case 1: return "萝卜婶说你刀工不错。陪我看看这片水面吧，\n今晚这顿饭，我想请你来做。";
                     case 2: return "今天的鱼汤卖光了！正好，我这儿还有个小客人的心愿。";
-                    default: return "还记得第一天那盘萝卜吗？今晚村里要摆长桌宴。\n有一道压桌的菜，我想交给你来做。";
+                    default: return "还记得第一天那盘萝卜吗？先给村里的长桌宴试一道菜吧。\n有一道压桌的菜，我想交给你来做。";
                 }
             }
             if (orders.Dishes(orders.Current)>0) return "我都闻见香味了！去厨房右手边的交付窗按 E，趁热上桌。";
