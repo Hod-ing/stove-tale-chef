@@ -84,13 +84,13 @@ public sealed partial class FarmInterface
 
     internal bool TryPickCrop(int item)
     {
-        if (!CanGather() || !HasStamina(HarvestCost)) return false;
+        if (!CanGather() || !HasStamina(Improved(1)?1:HarvestCost)) return false;
         if (!TryAddItem(item))
         {
             Notice("背包已满");
             return false;
         }
-        stamina -= HarvestCost;
+        stamina -= Improved(1)?1:HarvestCost;
         return true;
     }
 

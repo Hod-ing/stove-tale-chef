@@ -128,6 +128,9 @@ public sealed partial class FarmInterface
         var words=Label(card,Dialogue(role),24,Cream,0,-2,838,82,TextAnchor.MiddleLeft);
         words.lineSpacing=1.15f;
 
+        int who=(int)role;
+        var gift=Action(card,"送礼 · "+life.friends[who],-103,-76,190,47,()=>Gift(role),Green);
+        gift.interactable=life.gifted[who]!=life.day;
         Action(card,"Esc   结束交谈",-326,-76,186,47,Back,Pine);
         if (!orders.Chef && !orders.Accepted && role==QuestGiver)
         {

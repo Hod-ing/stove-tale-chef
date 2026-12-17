@@ -170,6 +170,7 @@ public sealed partial class FarmInterface
         if(Level<3 || !f.root.gameObject.activeSelf || Opened(f)) return;
         if(f.Treasure)
         {
+            life.clues++;
             opened|=1<<f.number;
             coins+=25;
             trailXP+=30;

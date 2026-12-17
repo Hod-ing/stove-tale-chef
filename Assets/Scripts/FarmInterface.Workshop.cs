@@ -208,6 +208,7 @@ public sealed partial class FarmInterface
     void FinishExperiment(int a,int b,int index,int score)
     {
         Back();
+        if(index>=0 && Improved(2))score=Mathf.Min(100,score+6);
         if(index>=0 && score<40){Notice("火候不合适 · 已保留食材");return;}
         int product=index<0?45:VillageLife.Result(index,VillageLife.Grade(score));
         if(!life.Exchange(counts,chopped,capacity,a,b,product)){Notice("请检查材料和背包空间 · 未扣料");return;}

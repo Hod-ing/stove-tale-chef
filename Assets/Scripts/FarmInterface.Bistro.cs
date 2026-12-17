@@ -106,6 +106,11 @@ public sealed partial class FarmInterface
     {
         switch(name)
         {
+            case "林中手记": Journal(card); break;
+            case "储藏室": StoreRoom(card); break;
+            case "升级工坊": Upgrades(card); break;
+            case "庭院布置": LayoutView(card); break;
+            case "村庄地图": WorldMap(card); break;
             case "鱼类图鉴": FishBook(card); break;
             case "牧场手账": RanchBook(card); break;
             case "村庄手册": Handbook(card); break;
@@ -116,12 +121,12 @@ public sealed partial class FarmInterface
     }
     void Handbook(RectTransform card)
     {
-        string[] names={"庭院餐厅","菜谱","任务","背包","商店","设置","鱼类图鉴","牧场手账","睡到明早"};
-        string[] icons={"InnSign","Cookbook","Order","Basket","Market","Gear","Koi","Wool","HoneyMilk"};
+        string[] names={"庭院餐厅","菜谱","任务","背包","商店","设置","鱼类图鉴","牧场手账","睡到明早","村庄地图","庭院布置","升级工坊"};
+        string[] icons={"InnSign","Cookbook","Order","Basket","Market","Gear","Koi","Wool","HoneyMilk","Order","InnSign","Skillet"};
         for(int j=0;j<names.Length;j++)
         {
             string dest=names[j];
-            var cell=Action(card,dest,(j%3-1)*232,125-j/3*91,216,73,()=>{
+            var cell=Action(card,dest,(j%3-1)*232,138-j/3*81,216,69,()=>{
                 if(dest!="睡到明早")SwitchModule(dest);
                 else if(!InsideHome && !NearBench())Confirm("需要回厨房才能睡觉。",Back);
                 else if(life.open)Confirm("先在庭院餐厅打烊，再休息吧。",Back);
@@ -130,7 +135,7 @@ public sealed partial class FarmInterface
             cell.GetComponentInChildren<Text>().rectTransform.anchoredPosition=Vector2.right*26;
             Icon(cell.transform,icons[j],-69,0,50);
         }
-        Label(card,"南瓜地南侧按 E 营业，桌边接单，手册端菜。\n阵雨会给作物浇水，夜晚适合去栈桥守候鲶鱼。",19,Wood,0,-146,683,80);
+        Label(card,"屋前储藏室可存取或出售物品   ·   按 G 布置餐厅东边的小花园",17,Wood,0,-176,698,38);
     }
 
     int DishId(int recipe,int grade)=>recipe<6?classics[recipe].Dish(grade):VillageLife.Result(recipe-6,grade);
@@ -211,7 +216,7 @@ public sealed partial class FarmInterface
         Label(card,TicketNote(t)+"\n"+new[]{"我不赶时间，清爽些就好。","我想尝个甜的，能快一点吗？","今天干活多，给我来两份。","做得好，小费少不了！","想尝尝你家的地方菜。","我很在意味道和摆盘。"}[t.guest],20,Wood,0,-36,687,81);
         bool accept=t.state==Stage.Arrived;
         Action(card,!near?"请走到桌旁":accept?"接下点单":BestFood(t)==0?"请先制作料理":"端给客人",0,-141,237,52,()=>{
-            if(accept){t.state=Stage.Waiting; t.patience=t.guest==1?125:t.guest==0?300:210;Persist();Back();}
+            if(accept){t.state=Stage.Waiting; t.patience=(t.guest==1?125:t.guest==0?300:210)+(Improved(3)?65:0);Persist();Back();}
             else Serve(focusTable);
         },Green).interactable=near && (accept || (t.state==Stage.Waiting && BestFood(t)>0));
         Label(card,"优先端出最高品质的同款料理，按 Tab 查看已接点单。",16,Wood,0,-214,663,36);
@@ -224,7 +229,7 @@ public sealed partial class FarmInterface
         if(!Near(tables[i],2.26f)||t.state!=Stage.Waiting || grade==0)return;
         counts[DishId(t.dish,grade)]-=t.portions;
         t.rating=Mathf.Clamp(grade+2+(t.patience>110?1:0)-(t.guest==5?1:0),1,5);
-        t.tip=t.rating>=4?(t.guest==3?16:7):0;
+        t.tip=t.rating>=4?(t.guest==3?16:7)+Mathf.Min(8,DecorationCount):0;
         t.bill=(33+grade*8+(t.dish>=6?11:0)+(t.dish==life.signature+6 && life.signature>=0?16:0))*t.portions+t.tip;
         t.state=Stage.Eating;t.elapsed=0;
         serving=-1;
@@ -313,10 +318,12 @@ public sealed partial class FarmInterface
     void TickVillage()
     {
         TickSeasons();
+        Explore();
         bool active=CanApproachBoard;
         if(life.open) TickService(Time.deltaTime);
         if(active && Near(sign,2.35f))Offer(sign.position,"庭院餐厅 · 营业管理",()=>Open("庭院餐厅"));
         sessionText.text=life.open?"Tab  餐厅 · "+life.served+" 单  "+life.takings+" 金":"Tab    村庄手册";
+        FollowRoute();
         for(int j=0;j<3;j++)
         {
             int i=j;

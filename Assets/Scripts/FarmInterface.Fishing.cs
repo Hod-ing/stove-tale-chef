@@ -26,7 +26,7 @@ public sealed partial class FarmInterface
         return true;
     }
 
-    internal float WaitScale=>Today==Weather.Rain?.6f:Today==Weather.Wind?1.2f:1;
+    internal float WaitScale=>(Improved(0)?.64f:1)*(Today==Weather.Rain?.6f:Today==Weather.Wind?1.2f:1);
     static readonly int[] fishSize={24,53,39,73,62,92,14,19};
     internal int FishLength(int id)=>id>=54?0:Mathf.RoundToInt(fishSize[id-46]*Random.Range(.44f,1.12f));
     internal int RollFish()

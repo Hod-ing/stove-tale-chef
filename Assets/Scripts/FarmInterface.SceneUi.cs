@@ -35,6 +35,13 @@ public sealed partial class FarmInterface
                 var icon=probe.skin[iconNames[i]];
                 Check(icon && (KitchenOrders.IsDish(i) || unique.Add(icon)),items[i]+" 的物品图标缺失或重复");
             }
+            var progress=new VillageLife();
+            JsonUtility.FromJsonOverwrite("{\"sales\":2}",progress);
+            Check(progress.sales==2 && progress.day==1 && progress.lengths.Length==8 &&
+                progress.decor.Length==24 && progress.stockroom.Length==items.Length,"旧进度迁移异常");
+            progress.stockroom[0]=3;progress.decor[1]=4;progress.bridge=true;
+            var restored=JsonUtility.FromJson<VillageLife>(JsonUtility.ToJson(progress));
+            Check(restored.stockroom[0]==3 && restored.decor[1]==4 && restored.bridge,"村庄进度未保存");
             foreach(int dish in new[]{4,18,24,27,30,35})
                 Check(unique.Add(probe.skin[iconNames[dish]]),"成品菜图标重复");
             for(int r=0;r<VillageLife.Menu.Length;r++)
@@ -45,7 +52,7 @@ public sealed partial class FarmInterface
                 "MasterChef","WaterCan","Bin","Basket","OrchardCottage","OrchardFrame"})
                 Check(probe.skin[key],key+" 图标缺失");
 
-            foreach(string id in new[]{"Porcini","TrailChest","ChestTop","AcornCaster","RiverPerch","Compost","Apiary","Chick","Duck","Lamplight","Butterfly","Honeybee","RiverPrawn","RedCrab","FishingBoot","DriftBottle","Freshwater0","Freshwater1","Freshwater2","Freshwater3","Freshwater4","Freshwater5"})
+            foreach(string id in new[]{"Porcini","TrailChest","ChestTop","AcornCaster","Footbridge","GardenFlowers","Picket","LoreBook","AppleCrate","Pathstone","OldMine","Pantry","WildHerb","BerryBush","RiverPerch","Compost","Apiary","Chick","Duck","Lamplight","Butterfly","Honeybee","RiverPrawn","RedCrab","FishingBoot","DriftBottle","Freshwater0","Freshwater1","Freshwater2","Freshwater3","Freshwater4","Freshwater5"})
                 Check(Resources.Load<GameObject>("Pasture/"+id),id+" 缺少模型");
             var pier=new Vector3(-12.83f,.325f,2.59f);
             var woods=new Vector3(1,0,-27);

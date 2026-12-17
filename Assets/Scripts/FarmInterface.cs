@@ -142,6 +142,7 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Update()
     {
+        if(screen=="庭院布置")TickLayout();
         if(lesson!=null) { UpdateLesson(); return; }
         if(playing && !modal && !restPanel && care==null && !ChoppingActive) TickVillage();
         if (restPanel) { TickRest(Time.unscaledDeltaTime); return; }
@@ -165,7 +166,8 @@ public sealed partial class FarmInterface : MonoBehaviour
         }
         if (playing && !modal)
         {
-            if (Input.GetKeyDown(KeyCode.Tab)) Open("村庄手册");
+            if (Input.GetKeyDown(KeyCode.G)) Open("庭院布置");
+            else if (Input.GetKeyDown(KeyCode.Tab)) Open("村庄手册");
             else if (Input.GetKeyDown(KeyCode.B)) Open("背包");
             else if (Input.GetKeyDown(KeyCode.R)) Open("菜谱");
             else if (Input.GetKeyDown(KeyCode.J)) Open("任务");
@@ -241,7 +243,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     Button Action(Transform parent,string caption,float x,float y,float width,float height,Action click,Color? color=null)
     {
         Color fill = color ?? new Color32(244,222,176,255);
-        bool pale = fill==Light || !color.HasValue || fill==Gold || fill==Paper;
+        bool pale = fill==Cream || fill==Light || !color.HasValue || fill==Gold || fill==Paper;
         var rect = Surface(parent,caption,Middle,x,y,width,height,fill,Mathf.Min(14,height*.35f),
             fill == Green || fill == Gold ? 4 : 1,1.4f,fill == Pine ? Hairline : new Color32(134,80,27,94));
         var image = rect.GetComponent<Image>();
@@ -327,7 +329,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         orders = new KitchenOrders(counts, chopped, resume ? PlayerPrefs.GetInt(Save+"Orders", previous) : 0,
             resume && PlayerPrefs.GetInt(Save+"Accepted")==1);
         LoadLife(resume);
-        LoadTrail(resume);
+        LoadTrail(resume);LoadVillage();
         saltClaimed = resume && PlayerPrefs.GetInt(Save+"MerchantSalt") == 1;
         selectedRecipe = orders.Current ?? KitchenOrders.StirFry;
         LoadStamina(resume);
@@ -471,6 +473,7 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Back()
     {
+        RestoreLayout();
         LeaveConversation();
         cookPage=0;
         if(binMode) category=0;

@@ -5,6 +5,10 @@ using UnityEngine;
 [Serializable]
 public sealed class VillageLife
 {
+    public int[] stockroom=new int[KitchenOrders.ItemCount], decor=new int[24], picked=new int[6],
+        friends=new int[3], gifted=new int[3];
+    public int lightOrder, clues, improvements, boxX=1, boxZ=1;
+    public bool solved,bridge,legacy;
     public int day=1,sheared,foundTruffle,bait,catches,released,letters;
     public float hour=8,hatch,duckReady=-1,honey;
     public int[] lengths=new int[8],bond=new int[4],brushed=new int[4];
