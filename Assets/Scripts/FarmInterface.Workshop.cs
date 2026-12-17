@@ -216,13 +216,14 @@ public sealed partial class FarmInterface
     void FinishExperiment(int a,int b,int index,int score)
     {
         Back();
-        if(index>=0 && Improved(2))score=Mathf.Min(100,score+6);
+        if(index>=0)score=Mathf.Min(100,score+(Improved(2)?6:0)+2*Skill(0));
         if(index>=0 && score<40){Notice("火候不合适 · 已保留食材");return;}
         int product=index<0?45:VillageLife.Result(index,VillageLife.Grade(score));
         if(!life.Exchange(counts,chopped,capacity,a,b,product)){Notice("请检查材料和背包空间 · 未扣料");return;}
         ConsumeWashed(a,Mathf.Max(0,washed[a]-counts[a]));
         ConsumeWashed(b,Mathf.Max(0,washed[b]-counts[b]));
         bool found=index>=0 && life.mastery[index]++==0;
+        if(index>=0)Practice(0);
         if(found) life.discoveries++;
         if(index>=0 && score>=65)
         {

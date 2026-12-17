@@ -26,7 +26,7 @@ public sealed partial class FarmInterface
         return true;
     }
 
-    internal float WaitScale=>(Trusted(1)?.8f:1)*(Improved(0)?.64f:1)*(Today==Weather.Rain?.6f:Today==Weather.Wind?1.2f:1);
+    internal float WaitScale=>(1-.09f*Skill(3))*(Trusted(1)?.8f:1)*(Improved(0)?.64f:1)*(Today==Weather.Rain?.6f:Today==Weather.Wind?1.2f:1);
     static readonly int[] fishSize={24,53,39,73,62,92,14,19};
     internal int FishLength(int id)=>id>=54?0:Mathf.RoundToInt(fishSize[id-46]*Random.Range(.44f,1.12f));
     internal float BreakDelay=>life.braid?1.92f:1.42f;
@@ -111,7 +111,7 @@ public sealed partial class FarmInterface
         bool living=id<54;
         bool record=living && life.lengths[id-46]<length;
         if(record)life.lengths[id-46]=length;
-        if(living){life.fishCounts[id-46]++;life.catches++;AdvanceFestival(0);}
+        if(living){Practice(3);life.fishCounts[id-46]++;life.catches++;AdvanceFestival(0);}
         Persist();
         feedback.PlayOneShot(bell,soundVolume*.6f);
         fishingPanel=Frame(canvas,"本次渔获",new Vector2(1,.5f),-198,0,351,528);

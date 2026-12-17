@@ -192,7 +192,7 @@ public sealed partial class FarmInterface
         if(job==Job.Brush && a && CanGroom(a))
         {
             int i=(int)a.Kind;
-            life.brushed[i]=life.day;life.bond[i]++;life.brushedPet[a.Tag]=life.day;life.petTrust[a.Tag]++;
+            Practice(2);life.brushed[i]=life.day;life.bond[i]++;life.brushedPet[a.Tag]=life.day;life.petTrust[a.Tag]++;
             return PetName(a)+"舒服地眯起了眼睛 · 好感 +1";
         }
         if(job==Job.Shear && a && a.Kind==Kind.Sheep && life.sheared!=life.day && TryAddItem(40))
@@ -221,7 +221,7 @@ public sealed partial class FarmInterface
         {
             if(life!=null)
             {
-                life.bond[(int)a.Kind]++;life.petTrust[a.Tag]++;
+                Practice(2);life.bond[(int)a.Kind]++;life.petTrust[a.Tag]++;
                 life.fedPet[a.Tag]=life.day;
             }
             switch(a.Kind)

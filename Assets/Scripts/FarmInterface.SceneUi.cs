@@ -39,6 +39,8 @@ public sealed partial class FarmInterface
             JsonUtility.FromJsonOverwrite("{\"sales\":2}",progress);
             Check(progress.sales==2 && progress.day==1 && progress.lengths.Length==8 &&
                 progress.decor.Length==24 && progress.stockroom.Length==items.Length,"旧进度迁移异常");
+            Check(progress.practice.Length==6 && progress.fishCounts.Length==8 && progress.brushedPet.Length==7 &&
+                progress.menuPrices.Length==26 && progress.awards==0 && !progress.expanded,"新增玩法的旧档默认值异常");
             progress.stockroom[0]=3;progress.decor[1]=4;progress.bridge=true;
             var restored=JsonUtility.FromJson<VillageLife>(JsonUtility.ToJson(progress));
             Check(restored.stockroom[0]==3 && restored.decor[1]==4 && restored.bridge,"村庄进度未保存");
@@ -52,7 +54,7 @@ public sealed partial class FarmInterface
                 "MasterChef","WaterCan","Bin","Basket","OrchardCottage","OrchardFrame"})
                 Check(probe.skin[key],key+" 图标缺失");
 
-            foreach(string id in new[]{"Porcini","TrailChest","ChestTop","AcornCaster","OrchardShelter","GroomingBrush","WoolComb","HarvestBanquet","GoldenChef","FestivalLights","GoldBand","Footbridge","GardenFlowers","Picket","LoreBook","AppleCrate","Pathstone","OldMine","Pantry","WildHerb","BerryBush","RiverPerch","Compost","Apiary","Chick","Duck","Lamplight","Butterfly","Honeybee","RiverPrawn","RedCrab","FishingBoot","DriftBottle","Freshwater0","Freshwater1","Freshwater2","Freshwater3","Freshwater4","Freshwater5"})
+            foreach(string id in new[]{"WovenRunner","DaisyJar","CopperClock","Porcini","TrailChest","ChestTop","AcornCaster","OrchardShelter","GroomingBrush","WoolComb","HarvestBanquet","GoldenChef","FestivalLights","GoldBand","Footbridge","GardenFlowers","Picket","LoreBook","AppleCrate","Pathstone","OldMine","Pantry","WildHerb","BerryBush","RiverPerch","Compost","Apiary","Chick","Duck","Lamplight","Butterfly","Honeybee","RiverPrawn","RedCrab","FishingBoot","DriftBottle","Freshwater0","Freshwater1","Freshwater2","Freshwater3","Freshwater4","Freshwater5"})
                 Check(Resources.Load<GameObject>("Pasture/"+id),id+" 缺少模型");
             for(int i=0;i<26;i++){
                 var plated=Resources.Load<GameObject>("Pasture/"+PlateName(i));

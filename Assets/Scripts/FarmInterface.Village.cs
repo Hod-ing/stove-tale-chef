@@ -70,7 +70,7 @@ public sealed partial class FarmInterface
         if(!TryRemoveItem(id,1))return;
         life.gifted[i]=life.day;
         int gain=dish?2:1;
-        life.friends[i]+=gain;
+        Practice(5);life.friends[i]+=gain;
         bool present=life.friends[i]/3>(life.friends[i]-gain)/3;
         if(present)coins+=18;
         Back();Persist();

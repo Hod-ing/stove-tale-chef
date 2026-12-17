@@ -21,7 +21,7 @@ public sealed partial class FarmInterface
     bool Pending(int i)=>life.errandDay[i]==life.day && life.deliveredDay[i]!=life.day;
     int RequestIndex(int i)=>((life.day-1)*(i==1?3:1))%4;
     int ParcelId(int i)=>Pending(i)?life.parcel[i]:needs[i,RequestIndex(i)];
-    int Reward(int id)=>prices[id]+14+(life.hour<12?8:0);
+    int Reward(int id)=>prices[id]+14+4*Skill(5)+(life.hour<12?8:0);
 
     void VillageDaily(RectTransform card)
     {
@@ -34,7 +34,7 @@ public sealed partial class FarmInterface
         Link("街坊来信","Order",-172,99);Link("今日菜单","InnSign",172,99);
         Link("牧场手账","Wool",-172,11);Link("鱼类图鉴","Koi",172,11);
         Link("村庄地图","Basket",-172,-77);Link("升级工坊","Gear",172,-77);
-        Link("四季农历","HoneyMilk",-172,-165);Link("储藏室","Basket",172,-165);
+        Link("四季农历","HoneyMilk",-172,-165);Link("成长手册","MasterChef",172,-165);
     }
 
     FarmVillager Recipient(int i)=>villagers[i==0?0:3-i];
@@ -72,7 +72,7 @@ public sealed partial class FarmInterface
         if(!TryRemoveItem(id,1)){Notice("还缺一份"+items[id]+"，请放进背包");return;}
         if(waypoint==Recipient(i).transform)waypoint=null;
         life.deliveredDay[i]=life.day;life.errands++;life.friends[i]+=2;
-        int reward=Reward(id);coins+=reward;life.chefXP+=12;
+        Practice(5);int reward=Reward(id);coins+=reward;life.chefXP+=12;
         Persist();Back();feedback.PlayOneShot(bell,soundVolume);
         Notice(writers[i]+"收到"+items[id]+" · 好感 +2   经验 +12   金币 +"+reward);
     }

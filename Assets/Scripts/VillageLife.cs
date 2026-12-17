@@ -17,6 +17,8 @@ public sealed class VillageLife
     public string restaurant="米团小馆";
     public int day=1,sheared,foundTruffle,bait,catches,released,letters;
     public float hour=8,hatch,duckReady=-1,honey;
+    public int[] practice=new int[6];
+    public int awards,owned,placed;
     public int mineDay,litTiles,fuel,ore,quartz,shafts,hoard;
     public bool mineLamp,braid;
     public int[] fishCounts=new int[8];

@@ -183,7 +183,7 @@ public sealed partial class FarmInterface
             a.QuietVisitor=player.Sneaking;
             a.Shelter=(Today==Weather.Rain || Dark) && (a.Kind==Kind.Cow || a.Kind==Kind.Hen || a.Kind==Kind.Sheep);
         }
-        clock.text=Hour;
+        clock.text=Hour;WindClock();
         SetWeather(false);
         float t=Time.time;
         for(int j=0;j<wildlife.Length;j++)

@@ -91,7 +91,7 @@ public sealed partial class FarmInterface
             Notice("背包已满");
             return false;
         }
-        stamina -= GatherCost;
+        Practice(1);stamina -= GatherCost;
         return true;
     }
 

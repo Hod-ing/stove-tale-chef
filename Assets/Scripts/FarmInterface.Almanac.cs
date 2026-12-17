@@ -24,12 +24,17 @@ public sealed partial class FarmInterface
     internal int GrowthTime(int crop,int seconds)
     {
         int season=Season;
-        return Mathf.Max(1,Mathf.RoundToInt(seconds*((crop<2?crop:5-crop)==season?.6f:1)));
+        return Mathf.Max(1,Mathf.RoundToInt(seconds*(1-.08f*Skill(1))*((crop<2?crop:5-crop)==season?.6f:1)));
     }
 
     bool CanGroom(PastureAnimal a)=>a && a.Kind!=Kind.Boar && life.brushedPet[a.Tag]!=life.day;
-    float CareTime(PastureAnimal a)=>life.petTrust[a.Tag]>=4?.75f:1;
-    string PetName(PastureAnimal a)=>string.IsNullOrEmpty(life.petTags[a.Tag])?life.petNames[(int)a.Kind]:life.petTags[a.Tag];
+    float CareTime(PastureAnimal a)=>(life.petTrust[a.Tag]>=4?.75f:1)*(1-.1f*Skill(2));
+    string PetName(PastureAnimal a)
+    {
+        if(!string.IsNullOrWhiteSpace(life.petTags[a.Tag]))return life.petTags[a.Tag];
+        int first=a.Kind==Kind.Sheep?1:a.Kind==Kind.Hen?3:a.Tag;
+        return life.petNames[(int)a.Kind]+(a.Tag==first?"":" "+(a.Tag-first+1));
+    }
     void RestorePets()
     {
         if(life.individualCare)return;

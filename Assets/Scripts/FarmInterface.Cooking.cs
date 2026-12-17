@@ -204,7 +204,7 @@ public sealed partial class FarmInterface
         Back();
         if (result == KitchenOrders.Result.Success)
         {
-            Persist();
+            Practice(0);Persist();
             Notice($"{round.Recipe.Name} ×1 · {QualityName((ChopQuality)grade)} · {score} 分");
             return;
         }

@@ -73,7 +73,7 @@ public sealed partial class FarmInterface
         if(life.tables.Length<4)Array.Resize(ref life.tables,4);
         for(int j=0;j<4;j++)if(life.tables[j]==null)life.tables[j]=new Ticket();
         tables[3].gameObject.SetActive(life.expanded);
-        pricePage=0;
+        careerTab=0;Furnish();pricePage=0;
         arrival=2;
         for(int j=0;j<4;j++) SyncGuest(j);
     }
@@ -127,6 +127,7 @@ public sealed partial class FarmInterface
             case "牧场手账": RanchBook(card); break;
             case "村庄手册": Handbook(card); break;
             case "村庄生活": VillageDaily(card);break;
+            case "成长手册": Career(card);break;
             case "旧矿洞": MineMap(card);break;
             case "四季农历": Calendar(card);break;
             case "街坊来信": LettersPage(card);break;
@@ -243,7 +244,7 @@ public sealed partial class FarmInterface
         if(!Near(tables[i],2.26f)||t.state!=Stage.Waiting || grade==0)return;
         counts[DishId(t.dish,grade)]-=t.portions;
         t.rating=Mathf.Clamp(grade+2+(t.patience>110?1:0)-(t.guest==5?1:0),1,5);
-        t.tip=t.rating>=4?(t.guest==3?16:7)+Mathf.Min(8,DecorationCount):0;
+        t.tip=t.rating>=4?3*Skill(4)+(t.guest==3?16:7)+Mathf.Min(8,DecorationCount):0;
         t.bill=((t.quoted>0?t.quoted:Fair(t.dish))+grade*8+(t.dish==life.signature+6 && life.signature>=0?16:0))*t.portions+t.tip;
         life.portionsSold[t.dish]+=t.portions;
         t.state=Stage.Eating;t.elapsed=0;
@@ -322,7 +323,7 @@ public sealed partial class FarmInterface
                 if(t.rating>=4)life.goodReviews++;
                 if(NeedsCritic && t.guest==5 && t.rating>=4 && t.dish==6+life.signature)life.critic=true;
                 if(t.rating>=4)AdvanceFestival(2);
-                life.served++;life.sales++;life.chefXP+=t.rating*3;
+                Practice(4);life.served++;life.sales++;life.chefXP+=t.rating*3;
                 t.state=Stage.Leaving;t.elapsed=0;
                 Persist();feedback.PlayOneShot(bell,soundVolume);
                 Notice($"{clients[t.guest]}给出 {t.rating} 星 · 收入 {t.bill} 金币");
