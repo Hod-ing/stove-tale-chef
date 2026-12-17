@@ -65,7 +65,7 @@ public sealed class CuttingBoard : MonoBehaviour
             else Hint(null);
             return;
         }
-        if(Input.GetKeyDown(cancel) && phase!=Phase.Returning)
+        if((Input.GetKeyDown(cancel) || Input.GetMouseButtonDown(1)) && phase!=Phase.Returning)
         {
             Return();
             return;
@@ -96,13 +96,13 @@ public sealed class CuttingBoard : MonoBehaviour
                     clicks=0;
                     clickPosition=0;
                     ui.ShowChopping(current,batch,inputMode==InputMode.AutomaticStop
-                        ?"左键停止 · Esc 取消":"左键推进 · Enter 判定 · Esc 取消");
+                        ?"左键或空格停止 · Esc 取消":"左键推进 · Enter 判定 · Esc 取消");
                     ui.UpdateChopping(current.seconds,0);
                 }
                 break;
             case Phase.Timing:
                 // Sample the last displayed location on the click, then stop the round.
-                if(inputMode==InputMode.AutomaticStop && Input.GetKeyDown(stop))
+                if(inputMode==InputMode.AutomaticStop && (Input.GetKeyDown(stop) || ui.Controls.Activated))
                 {
                     Resolve(current.Judge(Position(timing,current.speed)));
                     break;
@@ -114,7 +114,7 @@ public sealed class CuttingBoard : MonoBehaviour
                         Resolve(current.Judge(clickPosition));
                         break;
                     }
-                    if(Input.GetKeyDown(stop) && clicks<maxClicks)
+                    if((Input.GetKeyDown(stop) || ui.Controls.Activated) && clicks<maxClicks)
                     {
                         clicks++;
                         clickPosition=Mathf.Clamp01(clickPosition+clickStep);

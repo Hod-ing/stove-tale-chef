@@ -15,7 +15,7 @@ public sealed class LakesideFishing : MonoBehaviour
     Transform rod, bobber, alert;
     LineRenderer line;
     Material lineMaterial;
-    Vector3 forward, basePosition, target, tip;
+    Vector3 forward, basePosition, target, farTarget, tip;
     Quaternion restingRotation;
     Phase phase;
     float elapsed, wait;
@@ -24,6 +24,7 @@ public sealed class LakesideFishing : MonoBehaviour
     Vector3 oldEye,bank,rodHome;
     Quaternion oldLook,oldFacing;
     int species;
+    bool chargeStarted,waitRelease;
     readonly Transform[] catches=new Transform[10];
     float oldFov, tension, landed, entrance, strain, length;
     Vector3 launchPoint;
@@ -53,6 +54,7 @@ public sealed class LakesideFishing : MonoBehaviour
         basePosition = deck - side * .56f - forward * .18f;
         target = Vector3.MoveTowards(deck, new Vector3(water.center.x, deck.y, water.center.z), 3.7f);
         target.y = water.max.y + .06f;
+        farTarget=target;
 
         foreach (var candidate in FindObjectsOfType<Transform>())
         {
@@ -151,11 +153,12 @@ public sealed class LakesideFishing : MonoBehaviour
         {
             bool near=ui.CanApproachBoard && ui.Level>=2 &&
                 (player.transform.position-bank).sqrMagnitude<=interactionDistance*interactionDistance;
-            if(near) ui.Offer(bank,"栈桥垂钓 · 抛竿消耗 6 体力",Begin);
+            if(near) ui.Offer(bank,"栈桥垂钓 · 抛竿消耗 6 体力",Begin,held:5);
             return;
         }
 
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if(ui.InputBlocked)return;
+        if (FarmControls.Cancel)
         {
             Finish(null);
             return;
@@ -167,9 +170,19 @@ public sealed class LakesideFishing : MonoBehaviour
         switch (phase)
         {
             case Phase.Charge:
-                if (!Input.GetMouseButton(0)) elapsed = 0;
-                ui.SetFishingStatus("长按鼠标左键蓄力", elapsed / chargeSeconds);
-                if (elapsed >= chargeSeconds) Cast();
+                bool held=Input.GetMouseButton(0) || ui.Controls.HeldAction;
+                if(waitRelease){waitRelease=held;elapsed=0;break;}
+                if(!chargeStarted)
+                {
+                    elapsed=0;
+                    if(held)chargeStarted=true;
+                }
+                ui.SetFishingStatus(chargeStarted?"松开抛竿":"长按左键或空格蓄力",elapsed/chargeSeconds);
+                if(chargeStarted && !held)
+                {
+                    if(elapsed>=.14f)Cast();
+                    else {chargeStarted=false;elapsed=0;}
+                }
                 break;
             case Phase.Cast:
                 float flight = Mathf.Clamp01(elapsed / flightSeconds);
@@ -189,11 +202,11 @@ public sealed class LakesideFishing : MonoBehaviour
                 break;
             case Phase.Bite:
                 if (elapsed >= hookSeconds) Finish("鱼溜走了");
-                else if (Input.GetMouseButtonDown(0)) Catch();
-                else ui.SetFishingStatus($"左键收线 · 剩余 {hookSeconds - elapsed:0.0} 秒", (hookSeconds - elapsed) / hookSeconds);
+                else if (Input.GetMouseButtonDown(0) || ui.Controls.Activated) Catch();
+                else ui.SetFishingStatus($"左键 / 空格 · 剩余 {hookSeconds - elapsed:0.0} 秒", (hookSeconds - elapsed) / hookSeconds);
                 break;
             case Phase.Reel:
-                Reel(delta,Input.GetMouseButton(0));
+                Reel(delta,Input.GetMouseButton(0) || ui.Controls.HeldAction);
                 break;
             case Phase.Land:
                 if(elapsed>=1.12f) Land();
@@ -207,7 +220,7 @@ public sealed class LakesideFishing : MonoBehaviour
         bool good=tension>.24f && tension<.81f;
         strain=good?0:strain+dt;
         landed=Mathf.Clamp01(landed+dt*(good?(held?.42f:.17f):-.09f));
-        ui.SetTension(tension,landed,good?tension>.63f?"松开缓一缓":"按住左键收线":tension>.8f?"线太紧了 · 松开":"快按住左键");
+        ui.SetTension(tension,landed,good?tension>.63f?"松开缓一缓":"按住收线":tension>.8f?"线太紧了 · 松开":"按住加力");
         if (strain>1.42f || elapsed>15) {Finish("鱼挣脱了 · 让张力保持在绿色段"); return;}
         if (landed<1) return;
         launchPoint=bobber.position;
@@ -287,13 +300,22 @@ public sealed class LakesideFishing : MonoBehaviour
         ui.ChoppingActive = true;
         player.MenusOpen = true;
         player.SetCursor();
-        ui.ShowFishing();
+        ChargeAgain();
+    }
+    void ChargeAgain()
+    {
+        if(phase==Phase.Release && !ui.CanFish()){Finish(null);return;}
+        target=farTarget;
+        chargeStarted=false;waitRelease=Input.GetMouseButton(0) || ui.Controls.HeldAction;
+        bobber.gameObject.SetActive(false);fish.gameObject.SetActive(false);line.enabled=false;
+        ui.ShowFishing();ui.SetFishingStatus("长按左键或空格蓄力");
         SetPhase(Phase.Charge);
     }
 
     void Cast()
     {
         if (!ui.TryCast()) { Finish(null); return; }
+        target=farTarget-forward*(1.85f*(1-Mathf.Clamp01(elapsed/chargeSeconds)));
         bobber.position = tip;
         bobber.gameObject.SetActive(true);
         line.enabled = true;
@@ -316,6 +338,7 @@ public sealed class LakesideFishing : MonoBehaviour
     {
         if (phase!=Phase.Land) return;
         SetPhase(Phase.Release);
+        ui.ContinueFishing=ChargeAgain;
         ui.CatchCard(species,(int)length,()=>Finish(null));
     }
 
@@ -350,6 +373,7 @@ public sealed class LakesideFishing : MonoBehaviour
         }
         if (!ui) return;
         ui.ChoppingActive = false;
+        ui.ContinueFishing=null;
         ui.CloseFishing();
         if (!string.IsNullOrEmpty(notice)) ui.FishingNotice(notice);
     }

@@ -154,7 +154,7 @@ public sealed class PastureAnimal : MonoBehaviour
         gait=Mathf.Repeat(gait+(Mathf.Abs(Speed)*dt+Mathf.Abs(turn)*.003f)/.68f,1);
     }
 
-    public bool Guide,Shelter;
+    public bool Guide,Shelter,QuietVisitor;
     bool homing;
     public void ReturnHome()
     {
@@ -198,6 +198,7 @@ public sealed class PastureAnimal : MonoBehaviour
         float dist=toward.magnitude;
         float watch=Wild?6.2f:Bird?1.98f:3.45f;
         float fleeAt=Wild?4.32f:Bird?1.23f:clearance+.94f;
+        if(QuietVisitor){watch*=.6f;fleeAt*=.58f;}
         // Livestock settle back into grazing if the visitor stands still.
         if ((lastGuest-guest).sqrMagnitude>.012f || dist>watch) { calmTime=0; lastGuest=guest; }
         else calmTime+=dt;

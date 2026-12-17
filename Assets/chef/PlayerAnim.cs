@@ -17,7 +17,7 @@ public class PlayerAnim : MonoBehaviour
     Quaternion modelFacing;
     Transform hips, spine, neck;
     Limb left, right;
-    float yaw, stride, running;
+    float yaw, stride, running, duck;
 
     // The chef has a short stride. Blend a distance-driven running gait over the
     // humanoid walk, keeping root translation entirely on the controller.
@@ -71,6 +71,19 @@ public class PlayerAnim : MonoBehaviour
         yaw=Mathf.MoveTowardsAngle(yaw,facing,Time.deltaTime*760);
         transform.SetLocalPositionAndRotation(modelOffset,Quaternion.Euler(0,yaw,0)*modelFacing);
         if (!hips || !walkthrough || !animator.enabled) return;
+        duck=Mathf.MoveTowards(duck,walkthrough.Sneaking && !paused?1:0,Time.deltaTime*6);
+        if(duck>0)
+        {
+            hips.position-=Vector3.up*(duck*.13f);
+            spine.rotation=Quaternion.AngleAxis(duck*21,transform.right)*spine.rotation;
+            neck.rotation=Quaternion.AngleAxis(-duck*14,transform.right)*neck.rotation;
+            foreach(var leg in new[]{left,right})
+            {
+                leg.thigh.rotation=Quaternion.AngleAxis(-duck*33,transform.right)*leg.thigh.rotation;
+                leg.shin.rotation=Quaternion.AngleAxis(duck*68,transform.right)*leg.shin.rotation;
+                leg.foot.rotation=Quaternion.AngleAxis(-duck*35,transform.right)*leg.foot.rotation;
+            }
+        }
         if (Visit!=null)
         {
             running=0;

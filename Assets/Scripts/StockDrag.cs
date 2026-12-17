@@ -2,14 +2,25 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public sealed class StockDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
+public sealed class StockDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
 {
     internal int address;
     internal FarmInterface inventory;
     RectTransform ghost;
 
+    public void OnPointerClick(PointerEventData e)
+    {
+        if(inventory && e.button==PointerEventData.InputButton.Right)inventory.StockMenu(address);
+    }
+    public void OnPointerEnter(PointerEventData e)
+    {
+        if(inventory && !e.dragging)inventory.StockTip(address,(RectTransform)transform);
+    }
+    public void OnPointerExit(PointerEventData e){if(inventory)inventory.ClearStockTip();}
     public void OnBeginDrag(PointerEventData e)
     {
+        if(!inventory || e.button!=PointerEventData.InputButton.Left)return;
+        inventory.ClearStockTip();
         e.eligibleForClick=false;
         var source=GetComponentInChildren<Image>();
         if(!source || !inventory)return;
@@ -30,7 +41,7 @@ public sealed class StockDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, 
     }
     public void OnDrop(PointerEventData e)
     {
-        if(!e.pointerDrag || !e.pointerDrag.TryGetComponent<StockDrag>(out var from) || from==this || from.inventory!=inventory)return;
+        if(e.button!=PointerEventData.InputButton.Left || !e.pointerDrag || !e.pointerDrag.TryGetComponent<StockDrag>(out var from) || from==this || from.inventory!=inventory)return;
         inventory.DragSwap(from.address,address);
     }
     public void OnEndDrag(PointerEventData e)=>Clear();

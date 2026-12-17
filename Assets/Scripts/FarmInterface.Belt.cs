@@ -7,8 +7,8 @@ public sealed partial class FarmInterface
     // Store references by item and preparation grade, never duplicate inventory.
     const int Empty=-1;
     static int Key(int item,int grade=-1) => (item+2)*5+grade+1;
-    static int Item(int key) => key/5-2;
-    static int Grade(int key) => key%5-1;
+    static int Item(int key) => BaseKey(key)/5-2;
+    static int Grade(int key) => BaseKey(key)%5-1;
     readonly int[] belt=new int[6];
     readonly List<int> sorted=new List<int>();
     readonly Image[] beltArt=new Image[6];
@@ -16,11 +16,11 @@ public sealed partial class FarmInterface
     readonly Text[] beltFlags=new Text[6];
     int cursor,swapSource=-1;
     internal int ActiveStock => belt[cursor]<0 ? -1 : Item(belt[cursor]);
-    bool Available(int k) => k==0 ? garden!=null : k>=10 && Item(k)<counts.Length && Item(k)!=7 && StockCount(Item(k),Grade(k))>0;
+    bool Available(int k) => k==0 ? garden!=null : k>=10 && k<2*Portion && BaseKey(k)>=10 && (k<Portion || split[BaseKey(k)]>0) && Item(k)<counts.Length && Item(k)!=7 && StockCount(Item(k),Grade(k))>0;
 
     void LoadBelt(bool resume)
     {
-        sorted.Clear();
+        sorted.Clear();RestorePortions(resume);
         swapSource=-1;
         int[] defaults={0,1,2,KitchenOrders.Feed,6,WaterCan};
         for(int i=0;i<belt.Length;i++)
@@ -34,15 +34,23 @@ public sealed partial class FarmInterface
 
     void Reconcile()
     {
-        sorted.RemoveAll(k=>!Available(k));
+        sorted.RemoveAll(k=>!Available(k) || k>=Portion && PartCount(BaseKey(k))==0);
         void Add(int k) { if(Available(k) && !sorted.Contains(k)) sorted.Add(k); }
         for(int i=0;i<items.Length;i++)
-            for(int q=-1;q<4;q++) Add(Key(i,q));
+            for(int q=-1;q<4;q++)
+            {
+                int id=Key(i,q);
+                Add(id);
+                if(split[id]<=0)continue;
+                if(split[id]>=StockCount(i,q))split[id]=0;
+                else Add(id+Portion);
+            }
         Add(0);
         for(int i=0;i<belt.Length;i++)
             if(!Available(belt[i]) || System.Array.IndexOf(belt,belt[i])!=i) belt[i]=Empty;
         foreach(var k in sorted)
         {
+            if(k>=Portion)continue;
             int slot=System.Array.IndexOf(belt,Empty);
             if(slot<0) break;
             if(System.Array.IndexOf(belt,k)<0) belt[slot]=k;
@@ -54,6 +62,9 @@ public sealed partial class FarmInterface
         Reconcile();
         for(int i=0;i<belt.Length;i++) PlayerPrefs.SetInt(Save+"Belt"+i,belt[i]);
         PlayerPrefs.SetInt(Save+"Active",cursor);
+        var portions=new List<string>();
+        foreach(var k in sorted)if(k>=Portion)portions.Add(BaseKey(k)+"/"+split[BaseKey(k)]);
+        PlayerPrefs.SetString(Save+"Portions",string.Join(",",portions));
         PlayerPrefs.SetString(Save+"Sort",string.Join(",",sorted));
     }
 
@@ -74,8 +85,10 @@ public sealed partial class FarmInterface
             beltArt[i]=tile.GetChild(0).GetComponent<Image>();
             beltFlags[i]=Heading(tile,"",13,Pine,-31,19,19,17);
         }
-        var jump=Surface(hud,"跳跃提示",new Vector2(0,0),101,107,150,48,Pine,18,4,1);
-        Hotkey(jump,"空格","跳跃",-30,0);
+        jumpBox=Surface(hud,"跳跃提示",new Vector2(0,0),101,107,150,48,Pine,18,4,1);
+        jumpLabel=Heading(jumpBox,"",17,Cream,0,0,143,40);
+        var help=Surface(hud,"操作指南",new Vector2(1,0),-112,107,174,48,Pine,18,4,1);
+        helpLabel=Heading(help,"",17,Cream,0,0,158,42);
         var wheel=Surface(hud,"快捷栏提示",new Vector2(1,0),-112,51,174,48,Pine,18,4,1);
         Hotkey(wheel,"滚轮","换物品",-39,0);
         InitGuide();
@@ -110,7 +123,7 @@ public sealed partial class FarmInterface
                 next=(next+(wheel>0?5:1))%6;
                 if(belt[next]!=Empty) break;
             }
-        for(int i=0;i<6;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)) && belt[i]!=Empty) next=i;
+        int digit=FarmControls.Digit();if(digit>=0 && belt[digit]!=Empty)next=digit;
         if(next==cursor) return;
         cursor=next;
         DrawBelt();
@@ -151,6 +164,7 @@ public sealed partial class FarmInterface
             return;
         }
         if (a>=0) (a,b)=(b,a);
+        if(b>=0)b=BaseKey(b);
         int i=-a-2;
         int j=b<0?-b-2:System.Array.IndexOf(belt,b);
         if(j>=0) (belt[i],belt[j])=(belt[j],belt[i]);
@@ -170,7 +184,7 @@ public sealed partial class FarmInterface
         for(int i=0;i<6;i++)
         {
             int k=belt[i],addr=-i-2;
-            var tile=Action(strip,"",-194+i*83,0,75,57,()=>ChooseSlot(addr),swapSource==addr?Gold:Cream).transform;
+            var tile=Action(strip,"",-194+i*83,0,75,57,()=>ClickStock(addr),swapSource==addr?Gold:Cream).transform;
             DragTarget(tile,addr);
             if (k>=0)
             {
@@ -179,10 +193,10 @@ public sealed partial class FarmInterface
             }
             Heading(tile,(i+1).ToString(),13,Wood,-27,15,16,18);
         }
-        Action(strip,swapSource!=Empty?"取消":reverseInventory?"正序":"倒序",315,0,96,44,()=>
+        Action(strip,swapSource!=Empty?"取消":"整理",315,0,96,44,()=>
         {
             if(swapSource!=Empty) swapSource=Empty;
-            else reverseInventory=!reverseInventory;
+            else {SortBag();return;}
             Open("背包");
         },Green);
     }

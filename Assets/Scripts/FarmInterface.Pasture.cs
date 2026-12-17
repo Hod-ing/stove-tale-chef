@@ -71,7 +71,7 @@ public sealed partial class FarmInterface
                 Notice(laid ? "草窝里有新鲜鸡蛋了 · 去鸡舍左侧收蛋" : "牛奶准备好了 · 到奶牛身侧按 E");
         }
         if (care==null) return;
-        if (Input.GetKeyDown(KeyCode.Escape)) care.Cancel();
+        if (FarmControls.Cancel) care.Cancel();
         if (care.Step(dt))
         {
             FinishCare();
@@ -97,7 +97,7 @@ public sealed partial class FarmInterface
         string Suggest(Job job,PastureAnimal animal,string text)
         {
             var point=animal ? animal.transform : job==Job.Collect?pasture.Nest:pasture.Manger;
-            Offer(point.position,text,()=>BeginCare(job,animal));
+            Offer(point.position,text,()=>BeginCare(job,animal),held:job==Job.Feed?23:-1,animal:animal);
             return null;
         }
         var nest=pasture.Nest;
@@ -125,19 +125,24 @@ public sealed partial class FarmInterface
         }
         if (!nearest) return null;
         var kind=nearest.Kind;
-        if (kind==Kind.Hen && laying>=0)
-            return laying==0 ? "鸡蛋已就绪 · 去鸡舍左侧的草窝" : $"鸡群已吃饱 · 约 {Mathf.CeilToInt(laying)} 秒后收蛋";
-        if (kind==Kind.Cow && milking>=0)
+        string Status(string state)
         {
-            if (milking>0) return $"奶牛正在休息 · 约 {Mathf.CeilToInt(milking)} 秒后挤奶";
-            var direction=PastureVisit.Flat(pos-nearest.transform.position).normalized;
-            if (Mathf.Abs(Vector3.Dot(direction,nearest.transform.right))<.59f)
-                return "牛奶已就绪 · 请走到奶牛身侧";
+            var a=nearest;
+            bool brush=life.brushed[(int)kind]!=life.day && !a.Guide;
+            Offer(a.transform.position,brush?"抚摸梳毛 · "+state:state,brush?(System.Action)(()=>BeginCare(Job.Brush,a)):null,.12f,animal:a);
+            return null;
+        }
+        if(kind==Kind.Hen && laying>=0)return Status(laying==0?"去草窝收蛋":"母鸡已吃饱");
+        if(kind==Kind.Cow && milking>=0)
+        {
+            if(milking>0)return Status("奶牛休息中");
+            if(Mathf.Abs(Vector3.Dot(PastureVisit.Flat(pos-nearest.transform.position).normalized,nearest.transform.right))<.59f)
+                return Status("请到奶牛身侧挤奶");
             return Suggest(Job.Milk,nearest,"奶牛 · 蹲下挤奶");
         }
-        if (kind==Kind.Sheep && sheepRest>0) return "今天的羊毛已收好";
-        if (kind==Kind.Pig && pigRest>0) return "小猪已经吃饱了";
-        if (feed==0) return "饲料用完了 · M 购买或去牛场草料槽";
+        if(kind==Kind.Sheep && sheepRest>0)return Status("羊群已吃饱");
+        if(kind==Kind.Pig && pigRest>0)return Status("小猪已吃饱");
+        if(feed==0)return Status("去牛场补充饲料");
         string name=kind==Kind.Hen?"鸡群":kind==Kind.Cow?"奶牛":kind==Kind.Sheep?"羊群":"小猪";
         return Suggest(Job.Feed,nearest,$"喂{name} · 牧场饲料 ×{feed}");
     }

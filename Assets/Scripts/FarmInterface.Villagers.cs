@@ -5,6 +5,13 @@ public sealed partial class FarmInterface
 {
     FarmVillager[] villagers;
     FarmVillager speaker;
+    bool trading;
+    Transform Trader=>villagers[1].transform;
+    void Trade()
+    {
+        if(!speaker || speaker.Identity!=Role.Merchant || !Near(Trader,2.6f))return;
+        trading=true;SelectShopTab(false);
+    }
     bool saltClaimed;
     Vector3 previousEyePosition;
     Quaternion previousEyeRotation;
@@ -104,6 +111,7 @@ public sealed partial class FarmInterface
 
     void Talk(FarmVillager villager)
     {
+        BlockFrame();choices=null;zoomTime=0;
         speaker = villager;
         player.MenusOpen = true;
         player.SetCursor();
@@ -124,9 +132,11 @@ public sealed partial class FarmInterface
         float divider = aunt ? -237 : -264;
         Diamond(card, divider,64,6,Hairline);
         Label(card,job,19,Sage,divider+90,64,139,38,TextAnchor.MiddleLeft);
-        Plate(card,"分隔线",Middle,135,64,568,1,Hairline);
-        var words=Label(card,Dialogue(role),24,Cream,0,-2,838,82,TextAnchor.MiddleLeft);
-        words.lineSpacing=1.15f;
+        Action(card,"随便聊聊",-45,64,142,37,Chat,Green);
+        conversationHint=Label(card,"空格   显示全文",16,Sage,217,64,365,41);
+        speech=Label(card,"",23,Cream,0,-2,838,82,TextAnchor.MiddleLeft);
+        speech.lineSpacing=1.13f;
+        Say(Dialogue(role));
 
         int who=(int)role;
         var gift=Action(card,"送礼 · "+life.friends[who],-103,-76,190,47,()=>Gift(role),Green);
@@ -135,9 +145,10 @@ public sealed partial class FarmInterface
         if(orders.Chef && !Master && role==Patron && !life.accepted)
         {
             Action(card,"接下委托",322,-76,194,52,()=>{
+                if(!CanCommitRequest())return;
                 life.accepted=true;Persist();Open("任务");
             },Gold);
-            if(role==Role.Merchant)Action(card,"看看货物",116,-76,184,52,()=>SelectShopTab(false),Green);
+            if(role==Role.Merchant)Action(card,"看看货物",116,-76,184,52,Trade,Green);
             return;
         }
         if (!orders.Chef && !orders.Accepted && role==QuestGiver)
@@ -150,22 +161,22 @@ public sealed partial class FarmInterface
                 if (!read)
                 {
                     read=true;
-                    words.text=RequestLine();
+                    Say(RequestLine());
                     next.GetComponentInChildren<UnityEngine.UI.Text>().text="接下委托";
                     return;
                 }
-                if (!speaker || speaker.Identity!=QuestGiver || !orders.Accept(request)) return;
+                if (!speaker || speaker.Identity!=QuestGiver || !CanCommitRequest() || !orders.Accept(request)) return;
                 selectedRecipe=request;
                 Persist();
                 Open("任务");
                 Notice(request==KitchenOrders.Custard ? "已学会三道农场料理" : "已解锁 · "+request.Name);
             },Gold);
-            if (role==Role.Merchant) Action(card,"看看货物",116,-76,184,52,()=>SelectShopTab(false),Green);
+            if (role==Role.Merchant) Action(card,"看看货物",116,-76,184,52,Trade,Green);
             return;
         }
         if (role == Role.Merchant)
         {
-            Action(card,"看看货物",322,-76,194,52,()=>SelectShopTab(false),Gold);
+            Action(card,"看看货物",322,-76,194,52,Trade,Gold);
             if (AidItem>=0) Action(card,"收下"+items[AidItem]+" ×1",116,-76,184,52,TakeAid,Green);
         }
         else
@@ -244,6 +255,7 @@ public sealed partial class FarmInterface
     void FrameSpeaker()
     {
         var eyes = player.eyes;
+        player.FinishPortrait();
         previousEyePosition = eyes.transform.localPosition;
         previousEyeRotation = eyes.transform.localRotation;
         previousFov = eyes.fieldOfView;
@@ -255,7 +267,10 @@ public sealed partial class FarmInterface
         if (KitchenCameraController.Blocked(face + actor.forward * .48f, camera, Physics.DefaultRaycastLayers))
             return;
         eyes.transform.SetPositionAndRotation(camera, Quaternion.LookRotation(face - Vector3.up * .255f - camera));
-        eyes.fieldOfView = 42;
+        portraitPosition=eyes.transform.localPosition;
+        portraitRotation=eyes.transform.localRotation;
+        portraitZoom=42;framed=true;
+        eyes.transform.SetLocalPositionAndRotation(previousEyePosition,previousEyeRotation);
         if (!lens) lens = eyes.gameObject.AddComponent<PortraitLens>();
         lens.enabled=true;
         speaker.Listener = eyes.transform;
@@ -271,16 +286,15 @@ public sealed partial class FarmInterface
     void LeaveConversation()
     {
         if (!speaker) return;
+        speaker.Speaking=false;
+        if(framed)player.ReturnFromPortrait(previousEyePosition,previousEyeRotation,previousFov);
+        framed=false;
         if (lens) lens.enabled=false;
         foreach (var part in hiddenChef)
             if (part) part.forceRenderingOff = false;
         hiddenChef.Clear();
         speaker.Listener = player.transform;
         speaker = null;
-        var eyes = player.eyes;
-        eyes.transform.localPosition = previousEyePosition;
-        eyes.transform.localRotation = previousEyeRotation;
-        eyes.fieldOfView = previousFov;
         hud.gameObject.SetActive(true);
     }
 }

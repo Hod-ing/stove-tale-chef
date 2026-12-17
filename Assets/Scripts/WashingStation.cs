@@ -53,7 +53,7 @@ public sealed class WashingStation : MonoBehaviour
             else ui.HintAtBoard(null,this);
             return;
         }
-        if(Input.GetKeyDown(cancel) && phase!=Phase.Returning)
+        if((Input.GetKeyDown(cancel) || Input.GetMouseButtonDown(1)) && phase!=Phase.Returning)
         {
             BeginReturn();
             return;

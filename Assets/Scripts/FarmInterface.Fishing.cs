@@ -101,6 +101,7 @@ public sealed partial class FarmInterface
         SetFishingStatus(words+"  "+Mathf.FloorToInt(distance*100)+"%",distance);
     }
 
+    internal System.Action ContinueFishing;
     internal void CatchCard(int id,int length,System.Action done)
     {
         CloseFishing();
@@ -110,7 +111,8 @@ public sealed partial class FarmInterface
         if(living){life.catches++;AdvanceFestival(0);}
         Persist();
         feedback.PlayOneShot(bell,soundVolume*.6f);
-        fishingPanel=Frame(canvas,"本次渔获",new Vector2(1,.5f),-198,0,351,476);
+        fishingPanel=Frame(canvas,"本次渔获",new Vector2(1,.5f),-198,0,351,528);
+        Label(fishingPanel,"← → 选择    回车确认",16,Wood,0,-226,280,32);
         var f=fishingPanel;
         Heading(f,record?"新长度纪录":living?"湖畔渔获":"水底奇遇",25,Wood,0,184,275,42);
         ItemIcon(f,id,0,102,117);
@@ -128,7 +130,15 @@ public sealed partial class FarmInterface
             if(c==0 && id==55)life.letters++;
             if(c==1)coins+=value;
             if(c==2 && living){life.released++;life.chefXP+=2;}
-            Persist();done();
+            Persist();
+            if(ContinueFishing==null){done();return;}
+            Remove(ref fishingPanel);
+            fishingPanel=Frame(canvas,"下一竿",new Vector2(1,.5f),-199,0,349,304);
+            Heading(fishingPanel,c==0?"已收入背包":c==1?"出售 +"+value+" 金币":living?"已放生":"已放弃",21,Ink,0,86,284,44);
+            Action(fishingPanel,"继续钓鱼",0,20,264,51,ContinueFishing,Green);
+            Action(fishingPanel,"收竿",0,-44,264,49,done);
+            Label(fishingPanel,"← → 选择    回车确认",16,Wood,0,-105,270,34);
+            BlockFrame();
         }
         Action(f,stock==LakeFish?"收为湖鱼 · 可洗切":"收入背包",0,-77,262,49,()=>Choose(0),Green);
         Action(f,$"出售   +{value} 金",0,-132,262,47,()=>Choose(1));

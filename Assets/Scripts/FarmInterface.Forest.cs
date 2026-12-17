@@ -75,7 +75,7 @@ public sealed partial class FarmInterface
     {
         Icon(card,"BottleNote",0,126,95);
         Heading(card,"林中旧事    ·    "+(life.legacy?"已完成":life.bridge?"遗迹":life.solved?"修桥":life.lightOrder==3?"推箱子":"星灯"),25,Ink,0,42,672,46);
-        Label(card,Riddle,20,Wood,0,-36,611,100);
+        Label(card,Controls.Caption(Riddle),20,Wood,0,-36,611,100);
         Action(card,"木箱复位",-145,-147,227,50,()=>{
             life.boxX=1;life.boxZ=1;Back();Persist();
         }).interactable=!life.solved;
@@ -140,7 +140,9 @@ public sealed partial class FarmInterface
             bool walk=delta.sqrMagnitude>.0004f && !Near(a,1.55f);
             neighbours[j].walking=Mathf.MoveTowards(neighbours[j].walking,walk?1:0,6*Time.deltaTime);
             if(walk)a.position+=Vector3.ClampMagnitude(delta,.58f*Time.deltaTime);
-            a.rotation=Quaternion.RotateTowards(a.rotation,walk?Quaternion.LookRotation(delta):homeYaw[j],225*Time.deltaTime);
+            var visitor=PastureVisit.Flat(player.transform.position-a.position);
+            bool look=visitor.magnitude<2.5f && visitor.magnitude>.15f && Vector3.Dot(visitor.normalized,homeYaw[j]*Vector3.forward)>.2f;
+            a.rotation=Quaternion.RotateTowards(a.rotation,look?Quaternion.LookRotation(visitor):walk?Quaternion.LookRotation(delta):homeYaw[j],150*Time.deltaTime);
         }
         if(Near(cupboard))Offer(cupboard.position,"储藏室 · 存取与出售",()=>Open("储藏室"));
         if(Level<3)return;

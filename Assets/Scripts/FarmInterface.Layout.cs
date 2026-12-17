@@ -37,7 +37,7 @@ public sealed partial class FarmInterface
 
     void LayoutView(RectTransform card)
     {
-        if(!player.IsWalking){Label(card,"按 F 回到人物视角再布置庭院",22,Ink,0,0,680,62);return;}
+        if(!player.IsWalking){Label(card,Controls.Caption("按 F 回到人物视角再布置庭院"),22,Ink,0,0,680,62);return;}
         if(Level<2){Label(card,"完成第一份委托后可布置庭院",22,Ink,0,0,680,62);return;}
         var eye=player.eyes;
         cameraPos=eye.transform.localPosition;cameraLook=eye.transform.localRotation;savedFov=eye.fieldOfView;
@@ -118,7 +118,7 @@ public sealed partial class FarmInterface
     void TickLayout()
     {
         if(!preview)return;
-        if(Input.GetKeyDown(KeyCode.R))turns=(turns+1)%4;
+        if(Controls.Down(FarmKey.Recipe))turns=(turns+1)%4;
         var ray=player.eyes.ScreenPointToRay(Input.mousePosition);
         var firstCell=GardenCell(0);
         new Plane(Vector3.up,firstCell).Raycast(ray,out float distance);
@@ -128,7 +128,7 @@ public sealed partial class FarmInterface
         bool hit=distance>0 && x>=0 && z>=0 && x<6 && z<4 &&
             (!EventSystem.current || !EventSystem.current.IsPointerOverGameObject());
         preview.gameObject.SetActive(hit && (life.decor[i]==0 || moving==i));
-        layoutStatus.text=$"东庭   ·   {coins} 金   ·   {(moving<0?"选中":"移动")} {catalog[design]}   ·   好评小费 +{Mathf.Min(8,DecorationCount)}\n左键放置或拿起   ·   R 旋转   ·   右键拆除退款或取消移动   ·   Esc 完成";
+        layoutStatus.text=$"东庭   ·   {coins} 金   ·   {(moving<0?"选中":"移动")} {catalog[design]}   ·   好评小费 +{Mathf.Min(8,DecorationCount)}\n左键放置或拿起   ·   {Controls.Name(FarmKey.Recipe)} 旋转   ·   右键拆除退款或取消移动   ·   Esc 完成";
         if(!hit)return;
         preview.SetPositionAndRotation(GardenCell(i),Quaternion.Euler(0,turns*90,0));
         bool remove=Input.GetMouseButtonDown(1);

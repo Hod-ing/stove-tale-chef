@@ -218,7 +218,7 @@ public sealed partial class FarmInterface
         if (respawn<=0 && !boar.gameObject.activeSelf) boar.gameObject.SetActive(true);
         bool deep=InDeepWoods;
         var distance=PastureVisit.Flat(boar.transform.position-pos).magnitude;
-        boar.Hunting=deep && respawn<=0 && distance<10;
+        boar.Hunting=deep && respawn<=0 && distance<(player.Sneaking && !boar.Hunting?5:10);
         strikeDelay=Mathf.Max(0,strikeDelay-dt);
         if (!deep) { EndAim(); return; }
         if (!aiming && respawn<=0) Offer(pos,"深林 · 右键瞄准   左键发射果核弹",null,5);

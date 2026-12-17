@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+[DefaultExecutionOrder(-180)]
 public sealed partial class FarmInterface : MonoBehaviour
 {
     const string Preferences="KitchenStory.UI.";
@@ -96,11 +97,15 @@ public sealed partial class FarmInterface : MonoBehaviour
     void Initialize(FarmhouseWalkthrough walkthrough)
     {
         player = walkthrough;
+        Controls.Load();
         LoadStyle();
         var layout=FindObjectOfType<FarmSceneUi>(true);
         if(layout) canvas=layout.StartRuntime();
         else canvas=CreateCanvas(transform);
         if (!FindObjectOfType<EventSystem>()) new GameObject("UI Event System",typeof(EventSystem),typeof(StandaloneInputModule));
+        // This game dispatches Submit itself so Unity cannot submit a focused
+        // button with the very Space press used by a minigame.
+        if(EventSystem.current)EventSystem.current.sendNavigationEvents=false;
         AudioListener.volume = PlayerPrefs.GetFloat(Preferences+"Audio",.8f);
         soundVolume = PlayerPrefs.GetFloat(Preferences+"Effects",.8f);
         feedback=gameObject.AddComponent<AudioSource>();
@@ -146,7 +151,8 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Update()
     {
-        if(screen=="庭院布置")TickLayout();
+        if(EventSystem.current && EventSystem.current.sendNavigationEvents)EventSystem.current.sendNavigationEvents=false;
+        if(toast && toast.gameObject.activeSelf && Time.unscaledTime>=toastUntil)toast.gameObject.SetActive(false);
         UpdateSound();
         if(feast){TickFeast();return;}
         EventTimer();
@@ -155,6 +161,9 @@ public sealed partial class FarmInterface : MonoBehaviour
         if (restPanel) { TickRest(Time.unscaledDeltaTime); return; }
         if (ChoppingActive)
         {
+            // Only the active kitchen or fishing overlay receives submit.
+            var active=fishingPanel?fishingPanel:choppingPanel;
+            if(!InputBlocked && active)Navigate(active);
             if (toast) toast.gameObject.SetActive(false);
             return;
         }
@@ -165,28 +174,14 @@ public sealed partial class FarmInterface : MonoBehaviour
             UpdateCooking();
             return;
         }
-        if ((playing || modal) && Input.GetKeyDown(KeyCode.Escape))
-        {
-            if (discardPanel) CancelDiscard();
-            else if (modal) Back();
-            else Open("游戏暂停");
-        }
-        if (playing && !modal)
-        {
-            if (Input.GetKeyDown(KeyCode.G)) Open("庭院布置");
-            else if (Input.GetKeyDown(KeyCode.Tab)) Open("村庄手册");
-            else if (Input.GetKeyDown(KeyCode.B)) Open("背包");
-            else if (Input.GetKeyDown(KeyCode.R)) Open("菜谱");
-            else if (Input.GetKeyDown(KeyCode.J)) Open("任务");
-            else if (Input.GetKeyDown(KeyCode.M)) Open("商店");
-        }
+        if(modal || !playing){MenuControls();return;}
+        if(InputBlocked || Shortcut())return;
         if (CanApproachBoard)
         {
             UpdateBelt();
             TickTrail();
             if (CanApproachBoard) UpdateKitchenHint();
         }
-        if (toast && toast.gameObject.activeSelf && Time.unscaledTime >= toastUntil) toast.gameObject.SetActive(false);
         if (mapMarker && playing)
         {
             Vector3 p = player.transform.position;
@@ -294,6 +289,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     void ShowMenu()
     {
         if(toast) toast.gameObject.SetActive(false);
+        ResetMenus();
         HideGuests();
         playing = false;
         screen = null;
@@ -326,6 +322,7 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void StartGame(bool resume)
     {
+        ResetMenus();
         coins=resume?PlayerPrefs.GetInt(Save+"Coins"):60;
         capacity=resume?PlayerPrefs.GetInt(Save+"Capacity",8):8;
         for(int i=0;i<counts.Length;i++)
@@ -346,7 +343,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         if (garden) garden.Load(resume);
         LoadBelt(resume);
         if (garden && ActiveStock==WaterCan) garden.ToggleCan();
-        playing=true;
+        playing=true;screen=null;
         Remove(ref modal);
         Remove(ref menu);
         if(resume && PlayerPrefs.HasKey(Save+"X"))
@@ -366,6 +363,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         player.SetWalking(true);
         BuildHud();
         Persist();
+        if(!resume)Notice("靠近萝卜婶接第一单   ·   右下角可查看操作键");
     }
 
     void BuildHud()
@@ -382,7 +380,9 @@ public sealed partial class FarmInterface : MonoBehaviour
             for(int i=0;i<beltCounts.Length;i++) beltCounts[i]=FarmSceneUi.Find<Text>(hud,"数量 "+(i+1));
         }
         else BuildHudLayout();
+        runLabel=null;Array.Clear(beltShortcuts,0,beltShortcuts.Length);
         InitBelt();
+        RefreshKeyHints();
         ServiceHud();
         BindStamina();
         RefreshHud();
@@ -392,7 +392,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     {
         if (!hud) return;
         balance.text=$"金币  {coins}";
-        order.text=OrderHint();
+        order.text=Controls.Caption(OrderHint());
         RefreshStamina();
         int xp=Experience;
         int level=Level;
@@ -430,6 +430,8 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Open(string name)
     {
+        RememberPage(name);
+        if(name!="商店")trading=false;
         EndAim();
         LeaveConversation();
         if(menu) menu.gameObject.SetActive(false);
@@ -448,7 +450,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             modal=layout.Copy(layout.Module,font);
             card=FarmSceneUi.Find<RectTransform>(modal,"模块面板");
             FarmSceneUi.Find<Text>(card,"模块标题").text=name;
-            Bind(card,"×",Back);
+            Bind(card,"×",ReturnLayer);
         }
         else card=BuildModuleLayout(name);
         DecorateTitle(card,name);
@@ -467,11 +469,14 @@ public sealed partial class FarmInterface : MonoBehaviour
                     var shortcut=Action(card,tab,i%2==0?-114:114,63-i/2*62,205,50,()=>SwitchModule(tab));
                     Icon(shortcut.transform,ModuleIcon(tab),-57,0,38);
                 }
-                Label(card,"WASD  移动     ·     按住 Shift 跑步",18,Wood,0,-212,500,34);
+                Action(card,"操作说明",0,-214,265,40,()=>Open("操作说明"));
                 Action(card,"设置",0,-73,265,48,()=>Open("设置"));
                 Action(card,"返回主菜单",0,-149,265,50,()=>Confirm("确定返回主菜单吗？",()=>{Persist();ShowMenu();}));
                 break;
             case "选择存档": Slots(card); break;
+            case "操作设置": ControlPage(card);break;
+            case "操作说明": HelpPage(card);break;
+            case "相关菜谱": RelatedPage(card);break;
             case "设置": Settings(card); break;
             default: VillagePanel(name,card); break;
             case "背包": Inventory(card); break;
@@ -484,6 +489,7 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Back()
     {
+        ResetMenus();trading=false;
         RestoreLayout();
         LeaveConversation();
         cookPage=0;
@@ -509,11 +515,13 @@ public sealed partial class FarmInterface : MonoBehaviour
     void Confirm(string prompt,Action accept)
     {
         string previous=screen;
+        BlockFrame();
         Remove(ref modal);
         modal=Full("确认",new Color(.14f,.08f,.03f,.54f));
         var card=Frame(modal,"确认",new Vector2(.5f,.5f),0,0,530,210);
         Label(card,prompt,24,Ink,0,40,470,74);
-        Action(card,"取消",-107,-44,145,44,()=>{if(previous!=null) Open(previous); else Back();});
+        confirmationCancel=()=>{if(previous!=null) Open(previous); else Back();};
+        Action(card,"取消",-107,-44,145,44,confirmationCancel);
         Action(card,"确定",107,-44,145,44,accept,Green);
     }
 
@@ -546,7 +554,8 @@ public sealed partial class FarmInterface : MonoBehaviour
             Screen.fullScreen=!Screen.fullScreen;
             Open("设置");
         });
-        Action(card,"返回",161,-149,300,48,()=>{PlayerPrefs.Save(); if(playing) Open("游戏暂停"); else Back();},Green);
+        Action(card,"操作设置",161,-149,300,48,()=>{controlPage=0;Open("操作设置");},Green);
+        Action(card,"返回",0,-215,183,39,()=>{PlayerPrefs.Save();ReturnLayer();});
     }
 
     void SliderRow(RectTransform card,string title,float y,float start,Action<float> changed)
@@ -604,10 +613,12 @@ public sealed partial class FarmInterface : MonoBehaviour
         Heading(sheet,"持有  "+coins+" 金币",18,Wood,26,165,166,36);
         ItemIcon(sheet,selected,0,77,118);
         Heading(sheet,items[selected],28,Ink,0,-11,274,46);
-        Label(sheet,selected==7?"背包容量增加 4 格":seedShop?"到空菜地按 E 播种":"背包已有  "+counts[selected]+" 件",18,Wood,0,-52,300,34);
+        Label(sheet,selected==7?"背包容量增加 4 格":seedShop?Controls.Caption("到空菜地按 E 播种"):"背包已有  "+counts[selected]+" 件",18,Wood,0,-52,300,34);
         Heading(sheet,prices[selected]+" 金币",22,Edge,0,-94,275,38);
-        Action(sheet,"购买",0,-151,232,52,() =>
+        bool buy=trading && Near(Trader,2.6f);
+        Action(sheet,buy?"购买":"去找铜扣",0,-151,232,52,() =>
         {
+            if(!buy || !Near(Trader,2.6f)){waypoint=Trader;waypointName="铜扣";Back();return;}
             int cost=prices[selected];
             if(coins<cost){Notice("金币不足");return;}
             if(selected==7) capacity+=4;
@@ -629,7 +640,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             toast.blocksRaycasts=false;
             message=Label(panel,value,20,Cream,0,0,426,52);
         }
-        message.text=value;
+        message.text=Controls.Caption(value);
         toast.transform.SetAsLastSibling();
         toast.gameObject.SetActive(true);
         toastUntil=Time.unscaledTime+2.8f;

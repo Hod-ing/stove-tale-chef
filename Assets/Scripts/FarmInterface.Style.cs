@@ -151,7 +151,7 @@ public sealed partial class FarmInterface
             Diamond(card,sign*122,247,7,Amber);
             Plate(card,"标题线",Middle,sign*211,247,149,1.5f,new Color32(174,109,50,154));
         }
-        Action(card,"×",374,249,48,48,Back,Amber);
+        Action(card,"×",374,249,48,48,ReturnLayer,Amber);
         return card;
     }
 }

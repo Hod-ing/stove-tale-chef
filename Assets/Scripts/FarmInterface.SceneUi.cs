@@ -119,6 +119,22 @@ public sealed partial class FarmInterface
             probe.counts[0]=6;
             probe.washed[0]=5;
             probe.pristine[0]=3;
+            probe.Reconcile();
+            int beforeSplit=probe.UsedSlots();
+            Check(!probe.SplitStock(root,6) && !probe.SplitStock(root,0) &&
+                probe.SplitStock(root,2) && !probe.SplitStock(root,1),"拆分越界或同组重复拆分");
+            Check(probe.PartCount(root)==4 && probe.PartCount(root+Portion)==2 &&
+                probe.CleanInPart(root)==4 && probe.CleanInPart(root+Portion)==1 &&
+                probe.UsedSlots()==beforeSplit,"拆分改变了总量、洗净数或容量");
+            probe.Swap(-2,root+Portion);
+            Check(probe.belt[0]==root && Array.IndexOf(probe.belt,root+Portion)<0,"快捷栏重复绑定拆分数量");
+            Check(probe.ConsumePart(root,1) && probe.PartCount(root)==3 && probe.washed[0]==4 &&
+                probe.ConsumePart(root+Portion,1) && probe.PartCount(root+Portion)==1 && probe.washed[0]==4 &&
+                !probe.ConsumePart(root+Portion,2),"选中分组时误扣另一组数量或清洗状态");
+            probe.counts[0]=6;probe.washed[0]=5;
+            probe.split[root]=0;
+            probe.Reconcile();
+            Check(!probe.sorted.Contains(root+Portion) && probe.PartCount(root)==6,"合并后残留分组");
             probe.chopped[0,0]=2;
             probe.chopped[0,2]=1;
             Check(!probe.TryDiscard(WaterCan,-1,1) && !probe.TryDiscard(0,-1,-1) &&
@@ -131,7 +147,22 @@ public sealed partial class FarmInterface
                 probe.UsedSlots()==1,"清空食材后仍有清洗记录");
         }
         finally { DestroyImmediate(probe.gameObject); }
-        Debug.Log("背包丢弃与图标检查通过。");
+        var keys=new FarmControls();
+        Check(!keys.Assign((int)FarmKey.Interact,KeyCode.B,out _) &&
+            !keys.Assign((int)FarmKey.Jump,KeyCode.RightShift,out _) &&
+            !keys.Assign((int)FarmKey.Jump,KeyCode.Escape,out _) &&
+            keys[FarmKey.Interact]==KeyCode.E,"改键冲突覆盖了旧设置");
+        Check(keys.Assign((int)FarmKey.Interact,KeyCode.Q,out _) &&
+            keys.Caption("E 交谈 · Menu")=="Q 交谈 · Menu","互动提示未同步");
+        keys.Defaults();
+        Check(keys[FarmKey.Interact]==KeyCode.E && keys.smart && !keys.toggleRun,"恢复默认设置失败");
+        for(int mask=0;mask<64;mask++)
+        {
+            bool Can(int bit)=>(mask & (1<<bit))!=0;
+            bool interact=FarmControls.CanUseJump(Can(0),Can(1),Can(2),Can(3),Can(4)?1.1f:0,Can(5));
+            Check(interact==(mask==7),"智能跳跃的提示、朝向、速度或空中限制错误");
+        }
+        Debug.Log("背包分组、清洗、图标、改键冲突与智能互动检查通过。");
     }
 
     public static void CreateEditableLayout()

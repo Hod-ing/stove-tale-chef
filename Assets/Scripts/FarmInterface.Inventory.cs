@@ -6,7 +6,6 @@ public sealed partial class FarmInterface
 {
     int inventorySelection = -1;
     int inventoryQuality = -1; // -1 is uncut stock, 0..3 are individual chopping grades.
-    bool reverseInventory;
     RectTransform discardPanel;
     const int WaterCan = -2;
 
@@ -70,17 +69,16 @@ public sealed partial class FarmInterface
                 Action(card,tabs[i],-340+i*91,174,85,43,()=>{category=tab;Open("背包");},category==i?Green:Paper);
             }
         }
-        var entries=new List<(int item,int quality)>();
+        var entries=new List<int>();
         foreach(int k in sorted)
         {
             int i=Item(k),q=Grade(k);
             int tab=i==5 || i==6 || i==WaterCan ? 3 : i>=FirstSeed && i<FirstSeed+SeedStock.Length ? 4 : 1;
-            if(binMode && (tab!=1 || i==KitchenOrders.Feed)) continue;
-            if(category==2) { if(i<0 || q>=0 || WashedCount(i)==0) continue; }
+            if(binMode && (tab!=1 || i==KitchenOrders.Feed || i==40 || i==54 || i==55)) continue;
+            if(category==2) { if(CleanInPart(k)==0) continue; }
             else if(category!=0 && category!=tab) continue;
-            entries.Add((i,q));
+            entries.Add(k);
         }
-        if(reverseInventory) entries.Reverse();
 
         const int columns=4, rows=3;
         int totalRows=Mathf.Max(rows,(entries.Count+columns-1)/columns);
@@ -95,7 +93,7 @@ public sealed partial class FarmInterface
         scroll.horizontal=false;
         scroll.scrollSensitivity=44;
         scroll.movementType=ScrollRect.MovementType.Clamped;
-        int index=entries.IndexOf((inventorySelection,inventoryQuality));
+        int index=entries.IndexOf(bagKey);
         if(index<0) index=0;
         if(index>=columns*rows) grid.anchoredPosition=Vector2.up*((index/columns-rows+1)*104);
 
@@ -105,8 +103,8 @@ public sealed partial class FarmInterface
         {
             if(details) tiles[index].color=Light;
             index=n;
-            tiles[n].color=swapSource==Key(entries[n].item,entries[n].quality)?Gold:new Color32(255,231,182,255);
-            (inventorySelection,inventoryQuality)=entries[n];
+            tiles[n].color=swapSource==entries[n]?Gold:new Color32(255,231,182,255);
+            bagKey=entries[n];inventorySelection=Item(bagKey);inventoryQuality=Grade(bagKey);
             Remove(ref details);
             details=Surface(card,"物品详情",Middle,232,10,292,378,Light,19,3,1.5f,Gold);
             StockDetails(details,inventorySelection,inventoryQuality);
@@ -117,17 +115,30 @@ public sealed partial class FarmInterface
             var tile=Surface(grid,"背包格",new Vector2(0,1),59+slot%columns*114,-54-slot/columns*104,
                 105,95,occupied?Light:new Color32(180,132,58,30),13,1,1.4f,new Color32(173,123,60,92));
             if(!occupied) continue;
-            var (item,q)=entries[slot];
+            int k=entries[slot],item=Item(k),q=Grade(k);
+            int tier=q>=0?q:item>=56?(item-56)%3+1:item==4?1:item==16?2:item==17?3:
+                item>=18 && item<=20?item-17:item>=24 && item<=32?(item-24)%3+1:item>=35 && item<=37?item-34:-1;
+            if(tier>=0)
+            {
+                Color trim=tier==3?Gold:tier==2?Green:tier==1?Sage:Amber;
+                Surface(tile,"品质",Middle,0,-42,78,4,trim,2);
+                Diamond(tile,-37,32,10,trim);
+            }
+            if(q>=0)Heading(tile,"切",13,Edge,-34,15,22,23);
+            if(k>=Portion)Heading(tile,"分",13,Edge,-35,1,22,23);
             Icon(tile,StockIcon(item,q),-3,11,60);
             if(item!=WaterCan)
             {
                 var count=Surface(tile,"数量",Middle,33,30,34,24,Pine,10);
-                Heading(count,"×"+StockCount(item,q),14,Cream,0,0,34,22);
+                Heading(count,"×"+PartCount(k),14,Cream,0,0,34,22);
             }
-            if(item>=0 && q<0 && WashedCount(item)>0)
+            int clean=CleanInPart(k);
+            if(clean>0)
             {
                 var flag=Surface(tile,"已清洗",Middle,-20,29,62,24,WaterBlue,10);
-                Heading(flag,"已洗 "+WashedCount(item),13,Cream,0,0,61,22);
+                Surface(flag,"水滴",Middle,-22,-1,9,10,Cream,5);
+                Diamond(flag,-22,2,6,Cream);
+                Heading(flag,"已洗 "+clean,12,Cream,6,0,49,22);
             }
             var title=Heading(tile,StockName(item,q),16,Ink,0,-29,100,27);
             title.resizeTextForBestFit=true;
@@ -138,8 +149,8 @@ public sealed partial class FarmInterface
             tiles[n].raycastTarget=true;
             var btn=tile.gameObject.AddComponent<Button>();
             btn.targetGraphic=tiles[n];
-            if(!binMode)DragTarget(tile,Key(item,q));
-            btn.onClick.AddListener(()=>{ if(binMode) Select(n); else ChooseSlot(Key(item,q)); });
+            if(!binMode)DragTarget(tile,k);
+            btn.onClick.AddListener(()=>{ if(binMode) Select(n); else ClickStock(k); });
         }
         if(entries.Count>0) Select(index);
         else
@@ -161,7 +172,7 @@ public sealed partial class FarmInterface
         string note=can?"常备工具 · 不占背包格":q>=0 ? (q==0?"切配受损，无法烹饪":"切配完成，可用于烹饪"):
             item>=FirstSeed && item<FirstSeed+SeedStock.Length?"到空菜地按 E 播种":
             binMode?"厨余处理 · 丢弃后无法恢复":
-            WashedCount(item)>0 ? $"已洗 {WashedCount(item)} · 未洗 {UnwashedCount(item)}\n到砧板按 E 切配":
+            WashedCount(item)>0 ? $"本组已洗 {CleanInPart(bagKey)} · 未洗 {PartCount(bagKey)-CleanInPart(bagKey)}\n到砧板按 E 切配":
             item==40?"带两份羊毛去林中修桥":
             item==45?"在牧场手账中堆肥":
             item==55?"月亮、繁星、日出 · 林中灯谜":
@@ -171,14 +182,14 @@ public sealed partial class FarmInterface
             item==KitchenOrders.Egg?"可做田园煎蛋、鲜奶蒸蛋":
             item==KitchenOrders.Milk?"可做鲜奶蒸蛋、奶香南瓜羹":
             food?$"食用可恢复 {FoodEnergy(item)} 点体力":item==5 || item==6?"工具 · 可在商店购入":"烹饪食材";
-        Label(panel,note+(can || (!binMode && q<0 && WashedCount(item)>0)?"":$"\n持有 {StockCount(item,q)}"+(q<0?WashedLabel(item):"")),
+        Label(panel,Controls.Caption(note)+(can || (!binMode && q<0 && WashedCount(item)>0)?"":$"\n本组 {PartCount(bagKey)}  ·  共 {StockCount(item,q)}"+(q<0?WashedLabel(item):"")),
             17,Wood,0,-23,265,76);
         if(can)
         {
             Action(panel,garden.HasCan?"收起浇水壶":"拿起浇水壶",0,-132,220,48,()=>{garden.ToggleCan();Open("背包");},Green);
             return;
         }
-        if(food) Action(panel,"食用 ×1",0,-91,228,45,EatInventoryFood,Green);
+        if(food)Action(panel,"食用 ×1",0,-91,228,45,()=>UseStock(bagKey,true),Green);
         var drop=Action(panel,"丢弃",0,food?-147:-122,228,44,()=>RequestDiscard(item,q));
         Icon(drop.transform,"Bin",-52,0,30);
     }
@@ -192,7 +203,8 @@ public sealed partial class FarmInterface
     void RequestDiscard(int item,int quality)
     {
         if(discardPanel || !CanDiscard(item,quality)) return;
-        int available=StockCount(item,quality);
+        int address=bagKey>=0 && BaseKey(bagKey)==Key(item,quality)?bagKey:Key(item,quality);
+        int available=PartCount(address);
         if(available<=0) return;
         var group=modal.GetComponent<CanvasGroup>();
         if(!group) group=modal.gameObject.AddComponent<CanvasGroup>();
@@ -214,7 +226,7 @@ public sealed partial class FarmInterface
         Action(box,"取消",-94,-117,158,50,CancelDiscard);
         confirm=Action(box,"确认丢弃",94,-117,158,50,()=>
         {
-            if(!discardPanel || !TryDiscard(item,quality,quantity)) return;
+            if(!discardPanel || !ConsumePart(address,quantity)) return;
             CancelDiscard();
             swapSource=Empty;
             Persist();
@@ -245,17 +257,5 @@ public sealed partial class FarmInterface
         return true;
     }
 
-    void EatInventoryFood()
-    {
-        int item = inventorySelection;
-        if (inventoryQuality>=0 || !CanEat(item)) return;
-        int energy = Mathf.Min(staminaLimit - stamina, FoodEnergy(item));
-        if (energy <= 0) { Notice("体力已满，食物留着稍后再吃吧"); return; }
-        if (!TryRemoveItem(item, 1)) return;
-        stamina += energy;
-        swapSource=Empty;
-        Persist();
-        Open("背包");
-        Notice($"食用 {items[item]} ×1 · 体力 +{energy}");
-    }
+
 }

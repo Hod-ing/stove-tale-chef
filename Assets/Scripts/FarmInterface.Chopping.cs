@@ -8,7 +8,8 @@ public sealed partial class FarmInterface
     int choppingExperience;
     RectTransform choppingPanel, stationHint, marker;
     Text choppingClock, choppingFeedback, hintText;
-    public bool ChoppingActive { get; set; }
+    bool chopping;
+    public bool ChoppingActive { get=>chopping; set {if(chopping!=value)BlockFrame();chopping=value;} }
     public bool CanApproachBoard => playing && !modal && care == null && !restPanel && !ChoppingActive && player.IsWalking && !player.Jumping;
     public int IngredientCount(int index) => counts[index];
 
@@ -90,8 +91,9 @@ public sealed partial class FarmInterface
         }
         if(!stationHint)
         {
-            stationHint=Surface(canvas,"交互提示",new Vector2(.5f,0),0,190,426,57,Pine,22,7,1);
-            hintText=Label(stationHint,text,20,Cream,0,0,404,54);
+            stationHint=Surface(canvas,"交互提示",new Vector2(.5f,0),0,196,552,73,Pine,22,7,1);
+            hintText=Label(stationHint,text,19,Cream,0,0,519,69);
+            hintText.resizeTextForBestFit=true;hintText.resizeTextMinSize=15;hintText.resizeTextMaxSize=19;
         }
         hintOwner=owner;
         hintText.text=text;
@@ -134,7 +136,7 @@ public sealed partial class FarmInterface
         Remove(ref choppingPanel);
         choppingPanel=Frame(canvas,title,new Vector2(1,.5f),-186,0,326,235);
         Label(choppingPanel,title,27,Ink,0,79,290,36);
-        Label(choppingPanel,result,19,Ink,0,19,283,69);
+        Label(choppingPanel,Controls.Caption(result),19,Ink,0,19,283,69);
         if(again!=null) Action(choppingPanel,repeat,0,-41,232,42,again,Green);
         Action(choppingPanel,"退出",0,-88,232,38,exit);
     }

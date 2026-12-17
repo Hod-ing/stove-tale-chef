@@ -9,7 +9,7 @@ public sealed partial class FarmInterface
     bool Improved(int index)=>life!=null && (life.improvements&(1<<index))!=0;
     int SellPrice(int i)=>KitchenOrders.IsDish(i)?19:Mathf.Max(prices[i]/2,2);
 
-    void Transfer(int item,bool take,bool sell)
+    void Transfer(int item,bool take,bool sell,int part=Empty)
     {
         if(!Near(cupboard) || item<0 || item>=counts.Length || item==5 || item==6 || item==7)return;
         if(take)
@@ -20,11 +20,12 @@ public sealed partial class FarmInterface
         else
         {
             if(!sell && life.stockroom.Sum()>=(Improved(4)?90:30)){Notice("储藏室已满");return;}
-            if(UnwashedCount(item)<1 || !TryRemoveItem(item,1))return;
+            if(UnwashedCount(item)<1 || !(part==Empty?TryRemoveItem(item,1):ConsumePart(part,1)))return;
             if(sell)coins+=SellPrice(item);else life.stockroom[item]++;
         }
+        swapSource=Empty;previousClick=-1;
         Persist();
-        Open("储藏室");
+        Open(part==Empty?"储藏室":"背包");
     }
 
     void StoreRoom(RectTransform card)
@@ -41,6 +42,9 @@ public sealed partial class FarmInterface
         {
             int id=available[j+4*stockPage];
             var row=Surface(card,"仓格",Middle,0,100-60*j,680,56,Light,12);
+            var quick=row.GetComponent<Image>();quick.raycastTarget=true;
+            var tap=row.gameObject.AddComponent<Button>();tap.targetGraphic=quick;
+            tap.onClick.AddListener(()=>{if(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))Transfer(id,withdraw,false);});
             ItemIcon(row,id,-296,0,49);
             Label(row,items[id]+"  ×"+(withdraw?life.stockroom[id]:UnwashedCount(id)),18,Ink,-110,0,306,45,TextAnchor.MiddleLeft);
             Action(row,withdraw?"取出一个":"存入一个",118,0,131,42,()=>Transfer(id,withdraw,false),Green);
@@ -49,7 +53,7 @@ public sealed partial class FarmInterface
         Action(card,"上一页",-254,-152,143,45,()=>{stockPage--;Open("储藏室");}).interactable=stockPage>0;
         Heading(card,$"{stockPage+1} / {pages}",19,Wood,0,-153,130,40);
         Action(card,"下一页",254,-152,143,45,()=>{stockPage++;Open("储藏室");}).interactable=stockPage+1<pages;
-        Label(card,"工具、洗净与切好的食材留在背包里",16,Wood,0,-205,599,36);
+        Label(card,"Shift 点击一行快速存取 · 洗切过的食材留在背包里",16,Wood,0,-205,599,36);
     }
 
     void Gift(FarmVillager.Role role)

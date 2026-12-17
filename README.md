@@ -1,7 +1,9 @@
 # stove-tale-chef
 《灶台物语 —— 从厨房小白到大厨》是一款用 Unity 制作的 3D 田园烹饪游戏。米团在农舍接下村民委托，亲手备料、掌握火候、交付菜肴，最后为全村的长桌宴掌勺。
 
-**v10 快速开始**　在屋前找头顶金色感叹号的萝卜婶，按 **E** 交谈。点「听听委托」再点「接下委托」。按 **J** 看下一步，按 **B** 整理背包，按 **R** 查看已学菜谱。按 **Tab** 查看村庄手册、地图和庆典。详见[十章试玩指南](新版试玩指南.md)。
+**v11 快速开始**　在屋前找头顶金色感叹号的萝卜婶，按 **E** 交谈。站稳并面向她，看到「空格 / E」时也可以按空格交谈。点「听听委托」，读完再选「接下委托」。按 **J** 看下一步，按 **B** 整理背包，按 **R** 查看已学菜谱。按 **M** 打开地图，按 **Tab** 查看村庄手册和庆典。详见[十章试玩指南](新版试玩指南.md)。
+
+**F1** 随时查看探索、物品、做菜与垂钓的操作说明，进入「操作设置」可改键、切换奔跑模式和反转鼠标 Y 轴。关闭智能互动或交互提示后，探索时跳跃键只负责起跳。操作设置由本机的三个存档共用。
 
 组员：陈宣邑 1240280044、娄钰鑫 1240280047
 
@@ -40,8 +42,9 @@
 
 ## 工程检查
 
+- [FarmControls](Assets/Scripts/FarmControls.cs) 管理键位、冲突检测与本机偏好。[Focus](Assets/Scripts/FarmInterface.Focus.cs) 只响应一个现场目标。[BagActions](Assets/Scripts/FarmInterface.BagActions.cs) 用同一份库存管理分组、快捷栏与食用。
 - [KitchenOrders](Assets/Scripts/KitchenOrders.cs) 处理菜谱解锁、火候结算和交付。[Interaction](Assets/Scripts/FarmInterface.Interaction.cs) 统一现场交互，[Belt](Assets/Scripts/FarmInterface.Belt.cs) 管理背包顺序和快捷栏，[Trail](Assets/Scripts/FarmInterface.Trail.cs) 管理区域和林地事件。
-- 在编辑模式选择 `Tools → Kitchen Story` 下的 `Check inventory and artwork` 和 `Check kitchen orders`，检查物品、区域等级、配方与任务。
+- 在编辑模式选择 `Tools → Kitchen Story` 下的 `Check inventory and artwork` 和 `Check kitchen orders`，检查物品分组和清洗状态、键位冲突、智能互动条件、区域等级、配方与任务。
 - [FarmWildlife](Assets/Scripts/FarmWildlife.cs) 在 `HarvestFarm` 运行时放置动物和配套设施。调整位置时，同时检查活动范围、木栏间距和通道。
 - [PastureAnimal](Assets/Scripts/PastureAnimal.cs) 控制停留、转向、避让和觅食。[AnimalPose](Assets/Scripts/AnimalPose.cs) 根据步距与地形驱动骨骼，处理落脚、啄食、眨眼和甩尾。
 - 退出 Play 模式后，在 Unity 选择 `Tools → Kitchen Story → Check pasture and wildlife`。检查在独立预览场景中模拟 1,800 帧，验证数量、材质、活动边界、动物间距、设施碰撞、野猪避让、追击和返回领地。

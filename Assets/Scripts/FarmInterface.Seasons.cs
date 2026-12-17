@@ -176,7 +176,10 @@ public sealed partial class FarmInterface
         if((autosave-=dt)<=0){autosave=28;Persist();}
         if(Today==Weather.Rain && garden && garden.Irrigate(false))Persist();
         if(pasture)foreach(var a in pasture.Herd)
+        {
+            a.QuietVisitor=player.Sneaking;
             a.Shelter=(Today==Weather.Rain || Dark) && (a.Kind==Kind.Cow || a.Kind==Kind.Hen || a.Kind==Kind.Sheep);
+        }
         clock.text=Hour;
         SetWeather(false);
         float t=Time.time;

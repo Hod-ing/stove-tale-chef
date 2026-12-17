@@ -163,7 +163,7 @@ public sealed partial class FarmInterface
             var row=Surface(card,"餐桌",Middle,0,100-j*83,682,75,Light,15);
             Icon(row,t.state==Stage.Free?"InnSign":iconNames[DishId(t.dish,1)],-281,0,58);
             Heading(row,(j+1)+" 号桌   "+(t.state==Stage.Free?"空桌":clients[t.guest]),20,Ink,-124,13,224,32,TextAnchor.MiddleLeft);
-            Label(row,TicketNote(t),17,Wood,-45,-15,382,32,TextAnchor.MiddleLeft);
+            Label(row,Controls.Caption(TicketNote(t)),17,Wood,-45,-15,382,32,TextAnchor.MiddleLeft);
             bool carry=t.state==Stage.Waiting && BestFood(t)>0;
             Action(row,carry?(serving==j?"放回餐盘":"端菜上桌"):"查看餐桌",219,0,178,45,()=>{
                 if(carry){serving=serving==i?-1:i;Back();return;}
@@ -182,7 +182,7 @@ public sealed partial class FarmInterface
             else {life.open=false;life.shifts++;ending=false;Open("营业结算");}
             Persist();
         },Green).interactable=orders.Completed>=1 && Near(sign,2.4f);
-        Label(card,"营业中可按 Tab 查看餐桌，图标显示客人想吃的菜。",16,Wood,0,-222,695,35);
+        Label(card,Controls.Caption("营业中可按 Tab 查看餐桌，图标显示客人想吃的菜。"),16,Wood,0,-222,695,35);
     }
     bool ending {get=>life.ending; set=>life.ending=value;}
     void Report(RectTransform card)
@@ -217,7 +217,7 @@ public sealed partial class FarmInterface
             if(accept){t.state=Stage.Waiting; t.patience=(t.guest==1?125:t.guest==0?300:210)+(Improved(3)?65:0);Persist();Back();}
             else Serve(focusTable);
         },Green).interactable=near && (accept || (t.state==Stage.Waiting && BestFood(t)>0));
-        Label(card,"优先端出最高品质的同款料理，按 Tab 查看已接点单。",16,Wood,0,-214,663,36);
+        Label(card,Controls.Caption("优先端出最高品质的同款料理，按 Tab 查看已接点单。"),16,Wood,0,-214,663,36);
     }
 
     void Serve(int i)
@@ -325,7 +325,7 @@ public sealed partial class FarmInterface
         bool active=CanApproachBoard;
         if(life.open) TickService(Time.deltaTime);
         if(active && Near(sign,2.35f))Offer(sign.position,"庭院餐厅 · 营业管理",()=>Open("庭院餐厅"));
-        sessionText.text=life.open?"Tab  餐厅 · "+life.served+" 单  "+life.takings+" 金":"Tab    村庄手册";
+        sessionText.text=Controls.Name(FarmKey.Book)+(life.open?"  餐厅 · "+life.served+" 单  "+life.takings+" 金":"    村庄手册");
         FollowRoute();
         for(int j=0;j<3;j++)
         {

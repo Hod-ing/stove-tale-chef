@@ -154,7 +154,6 @@ public sealed class GardenPlots : MonoBehaviour
             ui.HintAtBoard(null, this);
             return;
         }
-        if (Input.GetKeyDown(KeyCode.H)) ToggleCan();
         var nearby = FindPlot();
         if (nearby == null)
         {
@@ -168,7 +167,9 @@ public sealed class GardenPlots : MonoBehaviour
             if(chosen>=0 && chosen<Produce.Length && ui.HasSeed(chosen)) seed=chosen;
             else if(!ui.HasSeed(seed)) SelectSeed(1);
         }
-        ui.Offer(nearby.soil, Hint(nearby,now),()=>Interact(nearby,Now));
+        bool canAct=nearby.state.crop<0?ui.HasSeed(seed):nearby.state.readyAt<=now;
+        ui.Offer(nearby.soil,Hint(nearby,now),canAct?(Action)(()=>Interact(nearby,Now)):null,
+            held:nearby.state.crop<0?seed+12:nearby.state.readyAt==0?-2:-1);
     }
 
     Plot FindPlot()
@@ -205,7 +206,7 @@ public sealed class GardenPlots : MonoBehaviour
     {
         var state = plot.state;
         if (state.crop < 0)
-            return ui.HasSeed(seed) ? $"播种{ui.CropName(Produce[seed])} · 滚轮选种子" : "空菜地 · 按 M 到商店购买种子";
+            return ui.HasSeed(seed) ? $"播种{ui.CropName(Produce[seed])} · 滚轮选种子" : "空菜地 · 找铜扣买种子";
         string name = ui.CropName(Produce[state.crop]);
         if (state.readyAt == 0) return HasCan ? $"给{name}浇水" : $"{name} · 拿壶浇水";
         long remaining = state.readyAt - now;

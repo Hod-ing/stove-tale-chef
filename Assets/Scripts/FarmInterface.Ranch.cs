@@ -11,14 +11,14 @@ public sealed partial class FarmInterface
         foreach(var a in pasture.Herd)
         {
             if(a.Kind==Kind.Sheep && sheepRest>0 && life.sheared!=life.day && Near(a.transform,2.24f))
-                Offer(a.transform.position,"剪下柔软的羊毛",()=>BeginCare(PastureVisit.Action.Shear,a),-.4f);
+                Offer(a.transform.position,"剪下柔软的羊毛",()=>BeginCare(PastureVisit.Action.Shear,a),-.4f,animal:a);
             if(a.Kind!=Kind.Pig)continue;
             a.Guide=life.pigWalk;
             if(Level<3 || life.foundTruffle==life.day)continue;
             if(!life.pigWalk && pigRest>0 && Near(a.transform,2.2f))
                 Offer(a.transform.position,"让小猪沿南路寻找松露",()=>{
                     life.pigWalk=true;Persist();Notice("沿南路往林边走，留意低头嗅地的小猪");
-                },-.5f);
+                },-.5f,animal:a);
             if(life.pigWalk && a.transform.position.z< -24 && Near(a.transform,2.7f))
                 Offer(a.transform.position,"从小猪拱松的泥土中取走松露",()=>CollectFarm(41),-.9f);
         }
@@ -31,6 +31,7 @@ public sealed partial class FarmInterface
         label.supportRichText=false;
         var input=bg.gameObject.AddComponent<InputField>();
         input.textComponent=label; input.targetGraphic=bg.GetComponent<Image>();
+        input.targetGraphic.raycastTarget=true;
         input.characterLimit=limit;input.text=value;
         return input;
     }

@@ -10,7 +10,10 @@ public sealed class FarmVillager : MonoBehaviour
 
     Transform chest, head;
     Quaternion restChest, restHead;
-    float phase, turn;
+    public bool Speaking;
+    float phase, turn, gesture;
+    SkinnedMeshRenderer expression;
+    int mouth=-1;
 
     public static FarmVillager Spawn(Role role, Vector3 ground, float yaw, Transform listener)
     {
@@ -38,6 +41,12 @@ public sealed class FarmVillager : MonoBehaviour
             return null;
         }
         skin.sharedMaterial = fabric;
+        actor.expression=skin;
+        for(int j=0;j<skin.sharedMesh.blendShapeCount;j++)
+        {
+            var name=skin.sharedMesh.GetBlendShapeName(j).ToLowerInvariant();
+            if(name.Contains("jawopen") || name.Contains("mouthopen")){actor.mouth=j;break;}
+        }
         if (body.TryGetComponent<Animator>(out var animator)) animator.enabled = false;
         var capsule = actor.gameObject.AddComponent<CapsuleCollider>();
         capsule.height = height;
@@ -91,6 +100,9 @@ public sealed class FarmVillager : MonoBehaviour
     void LateUpdate()
     {
         float wave = Mathf.Sin(Time.unscaledTime * 1.85f + phase);
+        gesture=Mathf.MoveTowards(gesture,Speaking?1:0,Time.unscaledDeltaTime*6);
+        float nod=gesture*(2.8f*Mathf.Sin(Time.unscaledTime*7.3f+phase)+1.9f);
+        if(mouth>=0)expression.SetBlendShapeWeight(mouth,gesture*(18+15*Mathf.Sin(Time.unscaledTime*24)));
         float target = 0;
         if (Listener)
         {
@@ -101,8 +113,8 @@ public sealed class FarmVillager : MonoBehaviour
         }
         turn = Mathf.MoveTowards(turn, target, 68 * Time.unscaledDeltaTime);
         Vector3 axis = chest.parent.InverseTransformDirection(transform.right);
-        chest.localRotation = Quaternion.AngleAxis(.8f * wave, axis) * restChest;
+        chest.localRotation = Quaternion.AngleAxis(.8f * wave+nod*.44f, axis) * restChest;
         head.localRotation = Quaternion.AngleAxis(turn, head.parent.InverseTransformDirection(Vector3.up))
-            * Quaternion.AngleAxis((Identity == Role.Merchant ? 5f : 1.5f) - 1.3f * wave, head.parent.InverseTransformDirection(transform.right)) * restHead;
+            * Quaternion.AngleAxis((Identity == Role.Merchant ? 5f : 1.5f) - 1.3f * wave+nod, head.parent.InverseTransformDirection(transform.right)) * restHead;
     }
 }

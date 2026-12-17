@@ -61,6 +61,8 @@ public sealed partial class FarmInterface
         if(!playing || !Master || !chefBand)return;
         if(!headBone)headBone=avatar.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Head);
         // Follow the head even when the tending pose tilts the neck.
+        chefBand.gameObject.SetActive(!framed);
+        if(framed)return;
         chefBand.SetPositionAndRotation(headBone.position+headBone.rotation*new Vector3(-.005f,.274f,.022f),headBone.rotation);
         chefBand.localScale=new Vector3(1.45f,.82f,1.45f);
     }

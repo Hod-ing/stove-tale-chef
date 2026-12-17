@@ -46,7 +46,7 @@ public sealed partial class FarmInterface
     void UpdateKitchenHint()
     {
         if (At(counter)) Offer(counter.position,"交付窗 · 查看订单",()=>Open("任务"));
-        if (At(cookpot)) Offer(cookpot.position,"灶台 · 翻开菜谱",()=>Open("菜谱"));
+        if (At(cookpot)) Offer(cookpot.position,"灶台 · 翻开菜谱",()=>Open("菜谱"),held:6);
         if (NearBench()) Offer(restBench.position,"长凳 · 休息 4 秒",()=>BeginRest(false),-.26f);
         if (NearBin()) Offer(bin.position,"厨余桶 · 处理食材",OpenBin,-.17f);
         if (player.door && Vector3.Distance(player.transform.position,player.door.transform.position)<2.5f)
@@ -97,7 +97,7 @@ public sealed partial class FarmInterface
         {
             Icon(card,"Cookbook",100,73,102);
             Heading(card,"等待师傅传授",25,Ink,100,-13,390,44);
-            Label(card,GiverPlace+"\n靠近按 E 交谈，接下委托后解锁",19,Wood,100,-87,406,78);
+            Label(card,Controls.Caption(GiverPlace+"\n靠近按 E 交谈，接下委托后解锁"),19,Wood,100,-87,406,78);
             return;
         }
         Label(card,recipe.Direct?"直接下锅 · 留意火候":"水槽清洗 → 砧板切配",16,Wood,-218,-155,200,50);
@@ -133,8 +133,8 @@ public sealed partial class FarmInterface
             : recipe == KitchenOrders.Custard ? "按 E 喂鸡和奶牛，等它们吃饱。\n到鸡窝收蛋，在奶牛身侧挤奶。"
             : recipe == KitchenOrders.PumpkinSoup ? "菜地收南瓜，西边草场按 E 喂牛。\n待奶牛准备好，在它身侧按 E 挤奶。"
             : recipe.FishFillets > 0 ? "湖畔栈桥按 E 钓鱼，或到商店买鱼。\n食材切到普通及以上即可使用。"
-            : "菜地按 E 采摘，或按 M 购买食材。\n建议先洗三根萝卜，再一批切好。";
-        Label(sheet, advice, 17, Ink, 0, -68, 390, 70);
+            : "菜地按 E 采摘，或找铜扣买食材。\n建议先洗三根萝卜，再一批切好。";
+        Label(sheet, Controls.Caption(advice), 17, Ink, 0, -68, 390, 70);
         Action(sheet, !ready ? "还需备料" : near ? "开锅" : "请到厨房后方的灶台", 0, -140, 296, 51,
             StartCooking, Green).interactable = ready && near;
     }
@@ -178,7 +178,7 @@ public sealed partial class FarmInterface
 
     void UpdateCooking()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (FarmControls.Cancel)
         {
             stoveRound = null;
             Back();
@@ -187,10 +187,10 @@ public sealed partial class FarmInterface
         var round = stoveRound;
         bool ready = round.Ready;
         bool inZone = round.InZone;
-        bool serve = ready && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space));
+        bool serve = ready && (Input.GetMouseButtonDown(0) || Controls.Activated);
         if (!serve)
         {
-            round.Advance(Time.unscaledDeltaTime, Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space));
+            round.Advance(Time.unscaledDeltaTime, Input.GetMouseButton(0) || Controls.HeldAction);
             if (!ready && round.Ready) feedback.PlayOneShot(bell, soundVolume * .65f);
             else if (inZone != round.InZone) feedback.PlayOneShot(feedback.clip, soundVolume);
             DisplayHeat();
@@ -220,7 +220,7 @@ public sealed partial class FarmInterface
         {
             Icon(card,"Order",0,122,95);
             Heading(card,"第 "+(orders.Completed+1)+" 章    ·    有人等你",29,Ink,0,40,530,46);
-            Label(card,GiverPlace+"\n走近后按 E 交谈，听完委托再决定是否接下。",21,Wood,0,-36,660,88);
+            Label(card,Controls.Caption(GiverPlace+"\n走近后按 E 交谈，听完委托再决定是否接下。"),21,Wood,0,-36,660,88);
             Action(card,"去找"+recipe.Customer,0,-137,234,52,Back,Green);
             return;
         }
@@ -238,11 +238,11 @@ public sealed partial class FarmInterface
         {
             string request = recipe.Direct ? items[recipe.First]+" ×1   ·   "+items[recipe.Second]+" ×1" :
                 recipe==KitchenOrders.StirFry?"清洗三根萝卜，再到砧板切出两份萝卜片":"清洗湖鱼和萝卜，分别切片后加盐煮汤";
-            Label(card, request + "\n下一步 · " + OrderHint(), 20, Ink, 0, -71, 588, 72);
+            Label(card, request + "\n下一步 · " + Controls.Caption(OrderHint()), 20, Ink, 0, -71, 588, 72);
             Action(card, "查看菜谱", 0, -145, 200, 48, () => { selectedRecipe = recipe; Open("菜谱"); }, Green);
             return;
         }
-        Label(card, near ? "选择一份成品，确认后敲铃交付" : "走到厨房右侧交付窗内，按 E 敲铃交付", 20, Ink, 0, -71, 600, 45);
+        Label(card, near ? "选择一份成品，确认后敲铃交付" : Controls.Caption("走到厨房右侧交付窗内，按 E 敲铃交付"), 20, Ink, 0, -71, 600, 45);
         for (int i = 1; i <= 3; i++)
         {
             int grade = i;

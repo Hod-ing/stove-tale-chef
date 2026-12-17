@@ -18,13 +18,14 @@ public sealed partial class FarmInterface
 
     // All world actions compete in the same frame. Only the highlighted action
     // receives the E press, even where the kitchen triggers overlap.
-    internal void Offer(Vector3 point,string description,Action use,float bias=0)
+    internal void Offer(Vector3 point,string description,Action use,float bias=0,int held=-1,PastureAnimal animal=null)
     {
         var d=PastureVisit.Flat(point-player.transform.position);
         float score=d.magnitude-.75f*Vector3.Dot(d.normalized,player.transform.forward)+bias;
         if (score>=bestOffer) return;
         bestOffer=score;
-        prompt=use==null?description:"E   "+description;
+        focusPoint=point;focusStock=held;focusAnimal=animal;
+        prompt=description;
         interact=use;
     }
 
@@ -41,22 +42,7 @@ public sealed partial class FarmInterface
         if (aiming)
             caster.SetPositionAndRotation(hand.position+player.transform.forward*.067f,player.eyes.transform.rotation);
         TrackVillager();
-        var use=interact;
-        var caption=prompt;
-        bestOffer=float.PositiveInfinity;
-        interact=null;
-        prompt=null;
-        if (!CanApproachBoard)
-        {
-            HintAtBoard(null,this);
-            return;
-        }
-        HintAtBoard(caption,this);
-        if (use!=null && Input.GetKeyDown(KeyCode.E))
-        {
-            HintAtBoard(null,this);
-            use();
-        }
+        DispatchWorld();
     }
 
     bool CanGather()
@@ -117,7 +103,7 @@ public sealed partial class FarmInterface
         }
         recovery.sizeDelta=new Vector2(398f*stamina/staminaLimit,10);
         restStatus.text=$"体力  {stamina} / {staminaLimit}     {4-rested:0.0} 秒"+(exhausted?"":"    Esc 起身");
-        if (rested<4 && (exhausted || !Input.GetKeyDown(KeyCode.Escape))) return;
+        if (rested<4 && (exhausted || !FarmControls.Cancel)) return;
         if (avatar) avatar.Seated=0;
         player.eyes.transform.SetLocalPositionAndRotation(seatView,seatLook);
         Remove(ref restPanel);

@@ -141,7 +141,7 @@ public sealed partial class FarmInterface
 
     void UpdateLesson()
     {
-        if(Input.GetKeyDown(KeyCode.Escape)){lesson=null;Back();return;}
+        if(FarmControls.Cancel){lesson=null;Back();return;}
         var r=lesson;
         float dt=Time.unscaledDeltaTime;
         r.time+=dt;
@@ -149,9 +149,9 @@ public sealed partial class FarmInterface
         var m=recipe.technique;
         int sign=r.step%2==0?1:-1;
         float target=.42f+((r.index+r.step)%3)*.16f;
-        bool down=Input.GetMouseButtonDown(0),hold=Input.GetMouseButton(0);
+        bool down=Input.GetMouseButtonDown(0) || Controls.Activated,hold=Input.GetMouseButton(0) || Controls.HeldAction;
         bool submit=false;
-        string text=directions[(int)m], label=$"第 {r.step+1} 步   /   3";
+        string text=directions[(int)m].Replace("A / D",Controls.Name(FarmKey.Left)+" / "+Controls.Name(FarmKey.Right)), label=$"第 {r.step+1} 步   /   3";
         float move=Input.GetAxisRaw("Mouse X")*.044f;
         r.goal.sizeDelta=new Vector2(106,22);
         switch(m)
@@ -184,15 +184,15 @@ public sealed partial class FarmInterface
                 submit=r.stroke>=.8f;
                 break;
             case Method.Grill:
-                r.gauge=Mathf.Clamp01(r.gauge+Input.GetAxisRaw("Horizontal")*dt*.66f);
+                r.gauge=Mathf.Clamp01(r.gauge+Controls.Direction.x*dt*.66f);
                 r.food.rectTransform.localRotation=Quaternion.Euler(0,0,180*r.gauge);
-                submit=Input.GetKeyDown(KeyCode.Space);
+                submit=Controls.Activated;
                 break;
             case Method.Bake:
                 if(hold) r.gauge=Mathf.Clamp01(r.gauge+Mathf.Abs(move)*.49f);
                 label=new[]{"揉合面团","擀开饼皮","送入烤炉"}[r.step];
                 r.food.rectTransform.localScale=new Vector3(.68f+r.gauge*.58f,1.13f-r.gauge*.34f,1);
-                submit=Input.GetKeyDown(KeyCode.Space);
+                submit=Controls.Activated;
                 break;
             case Method.Pour:
                 if(hold){r.gauge=Mathf.Min(1,r.gauge+dt*.56f);r.held=true;}

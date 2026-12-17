@@ -87,7 +87,7 @@ public sealed partial class FarmInterface
             },Green);
             return;
         }
-        Label(card,ChapterGoal(),19,Wood,0,-36,697,99);
+        Label(card,Controls.Caption(ChapterGoal()),19,Wood,0,-36,697,99);
         var dest=new[]{"庭院餐厅","升级工坊","菜谱","村庄庆典","庭院餐厅","菜谱"}[j];
         Action(card,dest,-153,-151,250,53,()=>SwitchModule(dest));
         bool near=Near(sign,2.45f);
