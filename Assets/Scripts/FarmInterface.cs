@@ -335,6 +335,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         orders = new KitchenOrders(counts, chopped, resume ? PlayerPrefs.GetInt(Save+"Orders", previous) : 0,
             resume && PlayerPrefs.GetInt(Save+"Accepted")==1);
         LoadLife(resume);
+        EnsureTools();
         LoadTrail(resume);LoadVillage();
         saltClaimed = resume && PlayerPrefs.GetInt(Save+"MerchantSalt") == 1;
         selectedRecipe = orders.Current ?? KitchenOrders.StirFry;
@@ -404,6 +405,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     void Persist()
     {
         if (!playing) return;
+        EnsureTools();
         PlayerPrefs.SetInt(Save+"Game",1);
         PlayerPrefs.SetInt(Save+"Coins",coins);
         PlayerPrefs.SetInt(Save+"Delivered",orders.Completed > 0 ? 1 : 0);
@@ -619,6 +621,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         Action(sheet,buy?"购买":"去找铜扣",0,-151,232,52,() =>
         {
             if(!buy || !Near(Trader,2.6f)){waypoint=Trader;waypointName="铜扣";Back();return;}
+            if(selected==5 || selected==6)return;
             int cost=prices[selected];
             if(coins<cost){Notice("金币不足");return;}
             if(selected==7) capacity+=4;

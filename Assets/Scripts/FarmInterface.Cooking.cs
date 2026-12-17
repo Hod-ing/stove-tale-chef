@@ -66,7 +66,7 @@ public sealed partial class FarmInterface
         if (recipe==KitchenOrders.Stew) return counts[KitchenOrders.Mushroom]==0?"南边林道 · 采菇":"深林 · 寻找野猪";
         int ingredient = orders.Prepared(KitchenOrders.Carrot) < recipe.Carrots ? KitchenOrders.Carrot :
             orders.Prepared(KitchenOrders.Fish) < recipe.FishFillets ? KitchenOrders.Fish : KitchenOrders.Salt;
-        if (ingredient == KitchenOrders.Salt) return AidItem==ingredient ? "找铜扣领盐 · E" : "去商店买盐 · M";
+        if (ingredient == KitchenOrders.Salt) return AidItem==ingredient ? "找铜扣领盐 · E" : "找铜扣买盐 · E";
         if (WashedCount(ingredient) > 0) return $"砧板切{items[ingredient]} · E";
         if (counts[ingredient] > 0) return $"水槽洗{items[ingredient]} · E";
         if (ingredient==AidItem) return "到屋前找铜扣 · E";
@@ -127,7 +127,7 @@ public sealed partial class FarmInterface
 
         bool ready = orders.CanCook(recipe);
         bool near = At(cookpot);
-        string advice = ready ? "按住左键升温，松开降温。\n保持在绿区，听到提示后出锅。"
+        string advice = ready ? "按住左键或空格升温，松开降温。\n保持在绿区，听到提示后出锅。"
             : recipe == KitchenOrders.Stew ? "沿南路采蘑菇，往深林寻找野猪。\n按住右键瞄准，左键发射果核弹。"
             : recipe == KitchenOrders.FriedEgg ? "东边鸡舍按 E 喂鸡，到草窝收蛋。\n盐可在杂货店购买。"
             : recipe == KitchenOrders.Custard ? "按 E 喂鸡和奶牛，等它们吃饱。\n到鸡窝收蛋，在奶牛身侧挤奶。"
@@ -141,7 +141,7 @@ public sealed partial class FarmInterface
 
     void StartCooking()
     {
-        if (stoveRound != null || !At(cookpot) || !orders.CanCook(selectedRecipe)) return;
+        if (counts[6]<1 || stoveRound != null || !At(cookpot) || !orders.CanCook(selectedRecipe)) return;
         stoveRound = new StoveRound(selectedRecipe);
         Remove(ref modal);
         modal = Full("灶台", new Color(.10f,.06f,.02f,.18f));
@@ -253,11 +253,12 @@ public sealed partial class FarmInterface
                 {
                     if (!At(counter) || !orders.TryDeliver(recipe, grade, out int payment)) { Back(); return; }
                     coins += payment;
+                    EnsureTools();
                     selectedRecipe = orders.Current ?? recipe;
                     Persist();
                     feedback.PlayOneShot(bell, soundVolume);
                     Open("任务");
-                    if (!orders.Chef) Notice($"交付成功  +{payment} 金币  +{recipe.Experience} 经验");
+                    if (!orders.Chef) Notice((orders.Completed==1?"获得钓竿 · ":"")+$"交付成功  +{payment} 金币  +{recipe.Experience} 经验");
                 }), Green).interactable = near && count > 0;
             Label(card, $"{recipe.Reward(grade)} 金币", 17, Wood, (grade - 2) * 179, -176, 162, 30);
         }

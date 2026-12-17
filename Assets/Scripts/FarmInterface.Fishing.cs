@@ -19,7 +19,7 @@ public sealed partial class FarmInterface
 
     internal bool CanFish()
     {
-        if(Level<2 || !CanGather() || !HasStamina(CastCost)) return false;
+        if(Level<2 || counts[5]<1 || !CanGather() || !HasStamina(CastCost)) return false;
         if(garden && garden.HasCan) garden.ToggleCan();
         if (toast) toast.gameObject.SetActive(false);
         hud.gameObject.SetActive(false);

@@ -3,7 +3,7 @@
 public sealed partial class FarmInterface
 {
     const int FirstSeed = 12;
-    static readonly int[] GeneralStock = {2,5,6,7,0,1,8,9,3,KitchenOrders.Feed};
+    static readonly int[] GeneralStock = {2,7,0,1,8,9,3,KitchenOrders.Feed};
     static readonly int[] SeedStock = {12,13,14,15};
     GardenPlots garden;
     bool seedShop,pantryShop;

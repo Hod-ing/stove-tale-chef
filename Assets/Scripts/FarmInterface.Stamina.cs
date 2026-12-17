@@ -5,6 +5,7 @@ public sealed partial class FarmInterface
 {
     internal const int HarvestCost = 3;
     internal const int CastCost = 6;
+    internal int GatherCost=>Improved(1)?1:HarvestCost;
     int stamina, staminaLimit;
     Text staminaLabel;
     RectTransform staminaFill, staminaTrack;
@@ -84,13 +85,13 @@ public sealed partial class FarmInterface
 
     internal bool TryPickCrop(int item)
     {
-        if (!CanGather() || !HasStamina(Improved(1)?1:HarvestCost)) return false;
+        if (!CanGather() || !HasStamina(GatherCost)) return false;
         if (!TryAddItem(item))
         {
             Notice("背包已满");
             return false;
         }
-        stamina -= Improved(1)?1:HarvestCost;
+        stamina -= GatherCost;
         return true;
     }
 

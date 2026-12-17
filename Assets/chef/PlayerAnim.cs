@@ -56,6 +56,15 @@ public class PlayerAnim : MonoBehaviour
 
     void LateUpdate()
     {
+        ApplyPose();
+        // Props must sample both hands after the final arm pose for this frame.
+        if(walkthrough && walkthrough.World)walkthrough.World.AttachProps();
+    }
+
+    bool airborne;
+    float landing;
+    void ApplyPose()
+    {
         if (!controller || Time.deltaTime==0) return;
         Vector3 velocity=controller.velocity;
         velocity.y=0;
@@ -65,23 +74,31 @@ public class PlayerAnim : MonoBehaviour
         // Match cadence to ground speed, including braking against a wall.
         animator.speed=speed<.12f ? 1 : Mathf.Clamp(speed/1.46f,.68f,1.94f);
         var local=controller.transform.InverseTransformDirection(velocity);
-        float facing=speed>.12f ? Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg : 0;
+        // Hold the last travel heading during braking. Snapping to zero makes
+        // the chef visibly step backward on a diagonal stop.
+        float facing=speed>.15f ? Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg : yaw;
+        if(paused || Visit!=null || Fishing || Carrying)facing=0;
         if (Visit!=null) facing=Mathf.Clamp(facing,-28,28);
         if (Aiming) facing=0;
         yaw=Mathf.MoveTowardsAngle(yaw,facing,Time.deltaTime*760);
         transform.SetLocalPositionAndRotation(modelOffset,Quaternion.Euler(0,yaw,0)*modelFacing);
         if (!hips || !walkthrough || !animator.enabled) return;
+        if(airborne && !walkthrough.Jumping && !paused)landing=.19f;
+        airborne=walkthrough.Jumping;
+        landing=paused || airborne ? 0 : Mathf.Max(0,landing-Time.deltaTime);
+        float absorb=Mathf.Sin(Mathf.PI*landing/.19f);
         duck=Mathf.MoveTowards(duck,walkthrough.Sneaking && !paused?1:0,Time.deltaTime*6);
-        if(duck>0)
+        float bend=Mathf.Max(duck,absorb*.55f);
+        if(bend>0)
         {
-            hips.position-=Vector3.up*(duck*.13f);
-            spine.rotation=Quaternion.AngleAxis(duck*21,transform.right)*spine.rotation;
-            neck.rotation=Quaternion.AngleAxis(-duck*14,transform.right)*neck.rotation;
+            hips.position-=Vector3.up*(bend*.13f);
+            spine.rotation=Quaternion.AngleAxis(bend*21,transform.right)*spine.rotation;
+            neck.rotation=Quaternion.AngleAxis(-bend*14,transform.right)*neck.rotation;
             foreach(var leg in new[]{left,right})
             {
-                leg.thigh.rotation=Quaternion.AngleAxis(-duck*33,transform.right)*leg.thigh.rotation;
-                leg.shin.rotation=Quaternion.AngleAxis(duck*68,transform.right)*leg.shin.rotation;
-                leg.foot.rotation=Quaternion.AngleAxis(-duck*35,transform.right)*leg.foot.rotation;
+                leg.thigh.rotation=Quaternion.AngleAxis(-bend*33,transform.right)*leg.thigh.rotation;
+                leg.shin.rotation=Quaternion.AngleAxis(bend*68,transform.right)*leg.shin.rotation;
+                leg.foot.rotation=Quaternion.AngleAxis(-bend*35,transform.right)*leg.foot.rotation;
             }
         }
         if (Visit!=null)

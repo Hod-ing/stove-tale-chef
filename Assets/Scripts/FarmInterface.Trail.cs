@@ -206,7 +206,7 @@ public sealed partial class FarmInterface
                 continue;
             }
             if(Level>=3 && (Level>=4 || f.root.position.z>=-34) && Vector3.Distance(pos,f.root.position)<1.85f)
-                Offer(f.root.position,f.Treasure?"打开林间宝箱":"采集林地蘑菇 · 体力 −3",()=>Gather(f));
+                Offer(f.root.position,f.Treasure?"打开林间宝箱":"采集林地蘑菇 · 体力 −"+GatherCost,()=>Gather(f));
         }
         if(!boar) return;
         if(Level<4) return;

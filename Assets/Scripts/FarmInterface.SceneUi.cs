@@ -100,6 +100,10 @@ public sealed partial class FarmInterface
             probe.orders=new KitchenOrders(probe.counts,probe.chopped,0);
             Check(probe.AidItem<0 && probe.orders.Accept(KitchenOrders.StirFry) && probe.AidItem==0,
                 "紧急食材应由当前委托决定");
+            probe.counts[5]=3;probe.counts[6]=2;
+            probe.EnsureTools();probe.EnsureTools();
+            Check(probe.coins==185 && probe.UsedSlots()==0 && !CanDiscard(5,-1) && !CanDiscard(6,-1),"工具退款或保护错误");
+            probe.counts[5]=probe.counts[6]=probe.coins=0;
             probe.counts[0]=2;
             Check(probe.AidItem==KitchenOrders.Salt,"缺盐无法恢复任务");
             probe.counts[2]=1;

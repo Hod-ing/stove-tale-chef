@@ -111,7 +111,8 @@ public sealed class KitchenOrders
     public static int UsedSlots(int[] stock, int[,] cuts)
     {
         int slots = 0;
-        foreach (int count in stock) slots += (count + 4) / 5;
+        // The cooking pot and rod have permanent tool mounts.
+        for(int i=0;i<stock.Length;i++)if(i!=5 && i!=6)slots+=(stock[i]+4)/5;
         foreach (int count in cuts) slots += (count + 4) / 5;
         return slots;
     }

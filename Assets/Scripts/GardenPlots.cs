@@ -206,11 +206,11 @@ public sealed class GardenPlots : MonoBehaviour
     {
         var state = plot.state;
         if (state.crop < 0)
-            return ui.HasSeed(seed) ? $"播种{ui.CropName(Produce[seed])} · 滚轮选种子" : "空菜地 · 找铜扣买种子";
+            return ui.HasSeed(seed) ? $"播种{ui.CropName(Produce[seed])} · 快捷栏选种" : "空菜地 · 找铜扣买种子";
         string name = ui.CropName(Produce[state.crop]);
         if (state.readyAt == 0) return HasCan ? $"给{name}浇水" : $"{name} · 拿壶浇水";
         long remaining = state.readyAt - now;
-        return remaining > 0 ? $"{name}生长中 · {remaining / 60}:{remaining % 60:00}" : $"采摘{name} · 体力 −{FarmInterface.HarvestCost}";
+        return remaining > 0 ? $"{name}生长中 · {remaining / 60}:{remaining % 60:00}" : $"采摘{name} · 体力 −{ui.GatherCost}";
     }
 
     void Interact(Plot plot, long now)

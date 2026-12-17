@@ -181,7 +181,7 @@ public sealed partial class FarmInterface
             item==KitchenOrders.Feed?"靠近家畜按 E 投喂":
             item==KitchenOrders.Egg?"可做田园煎蛋、鲜奶蒸蛋":
             item==KitchenOrders.Milk?"可做鲜奶蒸蛋、奶香南瓜羹":
-            food?$"食用可恢复 {FoodEnergy(item)} 点体力":item==5 || item==6?"工具 · 可在商店购入":"烹饪食材";
+            food?$"食用可恢复 {FoodEnergy(item)} 点体力":item==5 || item==6?"常备工具 · 可在工坊升级":"烹饪食材";
         Label(panel,Controls.Caption(note)+(can || (!binMode && q<0 && WashedCount(item)>0)?"":$"\n本组 {PartCount(bagKey)}  ·  共 {StockCount(item,q)}"+(q<0?WashedLabel(item):"")),
             17,Wood,0,-23,265,76);
         if(can)
@@ -190,6 +190,11 @@ public sealed partial class FarmInterface
             return;
         }
         if(food)Action(panel,"食用 ×1",0,-91,228,45,()=>UseStock(bagKey,true),Green);
+        if(item==5 || item==6)
+        {
+            Action(panel,"装备到快捷栏",0,-122,228,44,()=>UseStock(bagKey,true),Green);
+            return;
+        }
         var drop=Action(panel,"丢弃",0,food?-147:-122,228,44,()=>RequestDiscard(item,q));
         Icon(drop.transform,"Bin",-52,0,30);
     }
@@ -246,7 +251,7 @@ public sealed partial class FarmInterface
 
     // The watering can is permanent equipment, and capacity upgrades are applied on purchase.
     static bool CanDiscard(int item,int quality)
-        => item>=0 && item<items.Length && item!=7 && quality>=-1 && quality<4;
+        => item>=0 && item<items.Length && item!=7 && item!=5 && item!=6 && quality>=-1 && quality<4;
 
     bool TryDiscard(int item,int quality,int quantity)
     {

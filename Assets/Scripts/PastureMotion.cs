@@ -124,11 +124,14 @@ sealed class PastureMotion
         Vector3 handL,handR;
         if(comb)
         {
-            float height=Mathf.Clamp(animal.Size*1.04f,.28f,1.06f);
+            float height=Mathf.Clamp(animal.Size*.96f,.28f,1.04f);
+            // Follow the animal rather than stroking a fixed distance in mid-air.
+            float depth=Mathf.Clamp(Vector3.Dot(animal.transform.position-hero.position,hero.forward)
+                -animal.Size*.40f,.27f,.51f);
             float sweep=Mathf.Sin((t-.72f)*8.6f);
             float travel=Ease(.24f,.69f,t)*(1-Ease(2.06f,2.58f,t));
-            handL=Point(-.135f,height+.09f,.42f);
-            handR=Vector3.Lerp(Point(.21f,height+.17f,.24f),Point(.073f+.102f*sweep,height+.044f+.035f*Mathf.Cos(t*8.6f),.5f),travel);
+            handL=Point(-.135f,height+.085f,depth-.06f);
+            handR=Vector3.Lerp(Point(.21f,height+.17f,.24f),Point(.073f+.102f*sweep,height+.045f+.037f*Mathf.Cos(t*8.6f),depth-.055f*Mathf.Max(0,-Mathf.Cos((t-.72f)*8.6f))),travel);
         }
         else if (low)
         {
