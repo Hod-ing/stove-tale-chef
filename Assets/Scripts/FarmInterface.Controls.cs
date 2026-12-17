@@ -41,7 +41,7 @@ public sealed partial class FarmInterface
     {
         if(!returning && screen!=null && screen!=name && modal &&
             (screen=="村庄手册" || screen=="游戏暂停" || screen=="设置" || screen=="操作说明" ||
-            screen=="村庄地图" || screen=="背包" && name=="相关菜谱" ||
+            screen=="村庄生活" || screen=="村庄地图" || screen=="背包" && name=="相关菜谱" ||
             screen=="庭院餐厅" && (name=="点餐" || name=="今日菜单") || screen=="任务" && name!="大厨授勋"))
             history.Push(screen);
         returning=false;confirmationCancel=null;bind=-1;

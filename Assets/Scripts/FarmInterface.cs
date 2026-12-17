@@ -608,7 +608,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             var title=product.GetComponentInChildren<Text>().rectTransform;
             title.anchoredPosition=new Vector2(23,13);
             title.sizeDelta=new Vector2(119,28);
-            Label(product.transform,prices[index]+" 金币",16,index==selected?Cream:Wood,23,-13,120,22);
+            Label(product.transform,ShopCost(index)+" 金币",16,index==selected?Cream:Wood,23,-13,120,22);
         }
         var sheet=Surface(card,"购买详情",Middle,212,-5,320,410,Light,20,3,1,Gold);
         Icon(sheet,"Coins",-65,165,34);
@@ -616,13 +616,13 @@ public sealed partial class FarmInterface : MonoBehaviour
         ItemIcon(sheet,selected,0,77,118);
         Heading(sheet,items[selected],28,Ink,0,-11,274,46);
         Label(sheet,selected==7?"背包容量增加 4 格":seedShop?Controls.Caption("到空菜地按 E 播种"):"背包已有  "+counts[selected]+" 件",18,Wood,0,-52,300,34);
-        Heading(sheet,prices[selected]+" 金币",22,Edge,0,-94,275,38);
+        Heading(sheet,ShopCost(selected)+(Trusted(2)?" 金币 · 熟客价":" 金币"),22,Edge,0,-94,275,38);
         bool buy=trading && Near(Trader,2.6f);
         Action(sheet,buy?"购买":"去找铜扣",0,-151,232,52,() =>
         {
             if(!buy || !Near(Trader,2.6f)){waypoint=Trader;waypointName="铜扣";Back();return;}
             if(selected==5 || selected==6)return;
-            int cost=prices[selected];
+            int cost=ShopCost(selected);
             if(coins<cost){Notice("金币不足");return;}
             if(selected==7) capacity+=4;
             else if(!TryAddItem(selected)){Notice("背包空间不足");return;}

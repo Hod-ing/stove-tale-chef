@@ -132,7 +132,12 @@ public sealed partial class FarmInterface
         float divider = aunt ? -237 : -264;
         Diamond(card, divider,64,6,Hairline);
         Label(card,job,19,Sage,divider+90,64,139,38,TextAnchor.MiddleLeft);
-        Action(card,"随便聊聊",-45,64,142,37,Chat,Green);
+        int sender=(int)role;
+        bool ready=Pending(sender);
+        Action(card,ready?"送达"+items[life.parcel[sender]]:"随便聊聊",-37,64,148,37,()=>{
+            if(ready)Deliver(sender);
+            else Chat();
+        },ready?Gold:Green);
         conversationHint=Label(card,"空格   显示全文",16,Sage,217,64,365,41);
         speech=Label(card,"",23,Cream,0,-2,838,82,TextAnchor.MiddleLeft);
         speech.lineSpacing=1.13f;

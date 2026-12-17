@@ -7,6 +7,8 @@ public sealed class VillageLife
 {
     public int[] stockroom=new int[KitchenOrders.ItemCount], decor=new int[24], picked=new int[6],
         friends=new int[3], gifted=new int[3];
+    public int[] errandDay=new int[3], deliveredDay=new int[3], parcel=new int[3];
+    public int errands;
     public int lightOrder, clues, improvements, boxX=1, boxZ=1;
     public bool solved,bridge,legacy;
     public int chapters,medals,eventWins,challenge=-1,progress,goal,goodReviews,festivalDay,stockDay;

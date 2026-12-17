@@ -135,7 +135,9 @@ public sealed partial class FarmInterface
         {
             var a=villagers[j].transform;
             var span=j==0?Vector3.left*.72f:j==1?Vector3.right*.61f:Vector3.forward*1.17f;
-            bool away=life.hour>=12+j && life.hour<19;
+            // Rain brings the villagers back to their sheltered positions.
+            bool away=Today!=Weather.Rain && ((life.hour>=12+j && life.hour<19) ||
+                (j==2 && life.hour>=6 && life.hour<9) || (j==0 && life.hour>=9 && life.hour<11));
             var delta=homes[j]+(away?span:Vector3.zero)-a.position;
             bool walk=delta.sqrMagnitude>.0004f && !Near(a,1.55f);
             neighbours[j].walking=Mathf.MoveTowards(neighbours[j].walking,walk?1:0,6*Time.deltaTime);

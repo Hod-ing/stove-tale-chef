@@ -126,6 +126,8 @@ public sealed partial class FarmInterface
             case "鱼类图鉴": FishBook(card); break;
             case "牧场手账": RanchBook(card); break;
             case "村庄手册": Handbook(card); break;
+            case "村庄生活": VillageDaily(card);break;
+            case "街坊来信": LettersPage(card);break;
             case "今日菜单": MenuBoard(card);break;
             case "庭院餐厅": Service(card); break;
             case "点餐": TableMenu(card); break;
@@ -148,8 +150,9 @@ public sealed partial class FarmInterface
             cell.GetComponentInChildren<Text>().rectTransform.anchoredPosition=Vector2.right*26;
             Icon(cell.transform,icons[j],-69,0,50);
         }
-        Action(card,"村庄庆典",-176,-181,279,48,()=>Open("村庄庆典"),Green);
-        Action(card,"灯火夜市",176,-181,279,48,()=>Open("灯火夜市"),Gold);
+        Action(card,"村庄庆典",-230,-181,211,48,()=>Open("村庄庆典"),Green);
+        Action(card,"村庄生活",0,-181,215,48,()=>Open("村庄生活"),Green);
+        Action(card,"灯火夜市",230,-181,211,48,()=>Open("灯火夜市"),Gold);
     }
 
     int DishId(int recipe,int grade)=>recipe<6?classics[recipe].Dish(grade):VillageLife.Result(recipe-6,grade);

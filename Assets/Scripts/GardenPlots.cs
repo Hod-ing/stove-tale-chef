@@ -235,7 +235,7 @@ public sealed class GardenPlots : MonoBehaviour
             if (!ui.TryPickCrop(item)) return;
             state.crop = -1;
             state.readyAt = 0;
-            ui.GardenNotice($"获得 {ui.CropName(item)} ×1");
+            ui.GardenNotice($"获得 {ui.CropName(item)} ×{1+ui.HarvestExtras(item)}");
         }
         else return;
 
