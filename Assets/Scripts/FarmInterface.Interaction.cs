@@ -41,7 +41,7 @@ public sealed partial class FarmInterface
     bool CanGather()
     {
         if (UsedSlots()<capacity) return true;
-        Notice("背包已满 · 按 B 整理后再来");
+        Notice("背包已满  按 B 整理后再来");
         return false;
     }
 
@@ -70,7 +70,7 @@ public sealed partial class FarmInterface
         rested=0;
         beforeRest=stamina;
         restPanel=Surface(canvas,"长凳休息",new Vector2(.5f,0),0,98,498,122,Pine,23,7,1);
-        Heading(restPanel,forced?"体力耗尽 · 已送回厨房":"厨房长凳 · 稍歇片刻",22,Gold,0,34,450,32);
+        Heading(restPanel,forced?"体力耗尽  已送回厨房":"厨房长凳  稍歇片刻",22,Gold,0,34,450,32);
         Plate(restPanel,"恢复进度",Middle,0,1,398,10,Hairline);
         recovery=Plate(restPanel,"体力",Middle,-199,1,0,10,Sage);
         recovery.pivot=new Vector2(0,.5f);
@@ -104,6 +104,6 @@ public sealed partial class FarmInterface
         player.MenusOpen=false;
         player.SetCursor();
         Persist();
-        Notice(stamina==staminaLimit?"休息好了 · 体力已恢复":"已起身 · 保留恢复的体力");
+        Notice(stamina==staminaLimit?"休息好了  体力已恢复":"已起身  保留恢复的体力");
     }
 }

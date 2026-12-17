@@ -96,7 +96,7 @@ public sealed class CuttingBoard : MonoBehaviour
                     clicks=0;
                     clickPosition=0;
                     ui.ShowChopping(current,batch,inputMode==InputMode.AutomaticStop
-                        ?"左键或空格停止 · Esc 取消":"左键推进 · Enter 判定 · Esc 取消");
+                        ?"左键或空格停止  Esc 取消":"左键推进  Enter 判定  Esc 取消");
                     ui.UpdateChopping(current.seconds,0);
                 }
                 break;
@@ -146,7 +146,7 @@ public sealed class CuttingBoard : MonoBehaviour
         int id=ui.ActiveStock;
         int index=Array.FindIndex(ingredients,i=>i.inventoryIndex==id && ui.WashedCount(id)>0);
         if(index<0) index=Array.FindIndex(ingredients,i=>ui.WashedCount(i.inventoryIndex)>0);
-        if(index<0) { ui.Offer(standingPoint.position,"砧板 · 先到水槽清洗食材",null,1); return; }
+        if(index<0) { ui.Offer(standingPoint.position,"砧板  先到水槽清洗食材",null,1); return; }
         var item=ingredients[index];
         int count=Mathf.Min(item.batchSize,ui.WashedCount(item.inventoryIndex));
         if(!ui.CanFitChopping(item.inventoryIndex,count))

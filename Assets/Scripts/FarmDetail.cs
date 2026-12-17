@@ -183,6 +183,7 @@ public sealed class FarmDetail : MonoBehaviour
         }
         var terrain=FindObjectOfType<Terrain>();
         if (grass && terrain) PastureGrass(grass,terrain);
+        gameObject.AddComponent<OrchardLake>().Build(forms);
     }
 
     void PastureGrass(Material grass,Terrain terrain)

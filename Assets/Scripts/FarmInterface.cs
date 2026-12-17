@@ -19,24 +19,24 @@ public sealed partial class FarmInterface : MonoBehaviour
     static readonly Color Green = new Color32(48,108,79,255);
     static readonly Color Amber = new Color32(179,80,36,255);
 
-    static readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜·普通","钓竿","铁锅","背包扩容","番茄","土豆","卷心菜","南瓜","萝卜种子","番茄种子","卷心菜种子","南瓜种子",
-        "炒萝卜·良好","炒萝卜·完美","清汤鱼·普通","清汤鱼·良好","清汤鱼·完美",
-        "鸡蛋","牛奶","牧场饲料","田园煎蛋·普通","田园煎蛋·良好","田园煎蛋·完美",
-        "鲜奶蒸蛋·普通","鲜奶蒸蛋·良好","鲜奶蒸蛋·完美","奶香南瓜羹·普通","奶香南瓜羹·良好","奶香南瓜羹·完美",
-        "林地蘑菇","野猪肉","山菌炖肉·普通","山菌炖肉·良好","山菌炖肉·完美",
+    static readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜  普通","钓竿","铁锅","背包扩容","番茄","土豆","卷心菜","南瓜","萝卜种子","番茄种子","卷心菜种子","南瓜种子",
+        "炒萝卜  良好","炒萝卜  完美","清汤鱼  普通","清汤鱼  良好","清汤鱼  完美",
+        "鸡蛋","牛奶","牧场饲料","田园煎蛋  普通","田园煎蛋  良好","田园煎蛋  完美",
+        "鲜奶蒸蛋  普通","鲜奶蒸蛋  良好","鲜奶蒸蛋  完美","奶香南瓜羹  普通","奶香南瓜羹  良好","奶香南瓜羹  完美",
+        "林地蘑菇","野猪肉","山菌炖肉  普通","山菌炖肉  良好","山菌炖肉  完美",
         "面粉","蜂蜜","羊毛","黑松露","鸭蛋","野莓",
         "香草","黑暗料理","鲫鱼","鲤鱼","鲈鱼","鲶鱼",
         "彩虹鳟","黄金锦鲤","河虾","河蟹","破靴子","漂流瓶",
-        "番茄炒蛋·普通","番茄炒蛋·良好","番茄炒蛋·完美","香煎湖鱼·普通","香煎湖鱼·良好","香煎湖鱼·完美",
-        "奶油蘑菇汤·普通","奶油蘑菇汤·良好","奶油蘑菇汤·完美","土豆炖肉·普通","土豆炖肉·良好","土豆炖肉·完美",
-        "苹果奶昔·普通","苹果奶昔·良好","苹果奶昔·完美","苹果派·普通","苹果派·良好","苹果派·完美",
-        "蜂蜜松饼·普通","蜂蜜松饼·良好","蜂蜜松饼·完美","南瓜饼·普通","南瓜饼·良好","南瓜饼·完美",
-        "番茄鱼汤·普通","番茄鱼汤·良好","番茄鱼汤·完美","香草烤鱼·普通","香草烤鱼·良好","香草烤鱼·完美",
-        "烤蘑菇串·普通","烤蘑菇串·良好","烤蘑菇串·完美","牛奶面包·普通","牛奶面包·良好","牛奶面包·完美",
-        "田园沙拉·普通","田园沙拉·良好","田园沙拉·完美","绵绵土豆泥·普通","绵绵土豆泥·良好","绵绵土豆泥·完美",
-        "蜂蜜牛奶·普通","蜂蜜牛奶·良好","蜂蜜牛奶·完美","松露煎蛋·普通","松露煎蛋·良好","松露煎蛋·完美",
-        "香草炒虾·普通","香草炒虾·良好","香草炒虾·完美","清蒸河蟹·普通","清蒸河蟹·良好","清蒸河蟹·完美",
-        "野莓冰沙·普通","野莓冰沙·良好","野莓冰沙·完美","茶香鸭蛋·普通","茶香鸭蛋·良好","茶香鸭蛋·完美"};
+        "番茄炒蛋  普通","番茄炒蛋  良好","番茄炒蛋  完美","香煎湖鱼  普通","香煎湖鱼  良好","香煎湖鱼  完美",
+        "奶油蘑菇汤  普通","奶油蘑菇汤  良好","奶油蘑菇汤  完美","土豆炖肉  普通","土豆炖肉  良好","土豆炖肉  完美",
+        "苹果奶昔  普通","苹果奶昔  良好","苹果奶昔  完美","苹果派  普通","苹果派  良好","苹果派  完美",
+        "蜂蜜松饼  普通","蜂蜜松饼  良好","蜂蜜松饼  完美","南瓜饼  普通","南瓜饼  良好","南瓜饼  完美",
+        "番茄鱼汤  普通","番茄鱼汤  良好","番茄鱼汤  完美","香草烤鱼  普通","香草烤鱼  良好","香草烤鱼  完美",
+        "烤蘑菇串  普通","烤蘑菇串  良好","烤蘑菇串  完美","牛奶面包  普通","牛奶面包  良好","牛奶面包  完美",
+        "田园沙拉  普通","田园沙拉  良好","田园沙拉  完美","绵绵土豆泥  普通","绵绵土豆泥  良好","绵绵土豆泥  完美",
+        "蜂蜜牛奶  普通","蜂蜜牛奶  良好","蜂蜜牛奶  完美","松露煎蛋  普通","松露煎蛋  良好","松露煎蛋  完美",
+        "香草炒虾  普通","香草炒虾  良好","香草炒虾  完美","清蒸河蟹  普通","清蒸河蟹  良好","清蒸河蟹  完美",
+        "野莓冰沙  普通","野莓冰沙  良好","野莓冰沙  完美","茶香鸭蛋  普通","茶香鸭蛋  良好","茶香鸭蛋  完美"};
     readonly int[] counts = new int[items.Length];
     readonly int[] prices = MakePrices();
     static int[] MakePrices()
@@ -90,7 +90,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "HarvestFarm") return;
         var walkthrough = FindObjectOfType<FarmhouseWalkthrough>();
         if (!walkthrough || FindObjectOfType<FarmInterface>()) return;
-        var ui = new GameObject("Kitchen Story • Interface").AddComponent<FarmInterface>();
+        var ui = new GameObject("Kitchen Story  Interface").AddComponent<FarmInterface>();
         ui.Initialize(walkthrough);
     }
 
@@ -137,7 +137,7 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     static RectTransform CreateCanvas(Transform parent)
     {
-        var overlay = new GameObject("Canvas • Screen Space Overlay",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+        var overlay = new GameObject("Canvas  Screen Space Overlay",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
         if(parent) overlay.transform.SetParent(parent,false);
         var layer = overlay.GetComponent<Canvas>();
         layer.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -185,7 +185,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         if (mapMarker && playing)
         {
             Vector3 p = player.transform.position;
-            mapMarker.anchoredPosition = Vector2.ClampMagnitude(new Vector2(p.x * 2,p.z * 2-6),44);
+            PositionChart(p);
             mapMarker.localRotation = Quaternion.Euler(0,0,-player.transform.eulerAngles.y);
         }
     }
@@ -290,6 +290,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     {
         if(toast) toast.gameObject.SetActive(false);
         ResetMenus();
+        Shader.SetGlobalFloat("_VillageSeason",0);
         HideGuests();
         playing = false;
         screen = null;
@@ -364,7 +365,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         player.SetWalking(true);
         BuildHud();
         Persist();
-        if(!resume)Notice("靠近萝卜婶接第一单   ·   右下角可查看操作键");
+        if(!resume)Notice("靠近萝卜婶接第一单  右下角可查看操作键");
     }
 
     void BuildHud()
@@ -381,6 +382,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             for(int i=0;i<beltCounts.Length;i++) beltCounts[i]=FarmSceneUi.Find<Text>(hud,"数量 "+(i+1));
         }
         else BuildHudLayout();
+        LocalChart();
         runLabel=null;Array.Clear(beltShortcuts,0,beltShortcuts.Length);
         InitBelt();
         RefreshKeyHints();
@@ -392,12 +394,12 @@ public sealed partial class FarmInterface : MonoBehaviour
     void RefreshHud()
     {
         if (!hud) return;
-        balance.text=$"金币  {coins}";
+        balance.text=$"{coins} 金币"+(PendingLevels>0?"    "+Controls.Name(FarmKey.Task)+" 领奖":"");
         order.text=Controls.Caption(OrderHint());
         RefreshStamina();
         int xp=Experience;
         int level=Level;
-        experience.text=Master ? $"大厨   ·   {xp} 经验" : $"等级 {level}    {xp} 经验";
+        experience.text=Master ? $"大厨    {xp} 积分" : $"{level} 级厨师    {xp} 积分";
         experienceFill.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,17.6f*(orders.Completed+life.chapters));
         DrawBelt();
     }
@@ -409,7 +411,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         PlayerPrefs.SetInt(Save+"Game",1);
         PlayerPrefs.SetInt(Save+"Coins",coins);
         PlayerPrefs.SetInt(Save+"Delivered",orders.Completed > 0 ? 1 : 0);
-        PlayerPrefs.SetString(Save+"Summary",$"第 {life.day} 天   ·   {Level} 级   ·   {coins} 金币   ·   {life.restaurant}");
+        PlayerPrefs.SetString(Save+"Summary",$"第 {life.day} 天  {Level} 级  {coins} 金币  {life.restaurant}");
         PlayerPrefs.SetInt(Save+"Orders",orders.Completed);
         PlayerPrefs.SetInt(Save+"MerchantSalt", saltClaimed ? 1 : 0);
         PlayerPrefs.SetInt(Save+"Capacity",capacity);
@@ -451,7 +453,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         {
             modal=layout.Copy(layout.Module,font);
             card=FarmSceneUi.Find<RectTransform>(modal,"模块面板");
-            FarmSceneUi.Find<Text>(card,"模块标题").text=name;
+            FarmSceneUi.Find<Text>(card,"模块标题").text=name=="任务"?"我的委托":name;
             Bind(card,"×",ReturnLayer);
         }
         else card=BuildModuleLayout(name);
@@ -484,6 +486,7 @@ public sealed partial class FarmInterface : MonoBehaviour
             case "背包": Inventory(card); break;
             case "大厨授勋": Ceremony(card); break;
             case "菜谱": Recipe(card); break;
+            case "等级奖励": Rewards(card);break;
             case "任务": Tasks(card); break;
             case "商店": Shop(card); break;
         }
@@ -616,7 +619,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         ItemIcon(sheet,selected,0,77,118);
         Heading(sheet,items[selected],28,Ink,0,-11,274,46);
         Label(sheet,selected==7?"背包容量增加 4 格":seedShop?Controls.Caption("到空菜地按 E 播种"):"背包已有  "+counts[selected]+" 件",18,Wood,0,-52,300,34);
-        Heading(sheet,ShopCost(selected)+(Trusted(2)?" 金币 · 熟客价":" 金币"),22,Edge,0,-94,275,38);
+        Heading(sheet,ShopCost(selected)+(Trusted(2)?" 金币  熟客价":" 金币"),22,Edge,0,-94,275,38);
         bool buy=trading && Near(Trader,2.6f);
         Action(sheet,buy?"购买":"去找铜扣",0,-151,232,52,() =>
         {
@@ -664,6 +667,8 @@ public sealed partial class FarmInterface : MonoBehaviour
     void OnDestroy()
     {
         if (bell) Destroy(bell);
+        if(atlas)Destroy(atlas);
+        foreach(var texture in modelsUI.Values)if(texture){texture.Release();Destroy(texture);}
         if (contactShade) Destroy(contactShade);
         if(Application.isPlaying) Time.timeScale=1;
     }

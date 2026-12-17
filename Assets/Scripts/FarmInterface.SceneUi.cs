@@ -163,7 +163,7 @@ public sealed partial class FarmInterface
             !keys.Assign((int)FarmKey.Jump,KeyCode.Escape,out _) &&
             keys[FarmKey.Interact]==KeyCode.E,"改键冲突覆盖了旧设置");
         Check(keys.Assign((int)FarmKey.Interact,KeyCode.Q,out _) &&
-            keys.Caption("E 交谈 · Menu")=="Q 交谈 · Menu","互动提示未同步");
+            keys.Caption("E 交谈  Menu")=="Q 交谈  Menu","互动提示未同步");
         keys.Defaults();
         Check(keys[FarmKey.Interact]==KeyCode.E && keys.smart && !keys.toggleRun,"恢复默认设置失败");
         for(int mask=0;mask<64;mask++)

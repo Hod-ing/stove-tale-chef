@@ -32,7 +32,7 @@ public static class VillagerChecks
         {
             EditorSceneManager.ClosePreviewScene(preview);
         }
-        Debug.Log("三位村民的骨骼、面数、材质、站姿和碰撞检查通过。");
+        Debug.Log("三位村民和两位食客的骨骼、面数、材质、站姿和碰撞检查通过。");
     }
 
     static void CheckWell(Scene preview)

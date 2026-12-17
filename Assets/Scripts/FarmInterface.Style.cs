@@ -137,7 +137,11 @@ public sealed partial class FarmInterface
     {
         var title=FarmSceneUi.Find<Text>(card,"模块标题");
         title.rectTransform.anchoredPosition=new Vector2(26,247);
-        Icon(card,ModuleIcon(name),-12-name.Length*17,247,48);
+        if(name=="任务")Icon(card,"Order",-80,247,49);
+        else if(name=="旧矿洞")Model(card,"PitPick",-12-name.Length*17,247,57);
+        else if(name=="等级奖励")Model(card,"CoinStack",-12-name.Length*17,247,56);
+        else if(name=="今日菜单" || name=="庭院餐厅")Model(card,"Plate06",-12-name.Length*17,247,64);
+        else Icon(card,ModuleIcon(name),-12-name.Length*17,247,48);
     }
 
     RectTransform BuildModuleLayout(string name)

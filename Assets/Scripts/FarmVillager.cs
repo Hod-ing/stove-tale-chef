@@ -3,7 +3,7 @@ using UnityEngine;
 // The three rigs share bone names, but their unit scales, pivots and local axes differ.
 public sealed class FarmVillager : MonoBehaviour
 {
-    public enum Role { Aunt, Fisher, Merchant }
+    public enum Role { Aunt, Fisher, Merchant, Sage, Honey }
     public Role Identity { get; private set; }
     public Vector3 Face => head.position + Vector3.up * .09f;
     public Transform Listener { get; set; }
@@ -26,8 +26,8 @@ public sealed class FarmVillager : MonoBehaviour
             return null;
         }
 
-        string title = role == Role.Aunt ? "萝卜婶" : role == Role.Fisher ? "阿鲤" : "铜扣";
-        float height = role == Role.Aunt ? 1.60f : role == Role.Fisher ? 1.72f : 1.75f;
+        string title = role == Role.Aunt ? "萝卜婶" : role == Role.Fisher ? "阿鲤" : role==Role.Sage?"青禾":role==Role.Honey?"小棠":"铜扣";
+        float height = role == Role.Aunt ? 1.60f : role == Role.Fisher ? 1.72f : role==Role.Sage?1.66f:role==Role.Honey?1.58f:1.75f;
         var actor = new GameObject(title).AddComponent<FarmVillager>();
         actor.Identity = role;
         actor.Listener = listener;
@@ -54,6 +54,27 @@ public sealed class FarmVillager : MonoBehaviour
         capsule.center = Vector3.up * (height * .5f);
         actor.transform.SetPositionAndRotation(ground, Quaternion.Euler(0, yaw, 0));
         return actor;
+    }
+
+    public void Wardrobe(int look)
+    {
+        string[] names={"青禾","小棠","春苗","阿晴","紫苏","白露"};
+        name=names[look];
+        float[] shapes={1,.96f,1.04f,.98f,.96f,1.05f};
+        transform.localScale=new Vector3(shapes[look],look==1?.91f:look==4?1.045f:1,shapes[look]);
+        var tint=new MaterialPropertyBlock();
+        tint.SetFloat("_Style",look);
+        expression.SetPropertyBlock(tint);
+        if(look<2)return;
+        var hat=PastureVisit.Prop(look==2 || look==3?"SunHat":"BlueHat");
+        var bounds=expression.sharedMesh.bounds;
+        var m=expression.transform.localToWorldMatrix;
+        float top=m.MultiplyPoint3x4(bounds.center).y+Mathf.Abs(m.m10)*bounds.extents.x+
+            Mathf.Abs(m.m11)*bounds.extents.y+Mathf.Abs(m.m12)*bounds.extents.z;
+        var center=head.position;center.y=top-(look>=4?.068f:.079f);
+        hat.SetPositionAndRotation(center+transform.forward*.025f,transform.rotation*Quaternion.Euler(-7,0,look%2==0?7:-9));
+        hat.localScale=Vector3.one*(look>=4?1.19f:1.27f);
+        hat.SetParent(head,true);
     }
 
     static void Discard(Object item)

@@ -66,8 +66,8 @@ public sealed partial class FarmInterface
         choppingExperience+=xp;
         Persist();
         if(quality==ChopQuality.Failed)
-            return quantity==1?$"失败 · {ingredient.displayName} ×1（受损）":$"失败 · 损耗 {ingredient.displayName} ×1，返还 ×{quantity-1}";
-        return $"{QualityName(quality)} · {ingredient.displayName} ×{added}  +{xp}经验";
+            return quantity==1?$"失败  {ingredient.displayName} ×1（受损）":$"失败  损耗 {ingredient.displayName} ×1，返还 ×{quantity-1}";
+        return $"{QualityName(quality)}  {ingredient.displayName} ×{added}  +{xp}经验";
     }
 
     static string QualityName(ChopQuality quality)

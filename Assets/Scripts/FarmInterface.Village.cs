@@ -36,7 +36,7 @@ public sealed partial class FarmInterface
         stockPage=Mathf.Min(stockPage,pages-1);
         Action(card,"存入或出售",-245,163,165,43,()=>{withdraw=false;stockPage=0;Open("储藏室");},withdraw?Paper:Green);
         Action(card,"取出",-60,163,161,43,()=>{withdraw=true;stockPage=0;Open("储藏室");},withdraw?Green:Paper);
-        Label(card,$"已存 {life.stockroom.Sum()}/{(Improved(4)?90:30)}   ·   {coins} 金",19,Wood,179,163,312,45);
+        Label(card,$"已存 {life.stockroom.Sum()}/{(Improved(4)?90:30)}  {coins} 金",19,Wood,179,163,312,45);
         if(available.Length==0)Label(card,withdraw?"储藏室是空的":"没有可存放的物品",22,Wood,0,8,620,49);
         for(int j=0;j<4 && j+4*stockPage<available.Length;j++)
         {
@@ -53,7 +53,7 @@ public sealed partial class FarmInterface
         Action(card,"上一页",-254,-152,143,45,()=>{stockPage--;Open("储藏室");}).interactable=stockPage>0;
         Heading(card,$"{stockPage+1} / {pages}",19,Wood,0,-153,130,40);
         Action(card,"下一页",254,-152,143,45,()=>{stockPage++;Open("储藏室");}).interactable=stockPage+1<pages;
-        Label(card,"Shift 点击一行快速存取 · 洗切过的食材留在背包里",16,Wood,0,-205,599,36);
+        Label(card,"Shift 点击一行快速存取  洗切过的食材留在背包里",16,Wood,0,-205,599,36);
     }
 
     void Gift(FarmVillager.Role role)
@@ -74,7 +74,7 @@ public sealed partial class FarmInterface
         bool present=life.friends[i]/3>(life.friends[i]-gain)/3;
         if(present)coins+=18;
         Back();Persist();
-        Notice("心意收到啦 · 好感 +"+gain+(present?"   收到回礼 18 金":""));
+        Notice("心意收到啦  好感 +"+gain+(present?"   收到回礼 18 金":""));
     }
 
     void Upgrades(RectTransform card)
@@ -83,7 +83,7 @@ public sealed partial class FarmInterface
         string[] effects={"等待咬钩缩短 36%","采集体力消耗降到 1","研发操作评分增加 6 分","客人点单后多等 65 秒","储藏上限增至 90"};
         int[] cost={70,50,125,95,75};
         int[] icons={5,12,6,40,7};
-        Heading(card,$"铜扣的工坊    ·    持有 {coins} 金币",21,Wood,0,170,651,40);
+        Heading(card,$"铜扣的工坊  持有 {coins} 金币",21,Wood,0,170,651,40);
         for(int j=0;j<5;j++)
         {
             int i=j;
@@ -102,31 +102,28 @@ public sealed partial class FarmInterface
     string waypointName;
     void WorldMap(RectTransform card)
     {
-        var map=Surface(card,"青篱村",Middle,-108,0,472,376,Pine,16);
-        var p=player.transform.position;
-        Vector2 Map(Vector3 v)=>new Vector2(v.x*8,(v.z+23)*4.25f);
-        var route=new[]{new Vector3(4,0,3),new Vector3(1,0,-18),archive.position,bridgeEnd.position,scroll.position,new Vector3(0,0,-60)};
-        for(int i=1;i<route.Length;i++)
+        var frame=Surface(card,"青篱村",Middle,-109,0,490,410,Pine,13,5,2,Gold);
+        var map=Landscape(frame);
+        void Pin(string title,Transform obj,int level,int x,int y)
         {
-            var a=Map(route[i-1]);var b=Map(route[i]);
-            var line=Plate(map,"南路",Middle,(a.x+b.x)/2,(a.y+b.y)/2,(a-b).magnitude,5,Gold);
-            line.localEulerAngles=Vector3.forward*Vector2.SignedAngle(Vector2.right,b-a);
-        }
-        void Pin(string title,Transform obj,int level,float offset)
-        {
-            var v=Map(obj.position);
-            var btn=Action(map,title,v.x+offset,v.y,98,33,()=>{
+            var v=MapPoint(obj.position);
+            var delta=new Vector2(x,y)-v;
+            var line=Plate(map,"标线",Middle,v.x+delta.x*.5f,v.y+delta.y*.5f,delta.magnitude,2,Pine);
+            line.localEulerAngles=Vector3.forward*Vector2.SignedAngle(Vector2.right,delta);
+            Diamond(map,v.x,v.y,11,Pine);Diamond(map,v.x,v.y,6,Gold);
+            bool allowed=level<=Level;
+            Action(map,allowed?title:title+" "+level+"级",x,y,102,36,()=>{
                 waypoint=obj;waypointName=title;Back();
-            },level<=Level?Cream:Paper);
-            btn.interactable=level<=Level;
+            },allowed?Cream:Paper).interactable=allowed;
         }
-        Pin("栈桥",villagers[2].transform,2,-31);Pin("厨房",restBench,1,26);
-        Pin("牧场",pasture.Nest,2,59);Pin("餐厅",sign,2,-44);
-        Pin("手记",archive,3,-82);Pin("木桥",bridgeEnd,3,69);Pin("遗迹",scroll,4,-70);
-        var mark=Map(p);
-        Diamond(map,mark.x,mark.y,14,Gold);
-        Heading(card,"青篱村",24,Ink,242,148,196,46);
-        Label(card,"上北下南\n金色标出你的位置\n点地名开启指路",17,Wood,242,72,183,97);
+        Pin("栈桥",villagers[2].transform,2,-153,163);Pin("厨房",restBench,1,43,170);
+        Pin("牛场",pasture.Manger,2,-168,46);Pin("鸡舍",pasture.Nest,2,174,52);
+        Pin("餐厅",sign,2,72,49);Pin("手记",archive,3,-72,4);
+        Pin("木桥",bridgeEnd,3,57,-56);Pin(life.legacy?"矿洞":"遗迹",scroll,4,-125,-131);
+        var mark=MapPoint(player.transform.position);
+        Surface(map,"你在这里",Middle,mark.x,mark.y,17,17,Amber,9,3,3,Cream);
+        Heading(card,"青篱村",26,Ink,242,154,196,46);
+        Label(card,"上北下南  红点是你\n点击地名开启指路\n"+(waypoint?"前往"+waypointName:"金色菱形为地标"),17,Wood,242,73,201,114);
         Action(card,"储藏室",242,-21,168,45,()=>Open("储藏室")).interactable=Near(cupboard);
         Action(card,"林中手记",242,-80,168,45,()=>Open("林中手记")).interactable=Level>=3;
         Action(card,"清除指路",242,-141,168,45,()=>{waypoint=null;Back();});
@@ -138,6 +135,6 @@ public sealed partial class FarmInterface
         if(d.magnitude<2){waypoint=null;return;}
         float angle=Vector3.SignedAngle(player.transform.forward,d,Vector3.up);
         string face=Mathf.Abs(angle)<14?"前方":Mathf.Abs(angle)>155?"身后":angle>0?"右转":"左转";
-        sessionText.text=$"{face} · {waypointName}  {d.magnitude:0} 米";
+        sessionText.text=$"{face}  {waypointName}  {d.magnitude:0} 米";
     }
 }

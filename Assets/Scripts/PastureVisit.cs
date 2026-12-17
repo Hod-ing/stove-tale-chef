@@ -32,7 +32,9 @@ public sealed class PastureVisit
     {
         var root=new GameObject(key).transform;
         root.SetParent(parent,false);
-        Object.Instantiate(Resources.Load<GameObject>("Pasture/"+key),root,false);
+        var model=Object.Instantiate(Resources.Load<GameObject>("Pasture/"+key),root,false);
+        if(key.StartsWith("Plate",System.StringComparison.Ordinal))
+            model.AddComponent<CuisineFinish>().Apply();
         return root;
     }
 
@@ -75,15 +77,29 @@ public sealed class PastureVisit
         {
             focus=animal.transform.position;
             face=Flat(focus-hero.position).normalized;
+            if(face.sqrMagnitude<.01f)face=Flat(hero.forward).normalized;
             destination=focus-face*(.762f+animal.Size*1.17f);
         }
         motion=new PastureMotion(player,job,animal,egg,focus);
         actor.Visit=this;
     }
 
+    // Only a real obstacle between the player and the animal blocks feeding.
+    public static bool Blocked(Transform visitor,PastureAnimal animal)
+    {
+        Vector3 origin=visitor.position+Vector3.up*.78f;
+        Vector3 path=animal.transform.position+Vector3.up*Mathf.Clamp(animal.Size,.38f,.9f)-origin;
+        foreach(var hit in Physics.SphereCastAll(origin,.07f,path.normalized,path.magnitude,~0,QueryTriggerInteraction.Ignore))
+        {
+            if(hit.transform.IsChildOf(visitor) || hit.transform.IsChildOf(animal.transform))continue;
+            return true;
+        }
+        return false;
+    }
+
     public void Cancel()
     {
-        if (Interruption==null) Interruption="已取消 · 没有消耗物品";
+        if (Interruption==null) Interruption="已取消  没有消耗物品";
     }
 
     public bool Step(float dt)
@@ -104,7 +120,8 @@ public sealed class PastureVisit
             var heading=distance>.13f && Vector3.Dot(delta,face)>0 ? delta.normalized : face;
             var turn=Quaternion.LookRotation(heading);
             hero.rotation=Quaternion.RotateTowards(hero.rotation,turn,300*dt);
-            if (distance>.026f)
+            float reach=Job==Action.Feed?.145f:.045f;
+            if (distance>reach*.75f)
             {
                 speed=Mathf.MoveTowards(speed,Mathf.Min(1.74f,distance*7),dt*6);
                 float step=Mathf.Min(distance,speed*dt);
@@ -113,14 +130,17 @@ public sealed class PastureVisit
                 stalled=advanced<step*.08f?stalled+dt:0;
                 Stepping=true;
             }
-            if (distance<.045f && Vector3.Dot(hero.forward,face)>.998f && (!Animal || Animal.TurnRemaining<5))
+            if (distance<reach && Vector3.Dot(hero.forward,face)>.993f && (!Animal || Animal.TurnRemaining<8))
             {
+                if(Job==Action.Feed && Blocked(hero,Animal))
+                {Interruption="请绕到动物这一侧再喂食";return false;}
                 arrived=true;
                 Stepping=false;
                 view=ChooseView();
             }
-            else if (approach>3.15f || stalled>.6f)
-                Interruption="前面有阻挡 · 换个位置再试";
+            else if (approach>4.2f || stalled>.68f)
+                Interruption=Job==Action.Feed && Blocked(hero,Animal)?"请绕到动物这一侧再喂食":
+                    distance>reach?"这里站不下，试试从侧面靠近":"还没站稳，请再试一次";
             return false;
         }
         elapsed+=dt;

@@ -34,7 +34,10 @@ public sealed class FarmSceneUi : MonoBehaviour
         instance.offsetMin=instance.offsetMax=Vector2.zero;
         var fallback=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         foreach(var text in instance.GetComponentsInChildren<Text>(true))
-            if(!text.font || text.font==fallback) text.font=runtimeFont;
+            {
+                if(!text.font || text.font==fallback) text.font=runtimeFont;
+                text.text=text.text.Replace("\u00b7"," ").Replace("\u2022"," ");
+            }
         instance.gameObject.SetActive(true);
         return instance;
     }

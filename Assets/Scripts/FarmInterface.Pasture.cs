@@ -69,7 +69,7 @@ public sealed partial class FarmInterface
             if (care==null || care.Job!=Job.Collect) SyncPasture();
             Persist();
             if (care==null && (laid || ready))
-                Notice(laid ? "草窝里有新鲜鸡蛋了 · 去鸡舍左侧收蛋" : "牛奶准备好了 · 到奶牛身侧按 E");
+                Notice(laid ? "草窝里有新鲜鸡蛋了  去鸡舍左侧收蛋" : "牛奶准备好了  到奶牛身侧按 E");
         }
         if (care==null) return;
         if (FarmControls.Cancel) care.Cancel();
@@ -104,13 +104,13 @@ public sealed partial class FarmInterface
         var nest=pasture.Nest;
         if (PastureVisit.Flat(pos-nest.position).magnitude<1.92f)
         {
-            if (laying<0) return "鸡窝是空的 · 按 E 喂鸡后再来";
-            if (laying>0) return $"鸡群已吃饱 · 约 {Mathf.CeilToInt(laying)} 秒后收蛋";
+            if (laying<0) return "鸡窝是空的  按 E 喂鸡后再来";
+            if (laying>0) return $"鸡群已吃饱  约 {Mathf.CeilToInt(laying)} 秒后收蛋";
             if (pos.x>nest.position.x-.13f && pos.z>nest.position.z-.35f) return "绕到鸡舍左前方收蛋";
-            return Suggest(Job.Collect,null,"草窝 · 收鸡蛋");
+            return Suggest(Job.Collect,null,"草窝  收鸡蛋");
         }
         if (feed==0 && PastureVisit.Flat(pos-pasture.Manger.position).magnitude<1.6f)
-            return Suggest(Job.Refill,null,"草料槽 · 免费补充 3 份饲料");
+            return Suggest(Job.Refill,null,"草料槽  免费补充 3 份饲料");
 
         PastureAnimal nearest=null;
         float best=float.MaxValue;
@@ -130,7 +130,7 @@ public sealed partial class FarmInterface
         {
             var a=nearest;
             bool brush=CanGroom(a) && !a.Guide;
-            Offer(a.transform.position,brush?"抚摸梳毛 · "+state:state,brush?(System.Action)(()=>BeginCare(Job.Brush,a)):null,.12f,animal:a);
+            Offer(a.transform.position,brush?"抚摸梳毛  "+state:state,brush?(System.Action)(()=>BeginCare(Job.Brush,a)):null,.12f,animal:a);
             return null;
         }
         if(kind==Kind.Hen && laying>=0)return Status(laying==0?"去草窝收蛋":"母鸡已吃饱");
@@ -139,19 +139,21 @@ public sealed partial class FarmInterface
             if(milking>0)return Status("奶牛休息中");
             if(Mathf.Abs(Vector3.Dot(PastureVisit.Flat(pos-nearest.transform.position).normalized,nearest.transform.right))<.59f)
                 return Status("请到奶牛身侧挤奶");
-            return Suggest(Job.Milk,nearest,"奶牛 · 蹲下挤奶");
+            return Suggest(Job.Milk,nearest,"奶牛  蹲下挤奶");
         }
         if(kind==Kind.Sheep && sheepRest>0)return Status("羊群已吃饱");
         if(kind==Kind.Pig && pigRest>0)return Status("小猪已吃饱");
         if(feed==0)return Status("去牛场补充饲料");
         string name=kind==Kind.Hen?"鸡群":kind==Kind.Cow?"奶牛":kind==Kind.Sheep?"羊群":"小猪";
-        return Suggest(Job.Feed,nearest,$"喂{name} · 牧场饲料 ×{feed}");
+        return Suggest(Job.Feed,nearest,$"喂{name}  牧场饲料 ×{feed}");
     }
 
     void BeginCare(Job job,PastureAnimal animal)
     {
         if (!CanApproachBoard || !pasture) return;
         if (job==Job.Feed && (!animal || animal.Calm || animal.Kind==Kind.Boar || counts[KitchenOrders.Feed]==0)) return;
+        if(job==Job.Feed && PastureVisit.Blocked(player.transform,animal))
+        {Notice("请绕到动物这一侧再喂食");return;}
         if (job==Job.Collect && laying!=0) return;
         if (job==Job.Milk && (!animal || animal.Kind!=Kind.Cow || milking!=0)) return;
         if (job==Job.Refill && counts[KitchenOrders.Feed]!=0) return;
@@ -193,24 +195,24 @@ public sealed partial class FarmInterface
         {
             int i=(int)a.Kind;
             Practice(2);life.brushed[i]=life.day;life.bond[i]++;life.brushedPet[a.Tag]=life.day;life.petTrust[a.Tag]++;
-            return PetName(a)+"舒服地眯起了眼睛 · 好感 +1";
+            return PetName(a)+"舒服地眯起了眼睛  好感 +1";
         }
         if(job==Job.Shear && a && a.Kind==Kind.Sheep && life.sheared!=life.day && TryAddItem(40))
         {
             life.sheared=life.day;BondBonus(1,40);
-            return "已收好羊毛 · 可用来修桥";
+            return "已收好羊毛  可用来修桥";
         }
         if (job==Job.Collect && laying==0 && TryAddItem(KitchenOrders.Egg))
         {
             BondBonus(2,21);
             laying=-1;
-            return "鸡蛋 ×1 已放入背包 · R 查看菜谱";
+            return "鸡蛋 ×1 已放入背包  R 查看菜谱";
         }
         if (job==Job.Milk && milking==0 && TryAddItem(KitchenOrders.Milk))
         {
             BondBonus(0,22);
             milking=-1;
-            return "牛奶 ×1 已放入背包 · R 查看菜谱";
+            return "牛奶 ×1 已放入背包  R 查看菜谱";
         }
         if (job==Job.Refill && counts[KitchenOrders.Feed]==0 && UsedSlots()<capacity)
         {
@@ -226,10 +228,10 @@ public sealed partial class FarmInterface
             }
             switch(a.Kind)
             {
-                case Kind.Hen: laying=LaySeconds*(life.hatch>=160?.55f:1)*CareTime(a); return "鸡群吃饱了 · 稍后到鸡舍左侧收蛋";
-                case Kind.Cow: milking=MilkSeconds*CareTime(a); return "奶牛吃饱了 · 稍后到身侧挤奶";
-                case Kind.Sheep: sheepRest=25; return "小羊吃饱了 · 靠近按 E 剪羊毛";
-                default: pigRest=25; return "小猪吃饱了 · 三级后带它沿南路找松露";
+                case Kind.Hen: laying=LaySeconds*(life.hatch>=160?.55f:1)*CareTime(a); return "鸡群吃饱了  稍后到鸡舍左侧收蛋";
+                case Kind.Cow: milking=MilkSeconds*CareTime(a); return "奶牛吃饱了  稍后到身侧挤奶";
+                case Kind.Sheep: sheepRest=25; return "小羊吃饱了  靠近按 E 剪羊毛";
+                default: pigRest=25; return "小猪吃饱了  三级后带它沿南路找松露";
             }
         }
         return "这次没有拿取或消耗物品";

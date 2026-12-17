@@ -136,7 +136,7 @@ public sealed partial class FarmInterface
         else if(item==5)Notice("走到西边栈桥再抛竿");
         else if(item==23)Notice("靠近饥饿的动物后喂食");
         else if(item>=12 && item<=15)Notice("在空地上播种 "+items[item]);
-        else Notice(StockName(item,Grade(key))+"   ·   按 R 查看菜谱");
+        else Notice(StockName(item,Grade(key))+"  按 R 查看菜谱");
     }
     internal void StockTip(int address,RectTransform tile)
     {
@@ -148,7 +148,7 @@ public sealed partial class FarmInterface
         tipBox=Surface(canvas,"物品提示",Middle,x,pos.y+87,290,67,Pine,15);
         tipBox.gameObject.AddComponent<CanvasGroup>().blocksRaycasts=false;
         Heading(tipBox,StockName(Item(k),Grade(k))+" ×"+PartCount(k),17,Cream,0,13,273,31);
-        Label(tipBox,"双击使用    ·    右键更多",15,Gold,0,-14,270,28);
+        Label(tipBox,"双击使用  右键更多",15,Gold,0,-14,270,28);
     }
     internal void ClearStockTip()=>Remove(ref tipBox);
     internal void StockMenu(int address)
@@ -180,7 +180,7 @@ public sealed partial class FarmInterface
         int count=PartCount(k),n=count/2;
         Heading(box,"拆分 "+StockName(Item(k),Grade(k)),24,Ink,0,103,407,48);
         var amount=Label(box,"",20,Wood,0,20,253,46);
-        void Refresh()=>amount.text="保留 "+(count-n)+"   ·   分出 "+n;
+        void Refresh()=>amount.text="保留 "+(count-n)+"  分出 "+n;
         Refresh();
         Action(box,"−",-168,20,61,46,()=>{n=Mathf.Max(1,n-1);Refresh();});
         Action(box,"+",168,20,61,46,()=>{n=Mathf.Min(count-1,n+1);Refresh();});
@@ -201,9 +201,9 @@ public sealed partial class FarmInterface
         {
             var d=VillageLife.Menu[i];
             if(d.a==id || d.b==id || (id>=56 && (id-56)/3==i))
-                recipes.Add(d.name+(life.Knows(i)?"":" · 未研发"));
+                recipes.Add(d.name+(life.Knows(i)?"":"  未研发"));
         }
-        Heading(card,items[id]+"   ·   "+recipes.Count+" 道相关料理",23,Ink,0,157,606,45);
+        Heading(card,items[id]+"  "+recipes.Count+" 道相关料理",23,Ink,0,157,606,45);
         if(recipes.Count==0)Label(card,"暂时没有相关料理",19,Wood,0,7,516,41);
         for(int i=0;i<recipes.Count;i++)
             Label(card,recipes[i],17,Wood,i%2==0?-163:163,94-i/2*45,309,40);

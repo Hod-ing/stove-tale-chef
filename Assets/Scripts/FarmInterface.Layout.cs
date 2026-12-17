@@ -128,7 +128,7 @@ public sealed partial class FarmInterface
         bool hit=distance>0 && x>=0 && z>=0 && x<6 && z<4 &&
             (!EventSystem.current || !EventSystem.current.IsPointerOverGameObject());
         preview.gameObject.SetActive(hit && (life.decor[i]==0 || moving==i));
-        layoutStatus.text=$"东庭   ·   {coins} 金   ·   {(moving<0?"选中":"移动")} {catalog[design]}   ·   好评小费 +{Mathf.Min(8,DecorationCount)}\n左键放置或拿起   ·   {Controls.Name(FarmKey.Recipe)} 旋转   ·   右键拆除退款或取消移动   ·   Esc 完成";
+        layoutStatus.text=$"东庭  {coins} 金  {(moving<0?"选中":"移动")} {catalog[design]}  好评小费 +{Mathf.Min(8,DecorationCount)}\n左键放置或拿起  {Controls.Name(FarmKey.Recipe)} 旋转  右键拆除退款或取消移动  Esc 完成";
         if(!hit)return;
         preview.SetPositionAndRotation(GardenCell(i),Quaternion.Euler(0,turns*90,0));
         bool remove=Input.GetMouseButtonDown(1);

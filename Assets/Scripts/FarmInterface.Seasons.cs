@@ -21,7 +21,7 @@ public sealed partial class FarmInterface
     Transform rainbow;
     Mesh mote;
     float autosave;
-    string Hour=>$"{seasonNames[Season]} · 第{life.day}天  {(int)life.hour:00}:{(int)(life.hour%1*60):00}  "+(Season==3 && Today==Weather.Rain?"落雪":skies[(int)Today]);
+    string Hour=>$"{seasonNames[Season]}  第{life.day}天  {(int)life.hour:00}:{(int)(life.hour%1*60):00}  "+(Season==3 && Today==Weather.Rain?"落雪":skies[(int)Today]);
     bool InsideHome
     {
         get { var p=player.transform.position;return p.x>.5f && p.x<8.3f && p.z>1 && p.z<6.27f; }
@@ -130,6 +130,7 @@ public sealed partial class FarmInterface
     void SetWeather(bool immediate)
     {
         if(!lifeInitialized)return;
+        Shader.SetGlobalFloat("_VillageSeason",Season);
         bool rain=Today==Weather.Rain, mist=Today==Weather.Mist;
         float daylight=Mathf.SmoothStep(0,1,Mathf.Clamp01((Mathf.Cos((life.hour-12.3f)*Mathf.PI/12)+.19f)*3));
         float sunset=Mathf.Clamp01(1-Mathf.Min(Mathf.Abs(life.hour-17.65f),Mathf.Abs(life.hour-6.1f))*.59f);
@@ -175,7 +176,7 @@ public sealed partial class FarmInterface
         int old=(int)(life.hour/4);
         life.hour+=dt/40;
         if(life.hour>=24){life.hour-=24;life.day++;}
-        if(old!=(int)(life.hour/4))Notice("青篱村   ·   "+Hour);
+        if(old!=(int)(life.hour/4))Notice("青篱村  "+Hour);
         if((autosave-=dt)<=0){autosave=28;Persist();}
         if((life.sprinkler || (Today==Weather.Rain && Season!=3)) && garden && garden.Irrigate(false))Persist();
         if(pasture)foreach(var a in pasture.Herd)
@@ -214,9 +215,9 @@ public sealed partial class FarmInterface
         life.honey=Mathf.Max(0,life.honey-dt);
         if(!CanApproachBoard)return;
         if(Near(beeYard))
-            Offer(beeYard.position,life.honey>0?$"蜜蜂采蜜中 · {Mathf.CeilToInt(life.honey)} 秒":"收蜂蜜",life.honey>0?null:(Action)(()=>CollectFarm(39)));
+            Offer(beeYard.position,life.honey>0?$"蜜蜂采蜜中  {Mathf.CeilToInt(life.honey)} 秒":"收蜂蜜",life.honey>0?null:(Action)(()=>CollectFarm(39)));
         if(Level>=2 && Near(duckNest))
-            Offer(duckNest.position,life.duckReady==0?"收鸭蛋":life.duckReady<0?"给水鸭喂饲料":$"等待鸭蛋 · {life.duckReady:0} 秒",()=>{
+            Offer(duckNest.position,life.duckReady==0?"收鸭蛋":life.duckReady<0?"给水鸭喂饲料":$"等待鸭蛋  {life.duckReady:0} 秒",()=>{
                 if(life.duckReady==0)CollectFarm(42);
                 else if(life.duckReady<0)
                 {
@@ -246,6 +247,6 @@ public sealed partial class FarmInterface
         if(life.hatch>0)life.hatch=160;
         life.honey=sheepRest=pigRest=0;
         SyncPasture();SetWeather(true);Back();Persist();
-        Notice($"第 {life.day} 天 · 新的一天开始了");
+        Notice($"第 {life.day} 天  新的一天开始了");
     }
 }

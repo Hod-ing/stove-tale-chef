@@ -88,9 +88,9 @@ public sealed class WashingStation : MonoBehaviour
         int selectedItem=ui.ActiveStock;
         int index=Array.FindIndex(ingredients,i=>i.inventoryIndex==selectedItem && ui.UnwashedCount(selectedItem)>0);
         if(index<0) index=Array.FindIndex(ingredients,i=>ui.UnwashedCount(i.inventoryIndex)>0);
-        if(index<0) { ui.Offer(stance.position,"水槽 · 没有待洗食材",null,1); return; }
+        if(index<0) { ui.Offer(stance.position,"水槽  没有待洗食材",null,1); return; }
         var choice=ingredients[index];
-        ui.Offer(stance.position,$"清洗{choice.displayName} · 待洗 {ui.UnwashedCount(choice.inventoryIndex)} 份",
+        ui.Offer(stance.position,$"清洗{choice.displayName}  待洗 {ui.UnwashedCount(choice.inventoryIndex)} 份",
             ()=>BeginWash(choice),-.4f);
     }
 

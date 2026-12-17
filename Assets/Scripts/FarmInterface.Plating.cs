@@ -29,7 +29,7 @@ public sealed partial class FarmInterface
     {
         preferredTaste=preferred[index];seasoning=-1;
         var box=flavourBox=Surface(parent,"上菜预览",Middle,special?344:443,special?0:-44,258,410,Pine,25,7,1,Gold);
-        Heading(box,"试味  ·  "+DishTitle(index),20,Cream,0,169,247,39);
+        Heading(box,"试味  "+DishTitle(index),20,Cream,0,169,247,39);
         var image=Rect(box,"成品预览",Middle,0,64,213,183).gameObject.AddComponent<RawImage>();
         image.raycastTarget=false;
         sampleDish=image.gameObject.AddComponent<DishPreview>();
@@ -38,7 +38,8 @@ public sealed partial class FarmInterface
         for(int j=0;j<3;j++)
         {
             int i=j;
-            Action(box,(j+1)+"  "+spices[j],0,-80-j*45,182,37,()=>seasoning=i);
+            var spice=Action(box,(j+1)+"  "+spices[j],0,-80-j*45,198,39,()=>seasoning=i);
+            Model(spice.transform,i==0?"SpringOnion":i==1?"CaneSugar":"RedPepper",-69,0,41);
         }
         Taste(0,0);
     }
@@ -47,7 +48,7 @@ public sealed partial class FarmInterface
         if(!sampleDish)return;
         int k=FarmControls.Digit();
         if(k>=0 && k<3)seasoning=k;
-        tasteNote.text=Flavoured?"调味合适   +6 分":(seasoning<0?"推荐":"再试试")+" "+spices[preferredTaste]+"   ·   可选";
+        tasteNote.text=Flavoured?"调味合适   +6 分":(seasoning<0?"推荐":"再试试")+" "+spices[preferredTaste]+"  可选";
         sampleDish.Simmer(Mathf.Clamp01(progress),heat,seasoning);
     }
 }

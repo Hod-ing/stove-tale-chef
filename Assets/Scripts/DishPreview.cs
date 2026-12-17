@@ -80,7 +80,7 @@ public sealed class DishPreview : MonoBehaviour
     {
         if(lens)lens.targetTexture=null;
         if(target){target.Release();Destroy(target);}
-        if(finishes!=null)foreach(var m in finishes)Destroy(m);
+        // The meal owns its own materials.
         if(steam)Destroy(steam);
         if(herb)Destroy(herb);
         if(studio)Destroy(studio.gameObject);

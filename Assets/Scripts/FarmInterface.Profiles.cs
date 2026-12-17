@@ -5,7 +5,7 @@ public sealed partial class FarmInterface
 {
     void ChooseSave()
     {
-        var tag=Action(menu,"存档 "+(slot+1)+"  ·  切换",-154,-61,218,57,()=>Open("选择存档"),Pine);
+        var tag=Action(menu,"存档 "+(slot+1)+"  切换",-154,-61,218,57,()=>Open("选择存档"),Pine);
         var rect=tag.GetComponent<RectTransform>();
         rect.anchorMax=rect.anchorMin=Vector2.one;
     }
@@ -16,7 +16,7 @@ public sealed partial class FarmInterface
         {
             int index=i;
             string prefix=SlotKey(i);
-            string note=PlayerPrefs.HasKey(prefix+"Game")?PlayerPrefs.GetString(prefix+"Summary","旧版进度 · 可继续"):"尚未开始";
+            string note=PlayerPrefs.HasKey(prefix+"Game")?PlayerPrefs.GetString(prefix+"Summary","旧版进度  可继续").Replace("\u00b7"," "):"尚未开始";
             var btn=Action(card,"",0,85-i*102,650,87,()=>{
                 slot=index;ShowMenu();
             },slot==i?Gold:Light);

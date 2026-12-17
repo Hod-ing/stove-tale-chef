@@ -4,7 +4,7 @@ using System.Linq;
 public sealed partial class FarmInterface
 {
     static readonly string[] crafts={"厨艺","园艺","畜牧","垂钓","待客","邻里"};
-    static readonly string[] craftsInfo={"出菜 · 研发加分","采集 · 缩短生长","喂食梳毛 · 加快产出","起竿 · 缩短等待","结账 · 好评加小费","送礼送货 · 增加报酬"};
+    static readonly string[] craftsInfo={"出菜  研发加分","采集  缩短生长","喂食梳毛  加快产出","起竿  缩短等待","结账  好评加小费","送礼送货  增加报酬"};
     static readonly int[] skillThresholds={3,9,20};
     static readonly string[] decorKeys={"WovenRunner","CopperClock","DaisyJar"};
     readonly Transform[] homePieces=new Transform[3];
@@ -108,7 +108,8 @@ public sealed partial class FarmInterface
                 int i=j,bit=1<<i;
                 bool bought=(life.owned&bit)!=0,shown=(life.placed&bit)!=0;
                 var row=Surface(card,"陈设",Middle,0,83-j*93,686,79,Light,12);
-                Heading(row,names[i],22,Ink,-213,0,201,44);
+                Model(row,decorKeys[i],-293,0,77);
+                Heading(row,names[i],20,Ink,-158,0,170,44);
                 Label(row,locations[i],17,Wood,-17,0,162,41);
                 Action(row,bought?shown?"收起":"摆放":$"购入  {prices[i]} 金",199,0,196,48,()=>{
                     if((life.owned&bit)==0)
@@ -119,7 +120,7 @@ public sealed partial class FarmInterface
                     life.placed^=bit;Furnish();Persist();Open("成长手册");
                 },shown?Paper:Green).interactable=bought||coins>=prices[i];
             }
-            Label(card,$"现有 {coins} 金   ·   购入时自动摆放，收起后可免费重新摆放。",17,Wood,0,-187,692,41);
+            Label(card,$"现有 {coins} 金  购入时自动摆放，收起后可免费重新摆放。",17,Wood,0,-187,692,41);
         }
     }
 }

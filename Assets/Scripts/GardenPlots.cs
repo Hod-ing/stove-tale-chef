@@ -98,9 +98,9 @@ public sealed class GardenPlots : MonoBehaviour
 
     static int PartCrop(string name)
     {
-        if (name == "Carrot" || name == "Carrot top" || name.StartsWith("Carrot •")) return 0;
-        if (name == "Tomato foliage" || name == "Ripe tomato" || name.StartsWith("Ripe tomato •")) return 1;
-        if (name == "Cabbage head" || name == "Cabbage leaf" || name.StartsWith("Cabbage head •")) return 2;
+        if (name == "Carrot" || name == "Carrot top" || name.StartsWith("Carrot  ")) return 0;
+        if (name == "Tomato foliage" || name == "Ripe tomato" || name.StartsWith("Ripe tomato  ")) return 1;
+        if (name == "Cabbage head" || name == "Cabbage leaf" || name.StartsWith("Cabbage head  ")) return 2;
         if (name == "Pumpkin lobe" || name == "Pumpkin stem" || name == "Squash leaf") return 3;
         return -1;
     }
@@ -206,11 +206,11 @@ public sealed class GardenPlots : MonoBehaviour
     {
         var state = plot.state;
         if (state.crop < 0)
-            return ui.HasSeed(seed) ? $"播种{ui.CropName(Produce[seed])} · 快捷栏选种" : "空菜地 · 找铜扣买种子";
+            return ui.HasSeed(seed) ? $"播种{ui.CropName(Produce[seed])}  快捷栏选种" : "空菜地  找铜扣买种子";
         string name = ui.CropName(Produce[state.crop]);
-        if (state.readyAt == 0) return HasCan ? $"给{name}浇水" : $"{name} · 拿壶浇水";
+        if (state.readyAt == 0) return HasCan ? $"给{name}浇水" : $"{name}  拿壶浇水";
         long remaining = state.readyAt - now;
-        return remaining > 0 ? $"{name}生长中 · {remaining / 60}:{remaining % 60:00}" : $"采摘{name} · 体力 −{ui.GatherCost}";
+        return remaining > 0 ? $"{name}生长中  {remaining / 60}:{remaining % 60:00}" : $"采摘{name}  体力 −{ui.GatherCost}";
     }
 
     void Interact(Plot plot, long now)
@@ -228,7 +228,7 @@ public sealed class GardenPlots : MonoBehaviour
             int duration=ui.GrowthTime(state.crop,growthSeconds);
             state.readyAt = now + duration;
             pourUntil = Time.unscaledTime + .65f;
-            ui.GardenNotice($"浇水完成 · {duration / 60}:{duration % 60:00} 后成熟");
+            ui.GardenNotice($"浇水完成  {duration / 60}:{duration % 60:00} 后成熟");
         }
         else if (state.readyAt <= now)
         {

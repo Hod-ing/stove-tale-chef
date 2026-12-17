@@ -177,7 +177,8 @@ public sealed class PastureAnimal : MonoBehaviour
             Pursue(dt,guest);
             return;
         }
-        if(Guide || homing)
+        // Pause route following while an interaction owns position and turning.
+        if(!Tending && (Guide || homing))
         {
             homing=true;
             Vector2 trail=Guide?new Vector2(-2.03f,Mathf.Clamp(guest.y+1.24f,-25,-17.5f)):center;

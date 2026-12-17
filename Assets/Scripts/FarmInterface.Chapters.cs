@@ -20,8 +20,8 @@ public sealed partial class FarmInterface
     bool NeedsCritic=>life.chapters==4 && life.accepted && !life.critic;
     Role Patron=>patrons[Mathf.Clamp(life.chapters,0,5)];
     string PatronName=>Patron==Role.Aunt?"萝卜婶":Patron==Role.Merchant?"铜扣":"阿鲤";
-    string AfterHint()=>Master?"大厨 · 自由经营":!life.accepted?"去找"+PatronName+" · E 交谈":
-        ChapterReady?"J · "+(life.chapters==5?"准备开席":"领取奖励"):chapterTitles[life.chapters]+" · J 查看";
+    string AfterHint()=>Master?"大厨  自由经营":!life.accepted?"去找"+PatronName+"  E 交谈":
+        ChapterReady?"J  "+(life.chapters==5?"准备开席":"领取奖励"):chapterTitles[life.chapters]+"  J 查看";
 
     int BestCourse(int recipe)
     {
@@ -55,8 +55,8 @@ public sealed partial class FarmInterface
         switch(life.chapters)
         {
             case 0:return $"南瓜地外木牌开店，在桌边接单，用 Tab 端菜。\n已服务 {life.sales} 位客人，目标 1 位。";
-            case 1:return $"四星以上评价 {life.goodReviews}/3    ·    工坊升级 {(life.improvements!=0?1:0)}/1\n高品质、快速上菜能得到更好的评价。";
-            case 2:return $"新菜 {life.discoveries}/3    ·    招牌 {(life.signature<0?"待选":DishTitle(life.signature+6))}\n同一道新菜成功制作三次，在新菜图鉴中设为招牌。";
+            case 1:return $"四星以上评价 {life.goodReviews}/3  工坊升级 {(life.improvements!=0?1:0)}/1\n高品质、快速上菜能得到更好的评价。";
+            case 2:return $"新菜 {life.discoveries}/3  招牌 {(life.signature<0?"待选":DishTitle(life.signature+6))}\n同一道新菜成功制作三次，在新菜图鉴中设为招牌。";
             case 3:return $"打开庆典，任选一项挑战并达成目标。\n已获奖 {life.eventWins} 次，失败可重试。";
             case 4:return "开店后下一位新客人是美食评论家。\n端上良好或完美的招牌菜，收到四星评价。";
             default:
@@ -69,25 +69,23 @@ public sealed partial class FarmInterface
     {
         if(Master)
         {
-            Icon(card,"MasterChef",0,114,124);
-            Heading(card,life.restaurant+"   ·   全村长桌宴",26,Ink,0,19,651,41);
-            Label(card,$"已完成全部十章    ·    发现新菜 {life.discoveries}/20\n累计招待 {life.sales} 位客人    ·    庆典获奖 {life.eventWins} 次",19,Wood,0,-52,664,78);
+            Icon(card,"MasterChef",0,85,99);
+            Heading(card,life.restaurant+"  全村长桌宴",26,Ink,0,8,651,41);
+            Label(card,$"已完成全部十章  发现新菜 {life.discoveries}/20\n累计招待 {life.sales} 位客人  庆典获奖 {life.eventWins} 次",19,Wood,0,-52,664,78);
             Action(card,"回看授勋",-136,-150,221,49,()=>Open("大厨授勋"),Green);
             Action(card,"村庄庆典",136,-150,221,49,()=>Open("村庄庆典"));
             return;
         }
         int j=life.chapters;
-        Icon(card,chapterIcons[j],0,128,102);
-        Heading(card,$"第 {5+j} 章   ·   {chapterTitles[j]}",27,Ink,0,46,644,46);
-        if(!life.accepted)
-        {
-            Label(card,"有人给你留了口信，去和"+PatronName+"交谈。\n"+(Patron==Role.Fisher?"西边栈桥":Patron==Role.Aunt?"小屋前左侧":"屋前的货箱旁"),20,Wood,0,-38,671,90);
-            Action(card,"去找"+PatronName,0,-151,270,54,()=>{
-                waypoint=villagers.First(v=>v.Identity==Patron).transform;waypointName=PatronName;Back();
-            },Green);
-            return;
-        }
-        Label(card,Controls.Caption(ChapterGoal()),19,Wood,0,-36,697,99);
+        if(!life.accepted){Meet(card,Patron);return;}
+        var panel=Surface(card,"本次委托",Middle,0,28,694,195,Light,17);
+        if(j==2 || j==4)Model(panel,PlateName(life.signature<0?6:6+life.signature),-258,0,151);
+        else if(j==5)Model(panel,"HarvestBanquet",-247,0,162);
+        else if(j==0)Model(panel,"BistroTable",-253,0,149);
+        else Icon(panel,chapterIcons[j],-249,0,107);
+        Heading(panel,chapterTitles[j],25,Ink,79,57,478,44);
+        Label(panel,Controls.Caption(ChapterGoal()),18,Wood,82,-16,491,108);
+        Journey(card);
         var dest=new[]{"庭院餐厅","升级工坊","菜谱","村庄庆典","庭院餐厅","菜谱"}[j];
         Action(card,dest,-153,-151,250,53,()=>SwitchModule(dest));
         bool near=Near(sign,2.45f);
@@ -110,6 +108,6 @@ public sealed partial class FarmInterface
         life.accepted=false;life.chapters++;coins+=end?200:55;life.chefXP+=100;
         Persist();feedback.PlayOneShot(bell,soundVolume);
         if(end)BeginFeast();
-        else {Open("任务");Notice("章节完成 · 55 金币   100 经验");}
+        else {Open("任务");Notice("委托完成，收到 55 金币和 100 积分");}
     }
 }

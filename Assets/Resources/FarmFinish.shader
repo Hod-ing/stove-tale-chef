@@ -15,7 +15,7 @@ Shader "Kitchen Story/Natural surfaces"
         #pragma target 3.0
         #pragma multi_compile_instancing
         fixed4 _Color;
-        half _Kind, _Vertical;
+        half _Kind, _Vertical, _VillageSeason;
         struct Input { float3 worldPos; float3 worldNormal; fixed4 color:COLOR; };
 
         float hash21(float2 p)
@@ -62,6 +62,10 @@ Shader "Kitchen Story/Natural surfaces"
                 float grass=grain(p.xz*float2(43,23));
                 paint=lerp(half3(.257,.406,.174),half3(.656,.70,.321),patch*.73+mottling*.27);
                 value*=.83+.14*mottling+.12*grass;
+                if (_VillageSeason>2.5)
+                    paint=lerp(paint,half3(.82,.88,.89),smoothstep(.18,.77,patch+.18*mottling)*.94);
+                else if (_VillageSeason>1.5)
+                    paint=lerp(paint,half3(.84,.586,.22),.32+.16*mottling);
             }
             else if (_Kind>4.5) // Warm panes with a soft reflection of the sky
             {
@@ -76,6 +80,17 @@ Shader "Kitchen Story/Natural surfaces"
             {
                 half fleck=grain((p.xz+p.y*.57)*7.5);
                 value*=.86+fleck*.16;
+                // Colour treetops by altitude and variation across a crown.
+                half high=smoothstep(1.1,2.6,p.y);
+                if (_VillageSeason>2.5)
+                    paint=lerp(paint,half3(.84,.924,.975),smoothstep(.27,.78,IN.worldNormal.y+.32*fleck)*.9);
+                else if (_VillageSeason>1.5)
+                {
+                    half patch=grain(p.xz*.31);
+                    paint=lerp(paint,lerp(half3(.61,.128,.03),half3(.95,.64,.089),patch),high*(.54+.39*fleck));
+                }
+                else if (_VillageSeason>.5)
+                    paint*=half3(.83,1.04,.87);
                 o.Emission=paint*(.19+.19*saturate(1-p.y))*value;
                 paint*=.87;
                 o.Smoothness=.065;

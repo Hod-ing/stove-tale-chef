@@ -49,7 +49,7 @@ public sealed partial class FarmInterface
 
     void Calendar(RectTransform card)
     {
-        Heading(card,Hour+"   ·   每季三天，播种不受季节限制",19,Ink,0,181,720,38);
+        Heading(card,Hour+"  每季三天，播种不受季节限制",19,Ink,0,181,720,38);
         for(int i=0;i<4;i++)
         {
             var row=Surface(card,"时令",Middle,(i-1.5f)*175,91,161,120,i==Season?Gold:Light,15);

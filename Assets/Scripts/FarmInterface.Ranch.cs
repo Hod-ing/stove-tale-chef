@@ -44,7 +44,7 @@ public sealed partial class FarmInterface
             laying==0?"可收蛋":laying>0?"正在下蛋":"喂食后收蛋",
             life.foundTruffle==life.day?"明日再寻":life.pigWalk?"跟它往南走":"三级寻松露"};
         int[] product={22,40,21,41};
-        Heading(card,"点击修改群名   ·   每只每天梳毛一次，群体好感满五点有额外收获",17,Wood,0,166,690,40);
+        Heading(card,"点击修改群名  每只每天梳毛一次，群体好感满五点有额外收获",17,Wood,0,166,690,40);
         for(int j=0;j<4;j++)
         {
             int i=j;

@@ -44,7 +44,7 @@ public sealed partial class FarmInterface
     {
         if(item==WaterCan) return "浇水壶";
         if(quality<0) return items[item];
-        return items[item]+(item==9?"丁":"片")+"·"+QualityName((ChopQuality)quality);
+        return items[item]+(item==9?"丁":"片")+"  "+QualityName((ChopQuality)quality);
     }
 
     int StockCount(int item,int quality)
@@ -58,7 +58,7 @@ public sealed partial class FarmInterface
         if(binMode)
         {
             FarmSceneUi.Find<Text>(card,"模块标题").text="厨余桶";
-            Heading(card,"只列出食材和料理 · 选择后确认数量",19,Wood,-158,174,451,45);
+            Heading(card,"只列出食材和料理  选择后确认数量",19,Wood,-158,174,451,45);
         }
         else
         {
@@ -160,7 +160,7 @@ public sealed partial class FarmInterface
             Label(card,"这个分类还是空的",20,Wood,224,-59,272,42);
         }
         if(!binMode) BagBar(card);
-        else Label(card,"丢弃前请核对数量 · 未洗食材优先丢弃",17,Wood,0,-217,600,41);
+        else Label(card,"丢弃前请核对数量  未洗食材优先丢弃",17,Wood,0,-217,600,41);
     }
 
     void StockDetails(RectTransform panel,int item,int q)
@@ -169,20 +169,20 @@ public sealed partial class FarmInterface
         bool food=!binMode && q<0 && CanEat(item);
         Icon(panel,StockIcon(item,q),0,111,105);
         Heading(panel,StockName(item,q),item>=30?22:25,Ink,0,33,275,40);
-        string note=can?"常备工具 · 不占背包格":q>=0 ? (q==0?"切配受损，无法烹饪":"切配完成，可用于烹饪"):
+        string note=can?"常备工具  不占背包格":q>=0 ? (q==0?"切配受损，无法烹饪":"切配完成，可用于烹饪"):
             item>=FirstSeed && item<FirstSeed+SeedStock.Length?"到空菜地按 E 播种":
-            binMode?"厨余处理 · 丢弃后无法恢复":
-            WashedCount(item)>0 ? $"本组已洗 {CleanInPart(bagKey)} · 未洗 {PartCount(bagKey)-CleanInPart(bagKey)}\n到砧板按 E 切配":
+            binMode?"厨余处理  丢弃后无法恢复":
+            WashedCount(item)>0 ? $"本组已洗 {CleanInPart(bagKey)}  未洗 {PartCount(bagKey)-CleanInPart(bagKey)}\n到砧板按 E 切配":
             item==40?"带两份羊毛去林中修桥":
             item==45?"在牧场手账中堆肥":
-            item==55?"月亮、繁星、日出 · 林中灯谜":
+            item==55?"月亮、繁星、日出  林中灯谜":
             item==41?"试试用松露和鸡蛋做料理":
             item==38?"可以制饵或研发点心":
             item==KitchenOrders.Feed?"靠近家畜按 E 投喂":
             item==KitchenOrders.Egg?"可做田园煎蛋、鲜奶蒸蛋":
             item==KitchenOrders.Milk?"可做鲜奶蒸蛋、奶香南瓜羹":
-            food?$"食用可恢复 {FoodEnergy(item)} 点体力":item==5 || item==6?"常备工具 · 可在工坊升级":"烹饪食材";
-        Label(panel,Controls.Caption(note)+(can || (!binMode && q<0 && WashedCount(item)>0)?"":$"\n本组 {PartCount(bagKey)}  ·  共 {StockCount(item,q)}"+(q<0?WashedLabel(item):"")),
+            food?$"食用可恢复 {FoodEnergy(item)} 点体力":item==5 || item==6?"常备工具  可在工坊升级":"烹饪食材";
+        Label(panel,Controls.Caption(note)+(can || (!binMode && q<0 && WashedCount(item)>0)?"":$"\n本组 {PartCount(bagKey)}  共 {StockCount(item,q)}"+(q<0?WashedLabel(item):"")),
             17,Wood,0,-23,265,76);
         if(can)
         {

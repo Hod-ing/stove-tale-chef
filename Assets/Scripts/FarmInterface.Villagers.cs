@@ -95,16 +95,16 @@ public sealed partial class FarmInterface
     }
 
     Role QuestGiver => orders.Completed==1 ? Role.Fisher : orders.Completed==2 ? Role.Merchant : Role.Aunt;
-    string GiverPlace => QuestGiver==Role.Aunt?"屋前左侧 · 萝卜婶":QuestGiver==Role.Fisher?"西边栈桥 · 阿鲤":"屋前货箱 · 铜扣";
-    string Invitation => $"去找{orders.Current.Customer} · E 交谈";
+    string GiverPlace => QuestGiver==Role.Aunt?"厨房门口左边找萝卜婶":QuestGiver==Role.Fisher?"西边栈桥找阿鲤":"门前货箱旁找铜扣";
+    string Invitation => $"去找{orders.Current.Customer}  E 交谈";
 
     string RequestLine()
     {
         switch(orders.Completed)
         {
-            case 0: return "米团，把手洗干净，咱们从一盘家常菜学起。\n先洗三根萝卜，再到砧板切片。两份萝卜片加一撮盐就够。";
-            case 1: return "我想要一碗清汤鱼。带上钓竿到栈桥尽头，鱼咬钩后慢慢收线。\n鱼片、萝卜片各一份，再添点盐。可别放蒜呀！";
-            case 2: return "我家小姑娘爱吃鲜奶蒸蛋。去东边喂鸡，在草窝取蛋，\n再到西边草场喂牛挤奶。两样都能直接下锅。";
+            case 0: return "米团，第一道就做你外婆常炒的萝卜吧。\n先洗三根萝卜，再到砧板切片。两份萝卜片加一撮盐就够。";
+            case 1: return "今天风小，正好钓鱼。待会儿给我煮碗鱼汤吧。\n鱼片、萝卜片各一份，再添点盐。可别放蒜呀！";
+            case 2: return "我闺女说，今天想吃碗嫩点的蒸蛋。去东边喂鸡、捡个蛋，\n再到西边草场喂牛挤奶。两样都能直接下锅。";
             default: return "村里的长桌就差你的招牌菜了。沿南边小径采蘑菇，\n再进深林带回野猪肉。炖好这一锅，大家等你来掌勺！";
         }
     }
@@ -144,7 +144,7 @@ public sealed partial class FarmInterface
         Say(Dialogue(role));
 
         int who=(int)role;
-        var gift=Action(card,"送礼 · "+life.friends[who],-103,-76,190,47,()=>Gift(role),Green);
+        var gift=Action(card,"送礼  "+life.friends[who],-103,-76,190,47,()=>Gift(role),Green);
         gift.interactable=life.gifted[who]!=life.day;
         Action(card,"Esc   结束交谈",-326,-76,186,47,Back,Pine);
         if(orders.Chef && !Master && role==Patron && !life.accepted)
@@ -174,7 +174,7 @@ public sealed partial class FarmInterface
                 selectedRecipe=request;
                 Persist();
                 Open("任务");
-                Notice(request==KitchenOrders.Custard ? "已学会三道农场料理" : "已解锁 · "+request.Name);
+                Notice(request==KitchenOrders.Custard ? "已学会三道农场料理" : "已解锁  "+request.Name);
             },Gold);
             if (role==Role.Merchant) Action(card,"看看货物",116,-76,184,52,Trade,Green);
             return;
@@ -199,7 +199,7 @@ public sealed partial class FarmInterface
     string Dialogue(Role role)
     {
         if(orders.Chef && !Master && role==Patron)return ChapterLines[life.chapters];
-        if(orders.Chef && !Master)return "米团，"+PatronName+"在等你呢。听说小馆又有新的计划了。";
+        if(orders.Chef && !Master)return "米团，"+PatronName+"在等你呢。去问问今天要备什么菜吧。";
         if (Master)
             return role==Role.Aunt ? "大厨，给你留了张椅子。今天不用站在灶边吃了！" :
                 role==Role.Fisher ? "连汤底我都没剩，米团大厨，下回再来湖边坐坐。" : "大厨来了！下回宴席，我还要点那道山菌炖肉。";
@@ -222,7 +222,7 @@ public sealed partial class FarmInterface
             return "开张哪有一帆风顺的。拿着这份"+items[AidItem]+"，先把手头这单做好。";
         if (role==Role.Merchant && CanClaimSalt) return "第一单还顺利吗？这包盐送你煮汤，省下钱买点种子吧。";
         if (role==Role.Merchant) return "缺种子、盐或饲料，都可以来我的铺子看看。";
-        return "村里还有人在等你。去"+GiverPlace+"，聊聊今天的菜吧。";
+        return "村里还有人在等你。去"+GiverPlace+"，问问今天想吃什么。";
     }
 
     bool CanClaimSalt => orders.Completed == 1 && !saltClaimed;

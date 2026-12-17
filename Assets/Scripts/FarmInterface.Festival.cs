@@ -41,7 +41,7 @@ public sealed partial class FarmInterface
     void TickFestival()
     {
         if(market.gameObject.activeSelf!=MarketOpen)market.gameObject.SetActive(MarketOpen);
-        if(MarketOpen && CanApproachBoard && Near(market,3))Offer(market.position,"灯火夜市 · 看看摊位",()=>Open("灯火夜市"));
+        if(MarketOpen && CanApproachBoard && Near(market,3))Offer(market.position,"灯火夜市  看看摊位",()=>Open("灯火夜市"));
         if(life.challenge==4 && Near(villagers[2].transform,2.15f) && CanApproachBoard)
             Offer(villagers[2].transform.position,"给阿鲤送一份鲜奶蒸蛋",()=>{
                 int id=BestCourse(3);
@@ -57,7 +57,7 @@ public sealed partial class FarmInterface
         if(!modal || lesson!=null || stoveRound!=null)life.remaining-=Time.unscaledDeltaTime;
         if(life.remaining<=0)
         {
-            life.challenge=-1;Persist();Notice("挑战结束 · 可重新报名");
+            life.challenge=-1;Persist();Notice("挑战结束  可重新报名");
             return;
         }
         int id=life.challenge;
@@ -78,8 +78,8 @@ public sealed partial class FarmInterface
     {
         int mystery=life.challenge==3?life.goal:BasketPick;
         string[] brief={"钓起三尾鱼虾","做两道良好以上的新菜","获得两次四星以上的评价",
-            "良好以上 · "+VillageLife.Menu[mystery].name,"给阿鲤送一份鲜奶蒸蛋"};
-        Heading(card,life.challenge<0?"任选一场报名    ·    每次获胜 40 金币、50 经验":"正在挑战 "+events[life.challenge]+"    "+Mathf.CeilToInt(life.remaining)+" 秒",18,Wood,0,173,679,38);
+            "良好以上  "+VillageLife.Menu[mystery].name,"给阿鲤送一份鲜奶蒸蛋"};
+        Heading(card,life.challenge<0?"任选一场报名  每次获胜 40 金币、50 经验":"正在挑战 "+events[life.challenge]+"    "+Mathf.CeilToInt(life.remaining)+" 秒",18,Wood,0,173,679,38);
         for(int j=0;j<events.Length;j++)
         {
             int i=j;
@@ -89,12 +89,12 @@ public sealed partial class FarmInterface
             Label(row,duration[i]+" 秒",16,Wood,121,0,90,42);
             bool live=life.challenge==i;
             int required=i==4?4:2;
-            Action(row,live?"退出":Level<required?required+" 级开放":(life.medals&(1<<i))!=0?"已获奖 · 再赛":"报名",249,0,159,41,()=>{
+            Action(row,live?"退出":Level<required?required+" 级开放":(life.medals&(1<<i))!=0?"已获奖  再赛":"报名",249,0,159,41,()=>{
                 if(live){life.challenge=-1;Persist();Open("村庄庆典");return;}
                 life.challenge=i;life.progress=0;life.goal=mystery;life.remaining=duration[i];Persist();Back();Notice(brief[i]);
             },live?Gold:Green).interactable=(live || life.challenge<0) && Level>=required;
         }
-        Label(card,"移动和实际操作时计时    ·    可在这里退出，无报名费用",16,Wood,0,-196,675,36);
+        Label(card,"移动和实际操作时计时  可在这里退出，无报名费用",16,Wood,0,-196,675,36);
     }
 
     void MarketPage(RectTransform card)
@@ -102,7 +102,7 @@ public sealed partial class FarmInterface
         bool at=MarketOpen && Near(market,3.2f);
         int[] goods={38,39,41,43,44,52,53,42};
         int pick=life.day%goods.Length;
-        Heading(card,MarketOpen?"夜市营业中   ·   持有 "+coins+" 金币":"每天 18 点至次日 2 点   ·   餐厅南边",20,Ink,0,158,682,48);
+        Heading(card,MarketOpen?"夜市营业中  持有 "+coins+" 金币":"每天 18 点至次日 2 点  餐厅南边",20,Ink,0,158,682,48);
         for(int j=0;j<3;j++)
         {
             int id=goods[(pick+3*j)%goods.Length],cost=prices[id]*2/3;

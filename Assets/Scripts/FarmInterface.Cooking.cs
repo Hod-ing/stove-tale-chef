@@ -45,10 +45,10 @@ public sealed partial class FarmInterface
 
     void UpdateKitchenHint()
     {
-        if (At(counter)) Offer(counter.position,"交付窗 · 查看订单",()=>Open("任务"));
-        if (At(cookpot)) Offer(cookpot.position,"灶台 · 翻开菜谱",()=>Open("菜谱"),held:6);
-        if (NearBench()) Offer(restBench.position,"长凳 · 休息 4 秒",()=>BeginRest(false),-.26f);
-        if (NearBin()) Offer(bin.position,"厨余桶 · 处理食材",OpenBin,-.17f);
+        if (At(counter)) Offer(counter.position,"交付窗  查看订单",()=>Open("任务"));
+        if (At(cookpot)) Offer(cookpot.position,"灶台  翻开菜谱",()=>Open("菜谱"),held:6);
+        if (NearBench()) Offer(restBench.position,"长凳  休息 4 秒",()=>BeginRest(false),-.26f);
+        if (NearBin()) Offer(bin.position,"厨余桶  处理食材",OpenBin,-.17f);
         if (player.door && Vector3.Distance(player.transform.position,player.door.transform.position)<2.5f)
             Offer(player.door.transform.position,"开关门",player.door.Toggle,.2f);
         OfferVillage();
@@ -60,17 +60,17 @@ public sealed partial class FarmInterface
         var recipe = orders.Current;
         if (recipe == null) return AfterHint();
         if (!orders.Accepted) return Invitation;
-        if (orders.Dishes(recipe) > 0) return "去右窗交付 · E";
-        if (orders.CanCook(recipe)) return "去灶台开锅 · E";
-        if (recipe==KitchenOrders.Custard) return counts[KitchenOrders.Egg]==0?"东边鸡舍 · 取蛋":"西边草场 · 挤奶";
-        if (recipe==KitchenOrders.Stew) return counts[KitchenOrders.Mushroom]==0?"南边林道 · 采菇":"深林 · 寻找野猪";
+        if (orders.Dishes(recipe) > 0) return "去右窗交付  E";
+        if (orders.CanCook(recipe)) return "去灶台开锅  E";
+        if (recipe==KitchenOrders.Custard) return counts[KitchenOrders.Egg]==0?"东边鸡舍  取蛋":"西边草场  挤奶";
+        if (recipe==KitchenOrders.Stew) return counts[KitchenOrders.Mushroom]==0?"南边林道  采菇":"深林  寻找野猪";
         int ingredient = orders.Prepared(KitchenOrders.Carrot) < recipe.Carrots ? KitchenOrders.Carrot :
             orders.Prepared(KitchenOrders.Fish) < recipe.FishFillets ? KitchenOrders.Fish : KitchenOrders.Salt;
-        if (ingredient == KitchenOrders.Salt) return AidItem==ingredient ? "找铜扣领盐 · E" : "找铜扣买盐 · E";
-        if (WashedCount(ingredient) > 0) return $"砧板切{items[ingredient]} · E";
-        if (counts[ingredient] > 0) return $"水槽洗{items[ingredient]} · E";
-        if (ingredient==AidItem) return "到屋前找铜扣 · E";
-        return ingredient == KitchenOrders.Fish ? "去栈桥钓鱼 · E" : "去菜地采萝卜 · E";
+        if (ingredient == KitchenOrders.Salt) return AidItem==ingredient ? "找铜扣领盐  E" : "找铜扣买盐  E";
+        if (WashedCount(ingredient) > 0) return $"砧板切{items[ingredient]}  E";
+        if (counts[ingredient] > 0) return $"水槽洗{items[ingredient]}  E";
+        if (ingredient==AidItem) return "到屋前找铜扣  E";
+        return ingredient == KitchenOrders.Fish ? "去栈桥钓鱼  E" : "去菜地采萝卜  E";
     }
 
     void Recipe(RectTransform card)
@@ -100,7 +100,7 @@ public sealed partial class FarmInterface
             Label(card,Controls.Caption(GiverPlace+"\n靠近按 E 交谈，接下委托后解锁"),19,Wood,100,-87,406,78);
             return;
         }
-        Label(card,recipe.Direct?"直接下锅 · 留意火候":"水槽清洗 → 砧板切配",16,Wood,-218,-155,200,50);
+        Label(card,recipe.Direct?"直接下锅  留意火候":"水槽清洗 → 砧板切配",16,Wood,-218,-155,200,50);
 
         var sheet = Surface(card, "配方", Middle, 105, 0, 416, 384, Light, 18);
         ItemIcon(sheet, recipe.Dish(1), -113, 143, 62);
@@ -169,7 +169,7 @@ public sealed partial class FarmInterface
         heatMarker.anchoredPosition = new Vector2(440 * round.Heat, 0);
         greenProgress.sizeDelta = new Vector2(440 * round.GreenTime / round.Duration, 8);
         heatStatus.text = round.Ready ? "现在出锅！" : round.InZone ? "火候正好" :
-            round.Heat < StoveRound.Low ? "偏凉 · 加火" : "过热 · 松开";
+            round.Heat < StoveRound.Low ? "偏凉  加火" : "过热  松开";
         heatStatus.color = round.InZone || round.Ready ? Green : Amber;
         float left = round.Duration - round.Elapsed + (round.Ready ? StoveRound.ServeSeconds : 0);
         heatClock.text = $"剩余 {left:0.0} 秒";
@@ -205,7 +205,7 @@ public sealed partial class FarmInterface
         if (result == KitchenOrders.Result.Success)
         {
             Practice(0);Persist();
-            Notice($"{round.Recipe.Name} ×1 · {QualityName((ChopQuality)grade)} · {score} 分");
+            Notice($"{round.Recipe.Name} ×1  {QualityName((ChopQuality)grade)}  {score} 分");
             return;
         }
         string reason = result == KitchenOrders.Result.Full ? "背包已满，请先腾出一格" :
@@ -215,44 +215,46 @@ public sealed partial class FarmInterface
         Notice(reason + "，未扣料");
     }
 
+    static string CutNameForOrder(int id)=>id==3?"鱼片":"萝卜片";
     void Tasks(RectTransform card)
     {
+        StoryTabs(card,false);
         var recipe = orders.Current;
-        if (orders.Chef) { AfterStory(card); return; }
-        if (!orders.Accepted)
+        if(orders.Chef){AfterStory(card);return;}
+        if(!orders.Accepted){Meet(card,QuestGiver);return;}
+        bool near=At(counter);
+        var ticket=Surface(card,"订单",Middle,0,65,688,143,Light,18);
+        Model(ticket,PlateName(System.Array.IndexOf(classics,recipe)),-247,0,156);
+        Heading(ticket,recipe.Customer+"想吃"+recipe.Name,25,Ink,77,38,492,47);
+        Label(ticket,$"做好一份，送到厨房右边的交付窗。",18,Wood,77,0,455,34);
+        Label(ticket,$"报酬从 {recipe.Coins} 金币起，另加 {recipe.Experience} 积分",17,Green,77,-36,459,34);
+        if(orders.Dishes(recipe)==0)
         {
-            Icon(card,"Order",0,122,95);
-            Heading(card,"第 "+(orders.Completed+1)+" 章    ·    有人等你",29,Ink,0,40,530,46);
-            Label(card,Controls.Caption(GiverPlace+"\n走近后按 E 交谈，听完委托再决定是否接下。"),21,Wood,0,-36,660,88);
-            Action(card,"去找"+recipe.Customer,0,-137,234,52,Back,Green);
-            return;
+            int a=recipe.Direct?recipe.First:recipe==KitchenOrders.StirFry?0:3;
+            int b=recipe.Direct?recipe.Second:recipe==KitchenOrders.StirFry?2:0;
+            void Part(int id,float x)
+            {
+                if(id==21 || id==22)Model(card,id==21?"NestEgg":"FreshMilk",x,-50,67);
+                else ItemIcon(card,id,x,-50,62);
+                bool cut=!recipe.Direct && id!=2;
+                int have=cut?orders.Prepared(id):counts[id];
+                int need=id==0?recipe.Carrots:1;
+                Label(card,(cut?CutNameForOrder(id):items[id])+" "+have+"/"+need,17,have>=need?Green:Amber,x+89,-50,123,42);
+            }
+            Part(a,-295);Part(b,-80);
+            if(!recipe.Direct && b!=2)Part(2,138);
+            Label(card,Controls.Caption(OrderHint()),18,Ink,-135,-134,374,52);
+            Action(card,"查看菜谱",155,-134,211,48,()=>{selectedRecipe=recipe;Open("菜谱");},Green);
+            Journey(card);return;
         }
-
-        bool near = At(counter);
-        var ticket = Surface(card, "订单", Middle, 0, 80, 604, 204, Light, 18);
-        ItemIcon(ticket,recipe.Dish(1),-207,11,112);
-        Label(ticket, $"{recipe.Customer}的订单", 30, Ink, 63, 60, 430, 44).fontStyle = FontStyle.Bold;
-        Label(ticket, $"{recipe.Name} × 1    普通及以上", 23, Ink, 63, 7, 430, 38);
-        Label(ticket, $"基础奖励  {recipe.Coins} 金币    {recipe.Experience} 经验", 20, Wood, 63, -46, 430, 36);
-        string reward=orders.Completed==0?"开放鱼塘和牧场":orders.Completed==1?"开放南林":
-            orders.Completed==2?"开放深林":"获得大厨称号";
-        Label(card,$"第 {orders.Completed+1} / 4 章    ·    交付后{reward}",17,Wood,0,-211,600,32);
-        if (orders.Dishes(recipe) == 0)
-        {
-            string request = recipe.Direct ? items[recipe.First]+" ×1   ·   "+items[recipe.Second]+" ×1" :
-                recipe==KitchenOrders.StirFry?"清洗三根萝卜，再到砧板切出两份萝卜片":"清洗湖鱼和萝卜，分别切片后加盐煮汤";
-            Label(card, request + "\n下一步 · " + Controls.Caption(OrderHint()), 20, Ink, 0, -71, 588, 72);
-            Action(card, "查看菜谱", 0, -145, 200, 48, () => { selectedRecipe = recipe; Open("菜谱"); }, Green);
-            return;
-        }
-        Label(card, near ? "选择一份成品，确认后敲铃交付" : Controls.Caption("走到厨房右侧交付窗内，按 E 敲铃交付"), 20, Ink, 0, -71, 600, 45);
+        Label(card,near?"选好要交的这份菜，再敲铃。":Controls.Caption("菜做好了。到厨房右窗按 E 交菜。"),20,Ink,0,-49,655,48);
         for (int i = 1; i <= 3; i++)
         {
             int grade = i;
             string quality = QualityName((ChopQuality)grade);
             int count = counts[recipe.Dish(grade)];
             Action(card, $"{quality} ×{count}", (grade - 2) * 179, -132, 158, 46, () =>
-                Confirm($"交付{quality}{recipe.Name} ×1？\n获得 {recipe.Reward(grade)} 金币和 {recipe.Experience} 经验", () =>
+                Confirm($"交付{quality}{recipe.Name} ×1？\n获得 {recipe.Reward(grade)} 金币和 {recipe.Experience} 积分", () =>
                 {
                     if (!At(counter) || !orders.TryDeliver(recipe, grade, out int payment)) { Back(); return; }
                     coins += payment;
@@ -261,7 +263,7 @@ public sealed partial class FarmInterface
                     Persist();
                     feedback.PlayOneShot(bell, soundVolume);
                     Open("任务");
-                    if (!orders.Chef) Notice((orders.Completed==1?"获得钓竿 · ":"")+$"交付成功  +{payment} 金币  +{recipe.Experience} 经验");
+                    Notice($"已升到 {Level} 级。打开等级奖励领取金币。");
                 }), Green).interactable = near && count > 0;
             Label(card, $"{recipe.Reward(grade)} 金币", 17, Wood, (grade - 2) * 179, -176, 162, 30);
         }
@@ -270,9 +272,9 @@ public sealed partial class FarmInterface
     void Ceremony(RectTransform card)
     {
         Icon(card,"MasterChef",0,118,159);
-        Heading(card,"长桌掌勺人  ·  米团大厨",32,Ink,0,5,640,51);
+        Heading(card,"长桌掌勺人  米团大厨",32,Ink,0,5,640,51);
         Label(card,"“掌勺的也得坐下吃。来，这一碗给你留着呢。”\n—— 萝卜婶",20,Wood,0,-71,620,82);
         Action(card,"继续自由烹饪",0,-165,239,51,Back,Green);
-        Label(card,"十章完结    ·    金厨帽已授予    ·    村庄继续开放",16,Wood,0,-221,590,30);
+        Label(card,"十章完结  金厨帽已授予  村庄继续开放",16,Wood,0,-221,590,30);
     }
 }

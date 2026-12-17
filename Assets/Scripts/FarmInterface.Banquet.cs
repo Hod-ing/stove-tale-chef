@@ -25,6 +25,7 @@ public sealed partial class FarmInterface
         subtitle=Heading(captions,"",23,Cream,0,0,812,90);
         var skip=Action(modal,"跳过",551,-58,133,49,EndFeast,Pine).GetComponent<RectTransform>();
         skip.anchorMin=skip.anchorMax=new Vector2(.5f,1);
+        foreach(var local in villagers)local.gameObject.SetActive(false);
         feast=Outdoor("HarvestBanquet",7.74f,-18.96f);
         Transform Prop(string model,float x,float z,float y,float yaw=0)
         {
@@ -45,10 +46,10 @@ public sealed partial class FarmInterface
         {
             bool far=i<3;float x=far?(i-1)*1.23f:i==3?-1.23f:1.23f;
             var chair=Prop("BistroChair",x,far?-.87f:.87f,0,far?0:180);
-            var diner=FarmVillager.Spawn((FarmVillager.Role)(i%3),chair.position,far?0:180,player.transform);
+            var diner=FarmVillager.Spawn((FarmVillager.Role)i,chair.position,far?0:180,player.transform);
             diner.transform.SetParent(feast,true);
             diner.GetComponent<Collider>().enabled=false;
-            if(i==3)diner.transform.localScale=Vector3.one*.8f;
+            if(i>=3)diner.Wardrobe(i-3);
             var guest=company[i]=diner.gameObject.AddComponent<BistroGuest>();
             guest.Seat=chair;guest.seated=1;guest.eating=true;
         }
@@ -80,14 +81,15 @@ public sealed partial class FarmInterface
         var point=feast.position+Vector3.Lerp(new Vector3(2.87f,3.15f,5.67f),new Vector3(-2.54f,2.19f,4.67f),t);
         camera.transform.position=point;
         camera.transform.LookAt(feast.position+new Vector3(-.16f-t*.53f,.95f,0));
-        subtitle.text=film<4?"阿鲤   ·   第一碗清汤鱼，是我在码头等来的。":
-            film<8?"铜扣   ·   后来每次赶集，我都想早点回村，等你开门。":
-            "萝卜婶   ·   米团大厨，别忙了。桌上这把椅子是给你留的。";
+        subtitle.text=film<4?"阿鲤  第一碗清汤鱼，是我在码头等来的。":
+            film<8?"铜扣  后来每次赶集，我都想早点回村，等你开门。":
+            "萝卜婶  米团大厨，别忙了。桌上这把椅子是给你留的。";
     }
     void EndFeast()
     {
         if(!feast)return;
         Destroy(feast.gameObject);feast=null;
+        foreach(var local in villagers)local.gameObject.SetActive(true);
         player.Relocate(beforeFeast,feastRotation);
         player.eyes.transform.SetLocalPositionAndRotation(cameraPos,cameraLook);
         player.eyes.fieldOfView=savedFov;

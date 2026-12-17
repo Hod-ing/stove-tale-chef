@@ -42,7 +42,7 @@ public sealed partial class FarmInterface
         if(!returning && screen!=null && screen!=name && modal &&
             (screen=="村庄手册" || screen=="游戏暂停" || screen=="设置" || screen=="操作说明" ||
             screen=="村庄生活" || screen=="村庄地图" || screen=="背包" && name=="相关菜谱" ||
-            screen=="庭院餐厅" && (name=="点餐" || name=="今日菜单") || screen=="任务" && name!="大厨授勋"))
+            screen=="庭院餐厅" && (name=="点餐" || name=="今日菜单") || screen=="任务" && name!="大厨授勋" && name!="等级奖励"))
             history.Push(screen);
         returning=false;confirmationCancel=null;bind=-1;
         BlockFrame();CloseBagExtras();
@@ -136,7 +136,7 @@ public sealed partial class FarmInterface
         foreach(var code in allCodes)
         {
             if(code==KeyCode.None || code>=KeyCode.Mouse0 || !Input.GetKeyDown(code))continue;
-            if(!Controls.Assign(bind,code,out string issue)){keyMessage.text=issue+"  ·  Esc 取消";return;}
+            if(!Controls.Assign(bind,code,out string issue)){keyMessage.text=issue+"  Esc 取消";return;}
             bind=-1;ApplyControls();return;
         }
     }
@@ -146,7 +146,7 @@ public sealed partial class FarmInterface
     }
     void ControlPage(RectTransform card)
     {
-        keyMessage=Heading(card,"点选按键后按下新键   ·   更改自动保存在本机",17,Wood,0,178,679,34);
+        keyMessage=Heading(card,"点选按键后按下新键  更改自动保存在本机",17,Wood,0,178,679,34);
         for(int n=0;n<10;n++)
         {
             int index=n+controlPage*10;
@@ -156,7 +156,7 @@ public sealed partial class FarmInterface
             Heading(row,FarmControls.Titles[index],18,Ink,-71,0,144,37);
             Button btn=null;
             btn=Action(row,Controls.Name((K)index),73,0,151,38,()=>{
-                bind=index;keyMessage.text="请按新键   ·   Esc 取消";
+                bind=index;keyMessage.text="请按新键  Esc 取消";
                 btn.GetComponentInChildren<Text>().text="等待输入";
             },Green);
         }
@@ -187,13 +187,13 @@ public sealed partial class FarmInterface
         }
         string jump=Controls.Name(K.Jump),use=Controls.Name(K.Interact);
         var rows=new[]{
-            new[]{Controls.Caption("WASD")+"   移动     ·     "+Controls.Name(K.Run)+(Controls.toggleRun?" 切换奔跑":" 按住奔跑")+"     ·     "+Controls.Name(K.Crouch)+" 潜行",
-                jump+" 跳跃   ·   "+use+" 和当前目标互动",
+            new[]{Controls.Caption("WASD")+"   移动  "+Controls.Name(K.Run)+(Controls.toggleRun?" 切换奔跑":" 按住奔跑")+"  "+Controls.Name(K.Crouch)+" 潜行",
+                jump+" 跳跃  "+use+" 和当前目标互动",
                 Controls.smart && Controls.hints?"站稳并正对目标，看到双键提示时也可以按 "+jump:"已使用独立互动键，跳跃不会触发互动",
-                "长按 "+use+" 打开动物选项    ·    鼠标左键使用手持物品",
-                Controls.Caption("M 地图     ·     J 任务     ·     Tab 村庄手册     ·     F 全景")},
-            new[]{Controls.Name(K.Bag)+" 打开背包   ·   滚轮换物品，背包内滚动列表","单击选中，再点另一格交换   ·   拖放也可交换","双击使用   ·   右键拆分、查看菜谱或丢弃","选中物品后按 1–6 绑定快捷栏   ·   Shift 点击快速存取","找铜扣购货   ·   "+Controls.Caption("L 图鉴     R 菜谱     G 布置")},
-            new[]{"先听萝卜婶交代委托，选中接单才解锁菜谱","在水槽按住左键来回洗，留意背包蓝色水滴","砧板指针进入绿区，按左键或空格切配","灶台按住升温，松开降温，响铃后再按一次出锅","制作中按 Esc 取消   ·   移到交付窗交菜"},
+                "长按 "+use+" 打开动物选项  鼠标左键使用手持物品",
+                Controls.Caption("M 地图  J 任务  Tab 村庄手册  F 全景")},
+            new[]{Controls.Name(K.Bag)+" 打开背包  滚轮换物品，背包内滚动列表","单击选中，再点另一格交换  拖放也可交换","双击使用  右键拆分、查看菜谱或丢弃","选中物品后按 1–6 绑定快捷栏  Shift 点击快速存取","找铜扣购货  "+Controls.Caption("L 图鉴     R 菜谱     G 布置")},
+            new[]{"先听萝卜婶交代委托，选中接单才解锁菜谱","在水槽按住左键来回洗，留意背包蓝色水滴","砧板指针进入绿区，按左键或空格切配","灶台按住升温，松开降温，响铃后再按一次出锅","制作中按 Esc 取消  移到交付窗交菜"},
             new[]{"升至 2 级后到栈桥，面朝湖水开始垂钓","长按空格或左键蓄力，松开抛竿","看到咬钩提示时按一下，按住收线，松开减压","方向键挑选渔获处理方式，回车确认","结算后可继续抛竿，按 Esc 结束"}};
         for(int j=0;j<5;j++)
         {

@@ -106,8 +106,8 @@ public sealed partial class FarmInterface
         if(use!=null)
         {
             hint=(smart?Controls.Name(K.Jump)+" / ":"")+key+"   "+hint;
-            if(hasTool)hint+="   ·   左键使用";
-            if(pet)hint+="\n"+life.petNames[(int)pet.Kind]+"   ·   长按 "+key+" 查看更多";
+            if(hasTool)hint+="  左键使用";
+            if(pet)hint+="\n"+life.petNames[(int)pet.Kind]+"  长按 "+key+" 查看更多";
         }
         if(heldAnimal && heldAnimal!=pet)heldAnimal=null;
         if(pet && use==null)hint+="\n长按 "+key+" 查看更多";
@@ -145,7 +145,7 @@ public sealed partial class FarmInterface
         player.MenusOpen=true;player.SetCursor();hud.gameObject.SetActive(false);Time.timeScale=0;
         BlockFrame();
         var panel=Frame(modal,"牧场",Middle,0,0,647,409);
-        Heading(panel,PetName(animal)+"   ·   亲密 "+life.petTrust[animal.Tag]+(life.fedPet[animal.Tag]==life.day?"   ·   今天喂过":""),24,Ink,0,144,542,44);
+        Heading(panel,PetName(animal)+"  亲密 "+life.petTrust[animal.Tag]+(life.fedPet[animal.Tag]==life.day?"  今天喂过":""),24,Ink,0,144,542,44);
         Label(panel,caption,18,Wood,0,92,524,44);
         int[] icons={22,40,21,41};
         ItemIcon(panel,icons[i],0,23,79);

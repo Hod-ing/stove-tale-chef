@@ -58,9 +58,9 @@ public sealed partial class FarmInterface
         if ((end-result).sqrMagnitude>.000001f && Time.unscaledTime>boundaryHint)
         {
             boundaryHint=Time.unscaledTime+2.4f;
-            Notice(Level==1?"完成第一单升到 2 级 · 开放鱼塘和牧场":
-                end.z<-18.6f && Level==2?"交付清汤鱼升到 3 级 · 开放南林":
-                end.z<-34 && Level==3?"交付鲜奶蒸蛋升到 4 级 · 开放深林":"已到可通行区域边缘");
+            Notice(Level==1?"完成第一单升到 2 级  开放鱼塘和牧场":
+                end.z<-18.6f && Level==2?"交付清汤鱼升到 3 级  开放南林":
+                end.z<-34 && Level==3?"交付鲜奶蒸蛋升到 4 级  开放深林":"已到可通行区域边缘");
         }
         return result-start;
     }
@@ -175,7 +175,7 @@ public sealed partial class FarmInterface
             coins+=25;
             trailXP+=30;
             feedback.PlayOneShot(bell,soundVolume*.75f);
-            Notice("发现林间宝箱 · 金币 +25  经验 +30");
+            Notice("发现林间宝箱  金币 +25  经验 +30");
         }
         else
         {
@@ -206,7 +206,7 @@ public sealed partial class FarmInterface
                 continue;
             }
             if(Level>=3 && (Level>=4 || f.root.position.z>=-34) && Vector3.Distance(pos,f.root.position)<1.85f)
-                Offer(f.root.position,f.Treasure?"打开林间宝箱":"采集林地蘑菇 · 体力 −"+GatherCost,()=>Gather(f));
+                Offer(f.root.position,f.Treasure?"打开林间宝箱":"采集林地蘑菇  体力 −"+GatherCost,()=>Gather(f));
         }
         if(!boar) return;
         if(Level<4) return;
@@ -221,11 +221,11 @@ public sealed partial class FarmInterface
         boar.Hunting=deep && respawn<=0 && distance<(player.Sneaking && !boar.Hunting?5:10);
         strikeDelay=Mathf.Max(0,strikeDelay-dt);
         if (!deep) { EndAim(); return; }
-        if (!aiming && respawn<=0) Offer(pos,"深林 · 右键瞄准   左键发射果核弹",null,5);
+        if (!aiming && respawn<=0) Offer(pos,"深林  右键瞄准   左键发射果核弹",null,5);
         if(respawn>0)
         {
             EndAim();
-            Offer(pos,$"野猪回到深林 · {Mathf.CeilToInt(respawn)} 秒后可再寻找",null,5);
+            Offer(pos,$"野猪回到深林  {Mathf.CeilToInt(respawn)} 秒后可再寻找",null,5);
             return;
         }
         if(Input.GetMouseButton(1) && !aiming && garden && garden.HasCan) garden.ToggleCan();
@@ -238,7 +238,7 @@ public sealed partial class FarmInterface
             var viewport=player.eyes.WorldToViewportPoint(boar.transform.position+Vector3.up*.49f);
             bool locked=respawn<=0 && distance<=14 && viewport.z>0 &&
                 Vector2.Distance(new Vector2(viewport.x,viewport.y),new Vector2(.5f,.5f))<.112f;
-            aimHint.text=locked?"已瞄准 · 左键发射":"瞄准野猪";
+            aimHint.text=locked?"已瞄准  左键发射":"瞄准野猪";
             if(Input.GetMouseButtonDown(0) && seeds.Count==0 && CanGather())
                 Launch(locked);
         }
@@ -252,7 +252,7 @@ public sealed partial class FarmInterface
         strikeDelay=2.1f;
         boar.Recoil();
         if(stamina==0) { EndAim(); BeginRest(true); return; }
-        Notice("被野猪撞到 · 体力 −18");
+        Notice("被野猪撞到  体力 −18");
         Persist();
     }
 
@@ -310,7 +310,7 @@ public sealed partial class FarmInterface
         boar.gameObject.SetActive(false);
         feedback.PlayOneShot(bell,soundVolume*.6f);
         Persist();
-        Notice("获得野猪肉 ×1 · 经验 +45");
+        Notice("获得野猪肉 ×1  经验 +45");
     }
 
     void EndAim()

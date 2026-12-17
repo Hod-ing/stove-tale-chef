@@ -49,13 +49,13 @@ public sealed partial class FarmInterface
     void FishBook(RectTransform card)
     {
         string[] hint={"全天","全天","全天","入夜","雨天或鱼饵","雨后易见","浅滩","浅滩"};
-        Heading(card,$"起竿 {life.catches} 次   ·   放生 {life.released} 次   ·   鱼饵 {life.bait} 份",19,Wood,0,171,650,32);
+        Heading(card,$"起竿 {life.catches} 次  放生 {life.released} 次  鱼饵 {life.bait} 份",19,Wood,0,171,650,32);
         for(int i=0;i<8;i++)
         {
             var cell=Surface(card,items[46+i],Middle,(i%4-1.5f)*171,84-i/4*138,159,129,Paper,15);
             ItemIcon(cell,46+i,0,28,61);
             Heading(cell,items[46+i],18,Ink,0,-13,142,32);
-            Label(cell,life.lengths[i]==0?hint[i]:life.lengths[i]+" 厘米 · "+life.fishCounts[i]+" 次",16,Wood,0,-43,148,29);
+            Label(cell,life.lengths[i]==0?hint[i]:life.lengths[i]+" 厘米  "+life.fishCounts[i]+" 次",16,Wood,0,-43,148,29);
         }
         Label(card,"轻抛钓虾蟹，远投更易遇见锦鲤。长度为历史最大值，次数从本版起计。",15,Wood,0,-209,706,27);
         Action(card,"用一份面粉制作三份鱼饵",0,-161,347,48,()=>{
@@ -121,7 +121,7 @@ public sealed partial class FarmInterface
         ItemIcon(f,id,0,102,117);
         Heading(f,items[id],28,Ink,0,22,264,42);
         float kg=length*length*length*.000015f;
-        Label(f,living?$"{length} 厘米   ·   约 {kg:0.00} 千克":id==55?"信上写着「沿南路，找三盏灯」":"旧靴也能卖给杂货商",18,Wood,0,-21,324,40);
+        Label(f,living?$"{length} 厘米  约 {kg:0.00} 千克":id==55?"信上写着「沿南路，找三盏灯」":"旧靴也能卖给杂货商",18,Wood,0,-21,324,40);
         int value=prices[id]+length/7;
         int stock=id<52?LakeFish:id;
         bool taken=false;
@@ -143,7 +143,7 @@ public sealed partial class FarmInterface
             Label(fishingPanel,"← → 选择    回车确认",16,Wood,0,-105,270,34);
             BlockFrame();
         }
-        Action(f,stock==LakeFish?"收为湖鱼 · 可洗切":"收入背包",0,-77,262,49,()=>Choose(0),Green);
+        Action(f,stock==LakeFish?"收为湖鱼  可洗切":"收入背包",0,-77,262,49,()=>Choose(0),Green);
         Action(f,$"出售   +{value} 金",0,-132,262,47,()=>Choose(1));
         Action(f,living?"放生   +2 经验":"放弃",0,-184,262,43,()=>Choose(2));
     }

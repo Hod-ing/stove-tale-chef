@@ -25,7 +25,7 @@ public sealed partial class FarmInterface
 
     void VillageDaily(RectTransform card)
     {
-        Heading(card,$"{Hour}    ·    已帮街坊送货 {life.errands} 次",20,Wood,0,178,700,41);
+        Heading(card,$"{Hour}  已帮街坊送货 {life.errands} 次",20,Wood,0,178,700,41);
         void Link(string title,string icon,int x,int y)
         {
             var button=Action(card,title,x,y,320,73,()=>Open(title),Light);
@@ -40,16 +40,16 @@ public sealed partial class FarmInterface
     FarmVillager Recipient(int i)=>villagers[i==0?0:3-i];
     void LettersPage(RectTransform card)
     {
-        Heading(card,"当天送达一份   ·   正午前多得 8 金   ·   好感满 6 解锁回礼",18,Wood,0,184,702,41);
+        Heading(card,"当天送达一份  正午前多得 8 金  好感满 6 解锁回礼",18,Wood,0,184,702,41);
         for(int j=0;j<3;j++)
         {
             int i=j,id=ParcelId(i);
             bool done=life.deliveredDay[i]==life.day;
             var row=Surface(card,"来信",Middle,0,102-i*111,727,102,Light,14);
             ItemIcon(row,id,-314,0,63);
-            Heading(row,writers[i]+"  ·  "+items[id]+"  ×1    "+Reward(id)+" 金",19,Ink,-79,27,389,34,TextAnchor.MiddleLeft);
+            Heading(row,writers[i]+"  "+items[id]+"  ×1    "+Reward(id)+" 金",19,Ink,-79,27,389,34,TextAnchor.MiddleLeft);
             Label(row,reasons[i,RequestIndex(i)],17,Wood,-66,-1,417,32,TextAnchor.MiddleLeft);
-            Label(row,$"好感 {life.friends[i]}   ·   "+(Trusted(i)?"已解锁 ":"")+perks[i],16,Green,-66,-28,417,30,TextAnchor.MiddleLeft);
+            Label(row,$"好感 {life.friends[i]}  "+(Trusted(i)?"已解锁 ":"")+perks[i],16,Green,-66,-28,417,30,TextAnchor.MiddleLeft);
             var dest=Recipient(i).transform;
             bool close=Near(dest,2.55f);
             Action(row,done?"已送达":i==1&&Level<2?"二级开放":Pending(i)?close?"当面交付":"带我去找":"接下送货",247,0,172,49,()=>{
@@ -74,6 +74,6 @@ public sealed partial class FarmInterface
         life.deliveredDay[i]=life.day;life.errands++;life.friends[i]+=2;
         Practice(5);int reward=Reward(id);coins+=reward;life.chefXP+=12;
         Persist();Back();feedback.PlayOneShot(bell,soundVolume);
-        Notice(writers[i]+"收到"+items[id]+" · 好感 +2   经验 +12   金币 +"+reward);
+        Notice(writers[i]+"收到"+items[id]+"  好感 +2   经验 +12   金币 +"+reward);
     }
 }

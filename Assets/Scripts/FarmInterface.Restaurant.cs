@@ -36,7 +36,7 @@ public sealed partial class FarmInterface
         var dishes=Enumerable.Range(0,26).Where(Learned).ToArray();
         int pages=Math.Max(1,(dishes.Length+3)/4);
         pricePage=Mathf.Clamp(pricePage,0,pages-1);
-        Heading(card,$"备菜 / 已售     ·     基础价另加品质、小费    ·    {coins} 金",18,Ink,0,182,688,34);
+        Heading(card,$"备菜 / 已售  基础价另加品质、小费  {coins} 金",18,Ink,0,182,688,34);
         for(int j=0;j<4 && pricePage*4+j<dishes.Length;j++)
         {
             int id=dishes[pricePage*4+j];

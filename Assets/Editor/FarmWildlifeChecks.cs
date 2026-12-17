@@ -107,6 +107,18 @@ public static class FarmWildlifeChecks
                         (a.transform.position-start).sqrMagnitude<.0001f, a.name+" 喂食时走开或未低头");
                 a.Attend(false,false);
             }
+            var guidePig=animals.First(a=>a.Kind==Species.Pig);
+            guidePig.Guide=true;
+            for(int i=0;i<65;i++)wildlife.Advance(1f/30,new Vector3(-2,0,-26));
+            foreach(bool guiding in new[]{true,false})
+            {
+                guidePig.Guide=guiding;
+                var point=guidePig.transform.position;
+                guidePig.Attend(true,true);
+                for(int i=0;i<80;i++)wildlife.Advance(1f/30,point+Vector3.right*1.5f);
+                Require(guidePig.TurnRemaining<1 && (guidePig.transform.position-point).sqrMagnitude<.0001f,"找松露或回程打断了喂食");
+                guidePig.Attend(false,false);
+            }
             Require(wildlife.Nest && wildlife.Manger,"缺少鸡窝或草料槽");
             Require(retreated,"未进入追击状态时野猪未避让");
             var target=boar.transform.position + Vector3.forward*4;

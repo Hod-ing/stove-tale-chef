@@ -69,7 +69,7 @@ public sealed partial class FarmInterface
         Label(paper,Pair(a)+" ＋ "+Pair(b),17,Wood,0,9,293,38);
         bool stocked=a>=0 && b>=0 && counts[a]>0 && counts[b]>0;
         string tip=recipe==null?"搭配失败会消耗两份原料\n得到可堆肥的黑暗料理":
-            methods[(int)recipe.technique]+"   ·   已完成 "+life.mastery[i]+" 次\n"+(stocked?"两份原料可直接下锅":"可在商店或野外补充原料");
+            methods[(int)recipe.technique]+"  已完成 "+life.mastery[i]+" 次\n"+(stocked?"两份原料可直接下锅":"可在商店或野外补充原料");
         Label(paper,tip,16,Wood,0,-44,287,67);
         if(learned && life.mastery[i]>=3)
             Action(paper,life.signature==i?"本店招牌":"设为招牌",0,-97,162,34,()=>{life.signature=i;Persist();Open("菜谱");},Gold);
@@ -107,7 +107,7 @@ public sealed partial class FarmInterface
         modal=Full("烹饪",new Color(.04f,.08f,.05f,.52f));
         var panel=Frame(modal,"料理台",Middle,-140,0,674,535);
         ServePreview(modal,index+6,true);
-        Heading(panel,methods[(int)recipe.technique]+"   ·   "+recipe.name,28,Ink,0,209,524,48);
+        Heading(panel,methods[(int)recipe.technique]+"  "+recipe.name,28,Ink,0,209,524,48);
         var dish=Plate(panel,"菜肴",Middle,0,95,152,152,Color.white);
         round.food=dish.GetComponent<Image>();round.food.sprite=skin[iconNames[VillageLife.Result(index,1)]];
         round.stage=Heading(panel,"",21,Wood,0,-4,560,36);
@@ -206,7 +206,7 @@ public sealed partial class FarmInterface
                 break;
         }
         r.stage.text=label;
-        r.words.text=text+"\n已完成 "+r.step+" / 3    ·    本步剩余 "+Mathf.CeilToInt(9-r.time)+" 秒";
+        r.words.text=text+"\n已完成 "+r.step+" / 3  本步剩余 "+Mathf.CeilToInt(9-r.time)+" 秒";
         r.mark.anchoredPosition=Vector2.right*(r.gauge-.5f)*420;
         r.goal.anchoredPosition=Vector2.right*(target-.5f)*420;
         if(submit) StepLesson(1-Mathf.Max(0,Mathf.Abs(r.gauge-target)-.075f)*3);
@@ -217,9 +217,9 @@ public sealed partial class FarmInterface
     {
         Back();
         if(index>=0)score=Mathf.Min(100,score+(Improved(2)?6:0)+2*Skill(0));
-        if(index>=0 && score<40){Notice("火候不合适 · 已保留食材");return;}
+        if(index>=0 && score<40){Notice("火候不合适  已保留食材");return;}
         int product=index<0?45:VillageLife.Result(index,VillageLife.Grade(score));
-        if(!life.Exchange(counts,chopped,capacity,a,b,product)){Notice("请检查材料和背包空间 · 未扣料");return;}
+        if(!life.Exchange(counts,chopped,capacity,a,b,product)){Notice("请检查材料和背包空间  未扣料");return;}
         ConsumeWashed(a,Mathf.Max(0,washed[a]-counts[a]));
         ConsumeWashed(b,Mathf.Max(0,washed[b]-counts[b]));
         bool found=index>=0 && life.mastery[index]++==0;
@@ -234,6 +234,6 @@ public sealed partial class FarmInterface
         first=second=-1;
         Persist();
         feedback.PlayOneShot(bell,soundVolume);
-        Notice((found?"发现新菜谱 · ":"获得 ")+items[product]);
+        Notice((found?"发现新菜谱  ":"获得 ")+items[product]);
     }
 }

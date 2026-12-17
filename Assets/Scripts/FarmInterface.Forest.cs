@@ -74,7 +74,7 @@ public sealed partial class FarmInterface
     void Journal(RectTransform card)
     {
         Icon(card,"BottleNote",0,126,95);
-        Heading(card,"林中旧事    ·    "+(life.legacy?"已完成":life.bridge?"遗迹":life.solved?"修桥":life.lightOrder==3?"推箱子":"星灯"),25,Ink,0,42,672,46);
+        Heading(card,"林中旧事  "+(life.legacy?"已完成":life.bridge?"遗迹":life.solved?"修桥":life.lightOrder==3?"推箱子":"星灯"),25,Ink,0,42,672,46);
         Label(card,Controls.Caption(Riddle),20,Wood,0,-36,611,100);
         Action(card,"木箱复位",-145,-147,227,50,()=>{
             life.boxX=1;life.boxZ=1;Back();Persist();
@@ -92,7 +92,7 @@ public sealed partial class FarmInterface
         life.lightOrder=i==orderOfLight[life.lightOrder]?life.lightOrder+1:i==1?1:0;
         feedback.PlayOneShot(bell,soundVolume*.5f);
         Persist();
-        Notice(life.lightOrder==3?"星灯亮了！向南推木箱到花丛":life.lightOrder==0?"星灯熄灭了 · 月、星、日":$"星灯 {life.lightOrder}/3");
+        Notice(life.lightOrder==3?"星灯亮了！向南推木箱到花丛":life.lightOrder==0?"星灯熄灭了  月、星、日":$"星灯 {life.lightOrder}/3");
     }
 
     void PushBox()
@@ -107,7 +107,7 @@ public sealed partial class FarmInterface
         {
             life.solved=true;
             coins+=30;life.chefXP+=25;
-            Notice("机关打开了 · 带两份羊毛前往西南路牌修桥");
+            Notice("机关打开了  带两份羊毛前往西南路牌修桥");
         }
         Persist();
     }
@@ -115,7 +115,7 @@ public sealed partial class FarmInterface
     void RestoreBridge()
     {
         if(!life.solved || life.bridge){Open("林中手记");return;}
-        if(!TryRemoveItem(40,2)){Notice("需要羊毛 ×2 编绳 · 喂羊后按 E 剪毛");return;}
+        if(!TryRemoveItem(40,2)){Notice("需要羊毛 ×2 编绳  喂羊后按 E 剪毛");return;}
         life.bridge=true;footbridge.gameObject.SetActive(true);life.chefXP+=35;Persist();
         Notice("木桥已修好，带宝箱里的钥匙去深林石拱");
     }
@@ -127,7 +127,7 @@ public sealed partial class FarmInterface
             life.legacy=true;
             if(life.mastery[15]==0){life.mastery[15]++;life.discoveries++;}
             coins+=90;life.chefXP+=80;Persist();
-            Notice("找回松露煎蛋手稿 · 金币 +90");
+            Notice("找回松露煎蛋手稿  金币 +90");
         }
         Open("林中手记");
     }
@@ -150,7 +150,7 @@ public sealed partial class FarmInterface
             bool look=visitor.magnitude<2.5f && visitor.magnitude>.15f && Vector3.Dot(visitor.normalized,homeYaw[j]*Vector3.forward)>.2f;
             a.rotation=Quaternion.RotateTowards(a.rotation,look?Quaternion.LookRotation(visitor):walk?Quaternion.LookRotation(delta):homeYaw[j],150*Time.deltaTime);
         }
-        if(Near(cupboard))Offer(cupboard.position,"储藏室 · 存取与出售",()=>Open("储藏室"));
+        if(Near(cupboard))Offer(cupboard.position,"储藏室  存取与出售",()=>Open("储藏室"));
         if(Level<3)return;
         for(int j=0;j<6;j++)
         {
@@ -169,13 +169,13 @@ public sealed partial class FarmInterface
             var l=lanterns[i];
             bool lit=Array.IndexOf(orderOfLight,i)<life.lightOrder;
             lanternGlow[i].enabled=lit;
-            if(Near(l,1.66f))Offer(l.position,runes[i]+(lit?"灯 · 已点亮":"灯 · 点亮"),lit?null:(Action)(()=>Ignite(i)));
+            if(Near(l,1.66f))Offer(l.position,runes[i]+(lit?"灯  已点亮":"灯  点亮"),lit?null:(Action)(()=>Ignite(i)));
         }
         var goal=BoxPoint(life.boxX,life.boxZ)+Vector3.up*.114f;
         crate.position=Vector3.MoveTowards(crate.position,goal,Time.deltaTime*3.8f);
         if(!life.solved && Near(crate,1.74f) && crate.position==goal)
-            Offer(goal,life.lightOrder==3?"推动木箱 · 目标是花丛":"查看机关",()=>{if(life.lightOrder==3)PushBox();else Open("林中手记");},-.46f);
-        if(Near(bridgeEnd))Offer(bridgeEnd.position,life.bridge?"前往遗迹 · 线索":"修复木桥",RestoreBridge);
+            Offer(goal,life.lightOrder==3?"推动木箱  目标是花丛":"查看机关",()=>{if(life.lightOrder==3)PushBox();else Open("林中手记");},-.46f);
+        if(Near(bridgeEnd))Offer(bridgeEnd.position,life.bridge?"前往遗迹  线索":"修复木桥",RestoreBridge);
         if(Near(scroll))Offer(scroll.position,life.legacy?"提灯进旧矿洞":"打开石拱下的旧书",()=>{
             if(life.legacy)EnterMine();else ReadJournal();
         });
