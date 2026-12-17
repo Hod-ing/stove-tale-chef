@@ -22,6 +22,17 @@ public sealed partial class FarmInterface
         }
     }
 
+    int ReadyForDish(int id)=>VillageLife.ReadyCount(counts,washed,chopped,id);
+
+    string PreparationHint(int id)
+    {
+        if(id<0)return "再选一种食材";
+        if(ReadyForDish(id)>0)return null;
+        if(counts[id]<1)return "缺少"+items[id];
+        if(VillageLife.NeedsCut(id) && BoardCount(id)>0)return "到砧板切配"+items[id];
+        return "到水槽清洗"+items[id];
+    }
+
     void Specials(RectTransform card)
     {
         CookbookNav(card);
@@ -33,7 +44,7 @@ public sealed partial class FarmInterface
         }
         var book=VillageLife.Menu;
         bool research=cookPage==2;
-        Heading(card,research?"任选两种完整食材":$"已学会   {life.discoveries} / {book.Length}",20,Wood,-163,174,407,38);
+        Heading(card,research?"挑两种食材，查看备菜步骤":$"已学会   {life.discoveries} / {book.Length}",20,Wood,-163,174,407,38);
         for(int j=0;j<(research?pantry.Length:book.Length);j++)
         {
             int id=j, food=research?pantry[id]:VillageLife.Result(j,1);
@@ -52,30 +63,41 @@ public sealed partial class FarmInterface
                 Icon(button.transform,iconNames[food],0,8,44);
                 button.transform.GetChild(1).GetComponent<Image>().color=new Color(.19f,.23f,.17f,.53f);
             }
-            string label=research?items[food]+" "+counts[food]:known?book[j].name:"未发现";
+            string label=research?items[food]+" "+ReadyForDish(food):known?book[j].name:"未发现";
             var txt=Label(button.transform,label,14,Ink,0,-23,70,22);
             txt.resizeTextForBestFit=true;txt.resizeTextMinSize=10;txt.resizeTextMaxSize=14;
-            button.interactable=!research || counts[food]>0;
+            button.interactable=!research || counts[food]>0 || ReadyForDish(food)>0 || first==food || second==food;
         }
         var paper=Surface(card,"研发笔记",Middle,220,-3,305,389,Light,21);
         int i=research?VillageLife.Pair(first,second):special;
         bool learned=i>=0 && life.Knows(i);
         var recipe=i<0?null:book[i];
         int a=research?first:recipe.a,b=research?second:recipe.b;
-        if(learned) ItemIcon(paper,VillageLife.Result(i,1),0,117,94);
-        else Icon(paper,"RecipePage",0,117,88);
-        Heading(paper,learned?recipe.name:research?"试一试新搭配":"残页上的线索",22,Ink,0,50,288,38);
-        string Pair(int k)=>k<0?"请选食材":items[k]+" ×1";
-        Label(paper,Pair(a)+" ＋ "+Pair(b),17,Wood,0,9,293,38);
-        bool stocked=a>=0 && b>=0 && counts[a]>0 && counts[b]>0;
-        string tip=recipe==null?"搭配失败会消耗两份原料\n得到可堆肥的黑暗料理":
-            methods[(int)recipe.technique]+"  已完成 "+life.mastery[i]+" 次\n"+(stocked?"两份原料可直接下锅":"可在商店或野外补充原料");
-        Label(paper,tip,16,Wood,0,-44,287,67);
+        if(learned)ItemIcon(paper,VillageLife.Result(i,1),0,139,77);
+        else Icon(paper,"RecipePage",0,139,72);
+        Heading(paper,learned?recipe.name:research?"试一试新搭配":"残页上的线索",22,Ink,0,80,288,34);
+        void Ingredient(int id,int y)
+        {
+            if(id<0){Label(paper,"请选择食材",16,Wood,0,y,265,33);return;}
+            bool cut=VillageLife.NeedsCut(id);
+            string name=cut?CutName(id):VillageLife.Prep(id)==VillageLife.Preparation.Rinse?"已洗"+items[id]:items[id];
+            Icon(paper,cut?CutIcon(id):iconNames[id],-107,y,36);
+            Label(paper,name,17,Ink,-9,y,145,34,TextAnchor.MiddleLeft);
+            int ready=ReadyForDish(id);
+            Label(paper,ready+" / 1",17,ready>0?Green:Amber,89,y,75,32);
+        }
+        Ingredient(a,39);Ingredient(b,-2);
+        string missing=PreparationHint(a)??PreparationHint(b);
+        bool stocked=missing==null;
+        string tip=a<0 || b<0?"数字表示已备好的份数":!stocked?missing:
+            recipe==null?"未知搭配，可能烧焦":
+            (recipe.setup!=null?"先"+recipe.setup+"，再":"")+methods[(int)recipe.technique]+"  做过 "+life.mastery[i]+" 次";
+        Label(paper,tip,16,stocked?Green:Wood,0,-52,293,48);
         if(learned && life.mastery[i]>=3)
             Action(paper,life.signature==i?"本店招牌":"设为招牌",0,-97,162,34,()=>{life.signature=i;Persist();Open("菜谱");},Gold);
         else Label(paper,learned?"制作三次后可设为招牌":"",15,Edge,0,-97,271,28);
         bool near=At(cookpot);
-        Action(paper,!near?"请到灶台前":!stocked?"还需备料":learned?"开始制作":"试制新菜",0,-148,226,46,()=>{
+        Action(paper,!stocked?"还需备料":!near?"请到灶台前":recipe?.setup!=null?"开始备料":learned?"开始制作":"试制新菜",0,-148,226,46,()=>{
             if(!At(cookpot))return;
             if(i<0) Confirm("这组搭配可能会烧焦，仍要尝试吗？",()=>FinishExperiment(a,b,-1,0));
             else BeginLesson(i);
@@ -86,7 +108,7 @@ public sealed partial class FarmInterface
     {
         public int index, step, points;
         public float time, gauge, stroke;
-        public bool held;
+        public bool held,preparing;
         public RectTransform rail,mark,goal;
         public Image food;
         public Text words,stage;
@@ -102,14 +124,15 @@ public sealed partial class FarmInterface
     void BeginLesson(int index)
     {
         var recipe=VillageLife.Menu[index];
-        var round=lesson=new Lesson{index=index};
+        if(ReadyForDish(recipe.a)<1 || ReadyForDish(recipe.b)<1){Notice("先按菜谱把两份食材备好");return;}
+        var round=lesson=new Lesson{index=index,preparing=recipe.setup!=null};
         Remove(ref modal);
         modal=Full("烹饪",new Color(.04f,.08f,.05f,.52f));
         var panel=Frame(modal,"料理台",Middle,-140,0,674,535);
         ServePreview(modal,index+6,true);
         Heading(panel,methods[(int)recipe.technique]+"  "+recipe.name,28,Ink,0,209,524,48);
         var dish=Plate(panel,"菜肴",Middle,0,95,152,152,Color.white);
-        round.food=dish.GetComponent<Image>();round.food.sprite=skin[iconNames[VillageLife.Result(index,1)]];
+        round.food=dish.GetComponent<Image>();round.food.sprite=skin[iconNames[round.preparing?recipe.a:VillageLife.Result(index,1)]];
         round.stage=Heading(panel,"",21,Wood,0,-4,560,36);
         round.words=Label(panel,"",19,Ink,0,-123,594,64);
         round.rail=Surface(panel,"操作区",Middle,0,-61,432,24,Wood,11);
@@ -131,6 +154,7 @@ public sealed partial class FarmInterface
     void StepLesson(float value)
     {
         var r=lesson;
+        if(r.preparing)return;
         r.points+=Mathf.RoundToInt(100*Mathf.Clamp01(value));
         r.time=0;r.gauge=0;r.stroke=0;r.held=false;
         feedback.PlayOneShot(feedback.clip,soundVolume);
@@ -147,6 +171,34 @@ public sealed partial class FarmInterface
         float dt=Time.unscaledDeltaTime;
         r.time+=dt;
         var recipe=VillageLife.Menu[r.index];
+        if(r.preparing)
+        {
+            // Portion the ingredient before starting the cooking timer. A miss
+            // only resets the measure, so there is no risk of losing stock.
+            bool pressed=Input.GetMouseButton(0) || Controls.HeldAction;
+            if(pressed)
+            {
+                r.held=true;
+                r.gauge=Mathf.MoveTowards(r.gauge,1,dt*.48f);
+            }
+            r.goal.sizeDelta=new Vector2(105,22);
+            r.goal.anchoredPosition=Vector2.right*63;
+            r.mark.anchoredPosition=Vector2.right*(r.gauge-.5f)*420;
+            r.stage.text="备料    "+recipe.setup;
+            r.words.text="按住左键或空格，指针进入绿区时松开";
+            if(!pressed && r.held)
+            {
+                if(r.gauge>=.525f && r.gauge<=.775f)
+                {
+                    r.preparing=false;
+                    r.food.sprite=skin[iconNames[VillageLife.Result(r.index,1)]];
+                    feedback.PlayOneShot(bell,soundVolume*.45f);
+                }
+                else Notice("再试一次，在绿色范围内松开");
+                r.held=false;r.gauge=0;r.time=0;
+            }
+            return;
+        }
         var m=recipe.technique;
         int sign=r.step%2==0?1:-1;
         float target=.42f+((r.index+r.step)%3)*.16f;
@@ -219,9 +271,9 @@ public sealed partial class FarmInterface
         if(index>=0)score=Mathf.Min(100,score+(Improved(2)?6:0)+2*Skill(0));
         if(index>=0 && score<40){Notice("火候不合适  已保留食材");return;}
         int product=index<0?45:VillageLife.Result(index,VillageLife.Grade(score));
-        if(!life.Exchange(counts,chopped,capacity,a,b,product)){Notice("请检查材料和背包空间  未扣料");return;}
-        ConsumeWashed(a,Mathf.Max(0,washed[a]-counts[a]));
-        ConsumeWashed(b,Mathf.Max(0,washed[b]-counts[b]));
+        if(!life.Exchange(counts,washed,chopped,capacity,a,b,product)){Notice("请检查材料和背包空间  未扣料");return;}
+        pristine[a]=Mathf.Min(pristine[a],washed[a]);
+        pristine[b]=Mathf.Min(pristine[b],washed[b]);
         bool found=index>=0 && life.mastery[index]++==0;
         if(index>=0)Practice(0);
         if(found) life.discoveries++;

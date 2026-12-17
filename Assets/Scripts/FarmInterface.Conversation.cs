@@ -60,7 +60,7 @@ public sealed partial class FarmInterface
         }
         bool submit=Input.GetKeyDown(KeyCode.Space) || FarmControls.Enter || Controls.Down(K.Interact);
         // Keep subtitles readable ahead of speech, and allow an immediate reveal.
-        float rate=voice.clip?Mathf.Clamp(line.Length*1.85f/voice.clip.length,10,24):32;
+        float rate=voice.clip?Mathf.Clamp(line.Length*1.33f/voice.clip.length,6,22):32;
         typeTime+=Time.unscaledDeltaTime*rate;
         if(typeTime<line.Length)
         {

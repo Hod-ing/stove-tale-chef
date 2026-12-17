@@ -16,13 +16,13 @@ public sealed partial class FarmInterface
     readonly Text[] beltFlags=new Text[6];
     int cursor,swapSource=-1;
     internal int ActiveStock => belt[cursor]<0 ? -1 : Item(belt[cursor]);
-    bool Available(int k) => k==0 ? garden!=null : k>=10 && k<2*Portion && BaseKey(k)>=10 && (k<Portion || split[BaseKey(k)]>0) && Item(k)<counts.Length && Item(k)!=7 && StockCount(Item(k),Grade(k))>0;
+    bool Available(int k) => k==0 ? garden!=null : k>=10 && k<2*Portion && BaseKey(k)>=10 && (k<Portion || split[BaseKey(k)]>0) && Item(k)<counts.Length && Item(k)!=6 && Item(k)!=7 && StockCount(Item(k),Grade(k))>0;
 
     void LoadBelt(bool resume)
     {
         sorted.Clear();RestorePortions(resume);
         swapSource=-1;
-        int[] defaults={0,1,2,KitchenOrders.Feed,6,WaterCan};
+        int[] defaults={0,1,2,KitchenOrders.Feed,5,WaterCan};
         for(int i=0;i<belt.Length;i++)
             belt[i]=resume?PlayerPrefs.GetInt(Save+"Belt"+i,Key(defaults[i])):Key(defaults[i]);
         cursor=resume?Mathf.Clamp(PlayerPrefs.GetInt(Save+"Active"),0,5):0;

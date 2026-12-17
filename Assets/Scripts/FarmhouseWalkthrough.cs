@@ -101,10 +101,11 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
             Vector3.Dot(target,planarVelocity)<0 ? 34f : run ? 22f : 18f;
         planarVelocity = Vector3.MoveTowards(planarVelocity,target,acceleration*Time.deltaTime);
         var motion=(planarVelocity + Vector3.up * verticalSpeed)*Time.deltaTime;
-        if (World) motion=World.LimitMotion(transform.position,motion);
+        Vector3 start=transform.position;
+        if (World) motion=World.LimitMotion(start,motion);
         var hit=walker.Move(motion);
         if ((hit&CollisionFlags.Above)!=0) verticalSpeed=Mathf.Min(0,verticalSpeed);
-        if (World) World.EnforceBounds();
+        if (World) World.EnforceBounds(start);
     }
 
     float retreat,returnFov;

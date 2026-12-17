@@ -35,6 +35,13 @@ public sealed partial class FarmInterface
                 var icon=probe.skin[iconNames[i]];
                 Check(icon && (KitchenOrders.IsDish(i) || unique.Add(icon)),items[i]+" 的物品图标缺失或重复");
             }
+            for(int grade=1;grade<=3;grade++)
+                Check(items[KitchenOrders.StirFry.Dish(grade)]==KitchenOrders.StirFry.Name+"  "+QualityName((ChopQuality)grade),"盐炒萝卜品名不一致");
+            var doubleOrder=new VillageLife.Ticket{dish=0,portions=2};
+            probe.counts[4]=1;
+            Check(probe.PlateOrder(doubleOrder)==0 && probe.counts[4]==1,"缺一份时不应扣菜");
+            probe.counts[17]=1;
+            Check(probe.PlateOrder(doubleOrder)==4 && probe.Servings(0)==0,"两种品质的盐炒萝卜未能一起上桌");
             var progress=new VillageLife();
             JsonUtility.FromJsonOverwrite("{\"sales\":2}",progress);
             Check(progress.sales==2 && progress.day==1 && progress.lengths.Length==8 &&
@@ -85,6 +92,34 @@ public sealed partial class FarmInterface
             var pier=new Vector3(-12.83f,.325f,2.59f);
             var woods=new Vector3(1,0,-27);
             var deep=new Vector3(-2,2,-42);
+            var leafShader=Resources.Load<Shader>("CabbageLeaf");
+            Check(leafShader && leafShader.isSupported && !UnityEditor.ShaderUtil.ShaderHasError(leafShader),"卷心菜材质无法加载");
+            for(int shape=0;shape<5;shape++)
+            {
+                Mesh plant=GardenCabbage.Build(shape);
+                try
+                {
+                    var extent=plant.bounds.size;
+                    Check(plant.vertexCount>600 && plant.colors32.Length==plant.vertexCount && plant.uv.Length==plant.vertexCount,"菜叶网格不完整");
+                    if(shape>=2)Check(extent.x>=.46f && extent.x<.8f && extent.z<.8f && extent.y>.3f && extent.y<.52f,"菜叶超出菜畦");
+                }
+                finally{DestroyImmediate(plant);}
+            }
+            probe.life=story;
+            for(int x=0;x<4;x++)for(int z=0;z<3;z++)
+            {
+                story.boxX=x;story.boxZ=z;
+                for(int step=0;step<5 && (story.boxX!=3 || story.boxZ!=0);step++)
+                {
+                    var direction=probe.BoxStep;
+                    story.boxX+=direction.x;story.boxZ+=direction.y;
+                }
+                Check(story.boxX==3 && story.boxZ==0,"木箱指引不能到达花丛");
+            }
+            probe.life=null;
+            var passage=new Vector3(12.1f,.2f,-3.3f);
+            var coop=new Vector3(14.6f,0,-3.2f);
+            Check(Allowed(passage,1)==passage && Allowed(coop,1)!=coop && Allowed(coop,2)==coop,"井边通道与鸡舍边界不符");
             Check(Allowed(pier,1)!=pier && Allowed(pier,2)==pier,"栈桥等级限制错误");
             Check(Allowed(woods,2)!=woods && Allowed(woods,3)==woods,"南林等级限制错误");
             Check(Allowed(deep,3)!=deep && Allowed(deep,4)==deep,"深林等级限制错误");
@@ -117,7 +152,9 @@ public sealed partial class FarmInterface
                 "紧急食材应由当前委托决定");
             probe.counts[5]=3;probe.counts[6]=2;
             probe.EnsureTools();probe.EnsureTools();
-            Check(probe.coins==185 && probe.UsedSlots()==0 && !CanDiscard(5,-1) && !CanDiscard(6,-1),"工具退款或保护错误");
+            Check(probe.coins==185 && probe.counts[5]==1 && probe.counts[6]==0 && probe.UsedSlots()==0 && !CanDiscard(5,-1) && !CanDiscard(6,-1),"工具退款或保护错误");
+            foreach(var stock in new[]{GeneralStock,PantryStock,SeedStock})
+                Check(Array.IndexOf(stock,6)<0,"旧铁锅仍在出售");
             probe.counts[5]=probe.counts[6]=probe.coins=0;
             probe.counts[0]=2;
             Check(probe.AidItem==KitchenOrders.Salt,"缺盐无法恢复任务");

@@ -144,14 +144,14 @@ public sealed class CuttingBoard : MonoBehaviour
     void Offer()
     {
         int id=ui.ActiveStock;
-        int index=Array.FindIndex(ingredients,i=>i.inventoryIndex==id && ui.WashedCount(id)>0);
-        if(index<0) index=Array.FindIndex(ingredients,i=>ui.WashedCount(i.inventoryIndex)>0);
+        int index=Array.FindIndex(ingredients,i=>i.inventoryIndex==id && ui.BoardCount(id)>0);
+        if(index<0) index=Array.FindIndex(ingredients,i=>ui.BoardCount(i.inventoryIndex)>0);
         if(index<0) { ui.Offer(standingPoint.position,"砧板  先到水槽清洗食材",null,1); return; }
         var item=ingredients[index];
-        int count=Mathf.Min(item.batchSize,ui.WashedCount(item.inventoryIndex));
+        int count=Mathf.Min(item.batchSize,ui.BoardCount(item.inventoryIndex));
         if(!ui.CanFitChopping(item.inventoryIndex,count))
             ui.Offer(standingPoint.position,"切配需要留出背包空间",null);
-        else ui.Offer(standingPoint.position,$"切配已洗{item.displayName} ×{count}",()=>BeginRound(item,count),-.4f);
+        else ui.Offer(standingPoint.position,$"切配{item.displayName} ×{count}",()=>BeginRound(item,count),-.4f);
     }
 
     void BeginRound(CuttingIngredient ingredient,int quantity)
@@ -238,7 +238,7 @@ public sealed class CuttingBoard : MonoBehaviour
     void Repeat()
     {
         if(phase!=Phase.Result) return;
-        batch=Mathf.Min(current.batchSize,ui.WashedCount(current.inventoryIndex));
+        batch=Mathf.Min(current.batchSize,ui.BoardCount(current.inventoryIndex));
         if(!ui.CanFitChopping(current.inventoryIndex,batch))
         {
             ui.ChoppingResult(batch==0?"请先在左侧水槽洗净食材":"背包空间不足",null,Return);

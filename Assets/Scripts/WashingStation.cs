@@ -32,6 +32,7 @@ public sealed class WashingStation : MonoBehaviour
 
     void Awake()
     {
+        ingredients=Array.FindAll(ingredients,i=>i && VillageLife.Prep(i.inventoryIndex)!=VillageLife.Preparation.Trim);
         var rig=player.chef?player.chef.GetComponent<Animator>():null;
         if(!rig || !rig.isHuman) return;
         spine=rig.GetBoneTransform(HumanBodyBones.Spine);

@@ -8,6 +8,9 @@ public sealed partial class FarmInterface
     Image washFill;
     Text washProgress;
 
+    public int BoardCount(int index) => VillageLife.Prep(index)==VillageLife.Preparation.Trim?
+        counts[index]:VillageLife.NeedsCut(index)?WashedCount(index):0;
+
     public int UnwashedCount(int index) => Mathf.Max(0,counts[index]-washed[index]);
     public int WashedCount(int index) => Mathf.Min(counts[index],washed[index]);
     public string MarkWashed(CuttingIngredient item,bool excellent)
@@ -18,7 +21,8 @@ public sealed partial class FarmInterface
         SelectStock(i);
         if(excellent) pristine[i]++;
         Persist();
-        return $"{(excellent?"清透":"洁净")}  {item.displayName} ×1\n已洗 {washed[i]} 份  去砧板按 E 切配";
+        string next=VillageLife.NeedsCut(i)?"去砧板按 E 切配":"可以去灶台做菜了";
+        return $"{(excellent?"清透":"洁净")}  {item.displayName} ×1\n已洗 {washed[i]} 份  {next}";
     }
 
     void LoadWashing(bool resume)

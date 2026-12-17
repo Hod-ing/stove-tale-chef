@@ -42,7 +42,7 @@ public sealed partial class FarmInterface
             int id=dishes[pricePage*4+j];
             var row=Surface(card,"菜品",Middle,0,127-j*62,733,56,Light,13);
             ItemIcon(row,DishId(id,2),-332,0,49);
-            int stock=Enumerable.Range(1,3).Sum(g=>counts[DishId(id,g)]);
+            int stock=Servings(id);
             Label(row,DishTitle(id)+"  "+stock+" / "+life.portionsSold[id],17,Ink,-213,0,184,48);
             void Change(int delta){life.menuPrices[id]=Mathf.Clamp(Price(id)+delta,Fair(id)-15,Fair(id)+20);RefreshDiner();}
             Action(row,"−",-90,0,42,38,()=>Change(-5));

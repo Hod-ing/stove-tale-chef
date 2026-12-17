@@ -13,14 +13,12 @@ public sealed partial class FarmInterface
             caster.SetPositionAndRotation(hand.position+player.transform.forward*.067f,player.eyes.transform.rotation);
     }
 
-    // Convert duplicate tools on older profiles once. The updated stocks and
-    // balance are written in the same save, making subsequent loads idempotent.
+    // Slot 6 used to contain a free pan. Keep all later save keys stable.
     void EnsureTools()
     {
-        for(int id=5;id<=6;id++)
-        {
-            if(counts[id]>1)coins+=(counts[id]-1)*prices[id];
-            counts[id]=id==6 || orders.Completed>0 || counts[id]>0?1:0;
-        }
+        coins+=Mathf.Max(0,counts[5]-1)*prices[5]+Mathf.Max(0,counts[6]-1)*prices[6];
+        counts[5]=orders.Completed>0 || counts[5]>0?1:0;
+        counts[6]=0;
+        if(life!=null)life.stockroom[6]=0;
     }
 }

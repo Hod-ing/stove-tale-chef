@@ -46,12 +46,14 @@ public sealed class GardenPlots : MonoBehaviour
     long lastGrowthCheck;
     int seed;
     bool loaded;
+    GardenCabbage cabbages;
     public bool HasCan { get; private set; }
 
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
     public void Initialize(FarmInterface view, FarmhouseWalkthrough actor)
     {
+        cabbages = new GardenCabbage();
         ui = view;
         player = actor;
         var children = GetComponentsInChildren<Transform>(true);
@@ -91,16 +93,22 @@ public sealed class GardenPlots : MonoBehaviour
             }
             nearest?.parts.Add(child);
         }
-        // Keep the authored meshes and material assignments as the source for replanting.
+        // Replace the old heads in the menu view as well as after loading a save.
+        foreach (var plot in plots.Where(p => p.original == 2))
+        {
+            plot.state = new PlotState { crop = 2, readyAt = 1 };
+            UpdateAppearance(plot, Now);
+        }
+        // Keep the other crops as the source for replanting.
         foreach (var plot in plots)
             if (plot.parts.Count > 0 && samples[plot.original] == null) samples[plot.original] = plot;
     }
 
     static int PartCrop(string name)
     {
-        if (name == "Carrot" || name == "Carrot top" || name.StartsWith("Carrot  ")) return 0;
-        if (name == "Tomato foliage" || name == "Ripe tomato" || name.StartsWith("Ripe tomato  ")) return 1;
-        if (name == "Cabbage head" || name == "Cabbage leaf" || name.StartsWith("Cabbage head  ")) return 2;
+        if (name == "Carrot" || name == "Carrot top" || name.StartsWith("Carrot ", StringComparison.Ordinal)) return 0;
+        if (name == "Tomato foliage" || name == "Ripe tomato" || name.StartsWith("Ripe tomato ", StringComparison.Ordinal)) return 1;
+        if (name == "Cabbage head" || name == "Cabbage leaf" || name.StartsWith("Cabbage head ", StringComparison.Ordinal)) return 2;
         if (name == "Pumpkin lobe" || name == "Pumpkin stem" || name == "Squash leaf") return 3;
         return -1;
     }
@@ -266,14 +274,25 @@ public sealed class GardenPlots : MonoBehaviour
         int appearance = mature ? 3 + state.crop : state.crop < 0 ? 0 : state.readyAt == 0 ? 1 : 2;
         if (appearance == plot.appearance) return;
         plot.appearance = appearance;
-        foreach (var part in plot.parts) part.gameObject.SetActive(mature && state.crop == plot.original);
-        if (plot.surface) Destroy(plot.surface);
-        if (appearance == 0 || (mature && state.crop == plot.original)) return;
+        bool authored = mature && state.crop == plot.original && state.crop != 2;
+        foreach (var part in plot.parts) part.gameObject.SetActive(authored);
+        if (plot.surface)
+        {
+            plot.surface.SetActive(false);
+            Destroy(plot.surface);
+            plot.surface = null;
+        }
+        if (appearance == 0 || authored) return;
 
         plot.surface = new GameObject(mature ? "成熟作物" : "新苗");
         var root = plot.surface.transform;
         root.SetParent(transform, false);
         root.position = plot.soil;
+        if (state.crop == 2)
+        {
+            cabbages.Plant(root, mature ? 2 : appearance - 1);
+            return;
+        }
         if (mature && samples[state.crop] != null)
         {
             var sample = samples[state.crop];
@@ -352,6 +371,7 @@ public sealed class GardenPlots : MonoBehaviour
 
     void OnDestroy()
     {
+        cabbages?.Dispose();
         if (propMaterial) Destroy(propMaterial);
     }
 }

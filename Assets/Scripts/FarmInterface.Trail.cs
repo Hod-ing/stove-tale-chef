@@ -34,16 +34,19 @@ public sealed partial class FarmInterface
 
     // The lake and the farm share one scene. Fence the actual walkable meadow
     // and the south path, not the much larger background terrain.
+    // The east side of the well is at x=11.3. Leave room for the controller
+    // between the stonework and the henhouse (its west wall is at x=13.39).
+    const float YardEast=12.6f;
     public static Vector3 Allowed(Vector3 p,int level)
     {
         float south=level==1?-10.2f:level==2?-18.6f:level==3?-34:-64;
-        p.x=Mathf.Clamp(p.x,level==1?-10.5f:-22f,level==1?11.5f:21f);
+        p.x=Mathf.Clamp(p.x,level==1?-10.5f:-22f,level==1?YardEast:21f);
         p.z=Mathf.Clamp(p.z,south,level==1?7.4f:12f);
         // Shoreline, including the planks projecting onto the water.
         float x=(p.x+15)/14.8f;
         if (Mathf.Abs(x)<1)
         {
-            float limit=17-12.35f*Mathf.Sqrt(1-x*x);
+            float limit=17-13.22f*Mathf.Sqrt(1-x*x);
             float pier=Mathf.Max(0,Mathf.Abs(p.x+12.83f)-1.2f);
             limit=Mathf.Min(limit,2.88f+2*pier);
             p.z=Mathf.Min(p.z,limit);
@@ -58,25 +61,43 @@ public sealed partial class FarmInterface
         if ((end-result).sqrMagnitude>.000001f && Time.unscaledTime>boundaryHint)
         {
             boundaryHint=Time.unscaledTime+2.4f;
-            Notice(Level==1?"完成第一单升到 2 级  开放鱼塘和牧场":
+            Notice(Level==1 && end.x>YardEast?"沿井边可以通行。交付盐炒萝卜升到 2 级后可进鸡舍。":
+                Level==1?"先完成第一单，升到 2 级就能去鱼塘和牧场。":
                 end.z<-18.6f && Level==2?"交付清汤鱼升到 3 级  开放南林":
                 end.z<-34 && Level==3?"交付鲜奶蒸蛋升到 4 级  开放深林":"已到可通行区域边缘");
         }
         return result-start;
     }
 
-    internal void EnforceBounds()
+    static bool NeedsRecovery(Vector3 p) =>
+        p.y< -4 || float.IsNaN(p.sqrMagnitude) || float.IsInfinity(p.sqrMagnitude);
+
+    internal void EnforceBounds(Vector3 start)
     {
-        var p=player.transform.position;
-        if(p.y< -4 || (p-Allowed(p,Level)).sqrMagnitude>.0025f) CheckSpawn();
+        // Move can slide along an obstacle past the intended endpoint. Keep
+        // height, heading and jump state when correcting that last bit of drift.
+        Vector3 p=player.transform.position;
+        if(NeedsRecovery(p)){CheckSpawn();return;}
+        Vector3 edge=Allowed(p,Level);
+        if((p-edge).sqrMagnitude<.000001f)return;
+        player.walker.Move(edge-p);
+        p=player.transform.position;
+        if((Allowed(p,Level)-p).sqrMagnitude<.000001f)return;
+
+        // A collider occupies the projected point. Return only to the last
+        // legal horizontal position, never to the door for an ordinary bump.
+        start.y=p.y;
+        player.walker.enabled=false;
+        player.transform.position=Allowed(start,Level);
+        player.walker.enabled=true;
     }
 
     void CheckSpawn()
     {
-        var p=player.transform.position;
-        if(p.y< -4 || (p-Allowed(p,Level)).sqrMagnitude>.0025f)
+        Vector3 p=player.transform.position;
+        if(NeedsRecovery(p))
             p=new Vector3(5.88f,.01f,-1.65f);
-        player.Relocate(p,player.transform.rotation);
+        player.Relocate(Allowed(p,Level),player.transform.rotation);
     }
 
     void InstallTrail()

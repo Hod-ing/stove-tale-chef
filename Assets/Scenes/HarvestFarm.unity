@@ -45150,6 +45150,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 821a7ddd074209a45ac0e3c751ade2a4, type: 2}
   - {fileID: 11400000, guid: 4f6548d9bae955540878cabc1e68be44, type: 2}
   - {fileID: 11400000, guid: 0c66178e055323840b71a455d507e899, type: 2}
+  - {fileID: 11400000, guid: 826e20a498a8437aa81c4e59ea8741ba, type: 2}
+  - {fileID: 11400000, guid: 45a3967e518846358f485503bca3db8a, type: 2}
+  - {fileID: 11400000, guid: 1a5d6fdc7c6b4630856ae7b29714c747, type: 2}
+  - {fileID: 11400000, guid: 04535045157a421493a2c0ce6f575d6d, type: 2}
+  - {fileID: 11400000, guid: 7ac736ae51b44ebaafcc15fbd31878cb, type: 2}
+  - {fileID: 11400000, guid: d0bfac874d1b412ba2110b822983ad6e, type: 2}
+  - {fileID: 11400000, guid: 3b313e43da3a42e9a11570096fc91289, type: 2}
+  - {fileID: 11400000, guid: 52f3b00496274e49aa45d2a0aa7ffc50, type: 2}
   cameraObstacles:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -507051,6 +507059,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 821a7ddd074209a45ac0e3c751ade2a4, type: 2}
   - {fileID: 11400000, guid: 4f6548d9bae955540878cabc1e68be44, type: 2}
   - {fileID: 11400000, guid: 0c66178e055323840b71a455d507e899, type: 2}
+  - {fileID: 11400000, guid: 826e20a498a8437aa81c4e59ea8741ba, type: 2}
+  - {fileID: 11400000, guid: 45a3967e518846358f485503bca3db8a, type: 2}
+  - {fileID: 11400000, guid: 1a5d6fdc7c6b4630856ae7b29714c747, type: 2}
+  - {fileID: 11400000, guid: 04535045157a421493a2c0ce6f575d6d, type: 2}
+  - {fileID: 11400000, guid: 7ac736ae51b44ebaafcc15fbd31878cb, type: 2}
+  - {fileID: 11400000, guid: d0bfac874d1b412ba2110b822983ad6e, type: 2}
+  - {fileID: 11400000, guid: 3b313e43da3a42e9a11570096fc91289, type: 2}
+  - {fileID: 11400000, guid: 52f3b00496274e49aa45d2a0aa7ffc50, type: 2}
   knifeModel: {fileID: 919132149155446097, guid: a36bda7761a8e294aac02eef7ada3d2f, type: 3}
   restingKnife: {fileID: 737444828}
   cameraObstacles:

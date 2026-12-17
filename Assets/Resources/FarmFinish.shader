@@ -39,7 +39,16 @@ Shader "Kitchen Story/Natural surfaces"
             half value=IN.color.r;
             half3 paint=_Color.rgb;
             o.Smoothness=.14;
-            if (_Kind < -.5) // Stream-worn limestone and moss above the spray line
+            if (_Kind < -1.5) // Graded, damp sediment under the waterline
+            {
+                half ripple=grain(p.xz*3.6);
+                half grit=grain(p.xz*61+ripple);
+                half dry=smoothstep(.05,.139,p.y+.018*(ripple-.5));
+                paint=lerp(half3(.21,.159,.094),half3(.489,.374,.202),dry);
+                value=.85+.13*grit+.13*ripple;
+                o.Smoothness=lerp(.4,.08,dry);
+            }
+            else if (_Kind < -.5) // Stream-worn limestone and moss above the spray line
             {
                 half a=grain(uv*.93), b=grain(uv*5.4+a), c=grain(uv*24+b);
                 half bands=grain(float2(p.x*.61+p.z*.43,p.y*5.8+a+.29*b));

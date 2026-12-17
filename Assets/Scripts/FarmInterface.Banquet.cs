@@ -3,11 +3,11 @@ using UnityEngine.UI;
 
 public sealed partial class FarmInterface
 {
-    Transform feast, headBone;
+    Transform feast, headBone, reservedSeat;
     readonly BistroGuest[] company=new BistroGuest[5];
     Vector3 beforeFeast;
     Quaternion feastRotation;
-    float film,dayTime,nextToast;
+    float film,dayTime,nextToast,lastToastStart;
     int toastLine;
     Text subtitle;
 
@@ -43,6 +43,10 @@ public sealed partial class FarmInterface
             l.color=new Color(1,.7f,.4f);l.range=4.3f;l.intensity=1.7f;
             foreach(float side in new[]{-1,1})Prop(PlateName(j==0?0:j==1?3:6+life.signature),(j-1)*1.23f,side*.354f,.83f);
         }
+        // Keep the place opposite the centre guest free. Pull the chair out
+        // and turn it slightly towards the chef on the end of the table.
+        reservedSeat=Prop("BistroChair",-.06f,1.16f,0,199);
+        reservedSeat.name="米团的座位";
         for(int i=0;i<company.Length;i++)
         {
             bool far=i<3;float x=far?(i-1)*1.23f:i==3?-1.23f:1.23f;
@@ -80,10 +84,15 @@ public sealed partial class FarmInterface
         var camera=player.eyes;
         camera.fieldOfView=47;
         var point=feast.position+Vector3.Lerp(new Vector3(2.87f,3.15f,5.67f),new Vector3(-2.54f,2.19f,4.67f),t);
-        camera.transform.position=point;
-        camera.transform.LookAt(feast.position+new Vector3(-.16f-t*.53f,.95f,0));
+        // Settle on the empty seat when Aunt invites the chef to sit down.
+        float invite=toastLine==VillageLine.Feast.Length?
+            Mathf.SmoothStep(0,1,(film-lastToastStart)/3.1f):0;
+        camera.transform.position=Vector3.Lerp(point,feast.position+new Vector3(-1.47f,2.41f,3.65f),invite);
+        camera.transform.LookAt(Vector3.Lerp(feast.position+new Vector3(-.16f-t*.53f,.95f,0),
+            reservedSeat.position+new Vector3(-.24f,.79f,-.86f),invite));
         if(film<nextToast)return;
         if(toastLine>=VillageLine.Feast.Length){EndFeast();return;}
+        lastToastStart=film;
         var cue=VillageLine.Feast[toastLine++];
         int index=(int)cue.Actor;
         subtitle.text=writers[index]+"    "+cue.Words;
@@ -94,7 +103,7 @@ public sealed partial class FarmInterface
     {
         if(!feast)return;
         StopVoice();
-        Destroy(feast.gameObject);feast=null;
+        Destroy(feast.gameObject);feast=reservedSeat=null;
         foreach(var local in villagers)local.gameObject.SetActive(true);
         player.Relocate(beforeFeast,feastRotation);
         player.eyes.transform.SetLocalPositionAndRotation(cameraPos,cameraLook);

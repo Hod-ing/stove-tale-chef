@@ -57,8 +57,8 @@ public sealed partial class FarmInterface
             }
             else if(screen=="牧场选项" && petParent!=null)history.Push(screen);
             else if(screen=="村庄手册" || screen=="游戏暂停" || screen=="设置" || screen=="操作说明" ||
-                    screen=="村庄生活" || screen=="村庄地图" || screen=="任务" || screen=="等级奖励" ||
-                    screen=="背包" || screen=="相关菜谱" || screen=="庭院餐厅" || screen=="成长手册")
+                    screen=="商店" || screen=="村庄生活" || screen=="村庄地图" || screen=="任务" || screen=="等级奖励" ||
+                    screen=="背包" || screen=="相关菜谱" || screen=="庭院餐厅" || screen=="成长手册" || screen=="林中手记")
                 history.Push(screen);
         }
         returning=false;confirmationCancel=null;bind=-1;

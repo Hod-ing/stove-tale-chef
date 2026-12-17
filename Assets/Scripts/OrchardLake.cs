@@ -9,6 +9,53 @@ public sealed class OrchardLake : MonoBehaviour
     Transform root;
     Material lake,fall;
     const float WaterY=.076f;
+    const int Sectors=224;
+    // Both meshes and the stones use the same contour. The water extends
+    // under the bank instead of fading to transparent over the grass.
+    static Vector3 ShorePoint(float a,float scale,float y)
+    {
+        float r=scale*(1+.011f*Mathf.Sin(7*a)+.009f*Mathf.Cos(11*a)+.0055f*Mathf.Sin(23*a));
+        return new Vector3(-15+14.76f*r*Mathf.Cos(a),y,17+12.76f*r*Mathf.Sin(a));
+    }
+
+    void BuildShallows()
+    {
+        var sand=new Material(Resources.Load<Shader>("FarmFinish"));
+        sand.SetFloat("_Kind",-2);
+        created.Add(sand);
+        var terrain=Terrain.activeTerrain;
+        float[] radius={.89f,.95f,.977f,1,1.023f,1.045f,1.079f,1.105f};
+        float[] level={-.41f,-.137f,.009f,WaterY,.135f,.121f,.038f,-.045f};
+        int columns=radius.Length;
+        var vertices=new Vector3[Sectors*columns];
+        var triangles=new int[Sectors*(columns-1)*6];
+        int k=0;
+        for(int i=0;i<Sectors;i++)
+        {
+            float angle=i*(2*Mathf.PI/Sectors);
+            for(int j=0;j<columns;j++)
+            {
+                float width=1+.23f*Mathf.Sin(13*angle)+.17f*Mathf.Cos(24*angle);
+                var p=ShorePoint(angle,1+(radius[j]-1)*(j>3?width:1),level[j]);
+                if(terrain && j>=4)
+                {
+                    float ground=terrain.SampleHeight(p)+terrain.transform.position.y;
+                    // Bury the last row in the real terrain at every angle.
+                    if(j==columns-1)p.y=ground-.063f;
+                    else p.y=Mathf.Max(p.y,ground+.033f);
+                }
+                int a=i*columns+j,b=((i+1)%Sectors)*columns+j;
+                vertices[a]=p;
+                if(j==0)continue;
+                triangles[k++]=a-1;triangles[k++]=b-1;triangles[k++]=a;
+                triangles[k++]=a;triangles[k++]=b-1;triangles[k++]=b;
+            }
+        }
+        var apron=new Mesh{name="浅滩",vertices=vertices,triangles=triangles};
+        apron.RecalculateNormals();
+        Show(apron.name,apron,sand,true);
+    }
+
     public void Build(Dictionary<string,Mesh> forms)
     {
         var shader=Resources.Load<Shader>("LakeCurrent");
@@ -41,11 +88,8 @@ public sealed class OrchardLake : MonoBehaviour
                 r.name=="Daisy petal" || r.name=="Small flagstone" || r.name=="Flagstone" ||
                 r.name=="Footpath stepping stone" || r.name=="Worn earth")r.enabled=false;
         }
-        Sheet("湖面",144,48,lake,(u,v)=>{
-            float a=u*2*Mathf.PI;
-            float k=v*(1+.013f*Mathf.Sin(7*a)+.011f*Mathf.Cos(11*a));
-            return new Vector3(-15+14.38f*k*Mathf.Cos(a),WaterY,17+12.14f*k*Mathf.Sin(a));
-        });
+        BuildShallows();
+        Sheet("湖面",Sectors,48,lake,(u,v)=>ShorePoint(u>=1?0:u*2*Mathf.PI,v*1.044f,WaterY));
         var rng=new System.Random(1842);
         float Rand(float lo,float hi)=>Mathf.Lerp(lo,hi,(float)rng.NextDouble());
         var rocks=new List<CombineInstance>();
@@ -75,9 +119,15 @@ public sealed class OrchardLake : MonoBehaviour
         for(int i=0;i<106;i++)
         {
             float a=Rand(3.24f,6.15f);
-            float x=-15+14.39f*Mathf.Cos(a),z=17+12.1f*Mathf.Sin(a);
-            if(Mathf.Abs(x+12.95f)<1.5f || Mathf.Abs(x+10.5f)<.83f)continue;
-            Rock(x,Rand(-.04f,.06f),z+Rand(-.39f,.39f),Rand(.14f,.51f),Rand(.14f,.29f),Rand(.17f,.43f));
+            var point=ShorePoint(a,Rand(.987f,1.026f),0);
+            float x=point.x,z=point.z;
+            if(Mathf.Abs(x+12.95f)<1.3f)continue;
+            Rock(x,.074f,z,Rand(.2f,.62f),Rand(.13f,.28f),Rand(.2f,.5f));
+            if(i%4==0)
+            {
+                var b=ShorePoint(a+.024f,1.024f,.092f);
+                Rock(b.x,b.y,b.z,Rand(.32f,.64f),Rand(.16f,.29f),Rand(.29f,.56f));
+            }
         }
         var bank=new Mesh{name="层岩",indexFormat=IndexFormat.UInt32};
         bank.CombineMeshes(rocks.ToArray());

@@ -46,7 +46,7 @@ public sealed partial class FarmInterface
     void UpdateKitchenHint()
     {
         if (At(counter)) Offer(counter.position,"交付窗  查看订单",()=>Open("任务"));
-        if (At(cookpot)) Offer(cookpot.position,"灶台  翻开菜谱",()=>Open("菜谱"),held:6);
+        if (At(cookpot)) Offer(cookpot.position,"灶台  翻开菜谱",()=>Open("菜谱"));
         if (NearBench()) Offer(restBench.position,"长凳  休息 4 秒",()=>BeginRest(false),-.26f);
         if (NearBin()) Offer(bin.position,"厨余桶  处理食材",OpenBin,-.17f);
         if (player.door && Vector3.Distance(player.transform.position,player.door.transform.position)<2.5f)
@@ -63,7 +63,7 @@ public sealed partial class FarmInterface
         if (orders.Dishes(recipe) > 0) return "去右窗交付  E";
         if (orders.CanCook(recipe)) return "去灶台开锅  E";
         if (recipe==KitchenOrders.Custard) return counts[KitchenOrders.Egg]==0?"东边鸡舍  取蛋":"西边草场  挤奶";
-        if (recipe==KitchenOrders.Stew) return counts[KitchenOrders.Mushroom]==0?"南边林道  采菇":"深林  寻找野猪";
+        if (recipe==KitchenOrders.Stew) return orders.Available(KitchenOrders.Mushroom)==0?"南边林道  采菇":"深林  寻找野猪";
         int ingredient = orders.Prepared(KitchenOrders.Carrot) < recipe.Carrots ? KitchenOrders.Carrot :
             orders.Prepared(KitchenOrders.Fish) < recipe.FishFillets ? KitchenOrders.Fish : KitchenOrders.Salt;
         if (ingredient == KitchenOrders.Salt) return AidItem==ingredient ? "找铜扣领盐  E" : "找铜扣买盐  E";
@@ -113,7 +113,7 @@ public sealed partial class FarmInterface
         }
         if (recipe.Direct)
         {
-            void Whole(int id, float y) => Ingredient(items[id], iconNames[id], counts[id], 1, y);
+            void Whole(int id, float y) => Ingredient(items[id], iconNames[id], orders.Available(id), 1, y);
             Whole(recipe.First, 76);
             Whole(recipe.Second, 36);
         }
@@ -141,7 +141,7 @@ public sealed partial class FarmInterface
 
     void StartCooking()
     {
-        if (counts[6]<1 || stoveRound != null || !At(cookpot) || !orders.CanCook(selectedRecipe)) return;
+        if (stoveRound != null || !At(cookpot) || !orders.CanCook(selectedRecipe)) return;
         stoveRound = new StoveRound(selectedRecipe);
         Remove(ref modal);
         modal = Full("灶台", new Color(.10f,.06f,.02f,.18f));
@@ -204,6 +204,12 @@ public sealed partial class FarmInterface
         Back();
         if (result == KitchenOrders.Result.Success)
         {
+            if(round.Recipe.Direct)
+            {
+                int a=round.Recipe.First,b=round.Recipe.Second;
+                ConsumeWashed(a,Mathf.Max(0,washed[a]-counts[a]));
+                ConsumeWashed(b,Mathf.Max(0,washed[b]-counts[b]));
+            }
             Practice(0);Persist();
             Notice($"{round.Recipe.Name} ×1  {QualityName((ChopQuality)grade)}  {score} 分");
             return;
@@ -237,7 +243,7 @@ public sealed partial class FarmInterface
                 if(id==21 || id==22)Model(card,id==21?"NestEgg":"FreshMilk",x,-50,67);
                 else ItemIcon(card,id,x,-50,62);
                 bool cut=!recipe.Direct && id!=2;
-                int have=cut?orders.Prepared(id):counts[id];
+                int have=cut?orders.Prepared(id):orders.Available(id);
                 int need=id==0?recipe.Carrots:1;
                 Label(card,(cut?CutNameForOrder(id):items[id])+" "+have+"/"+need,17,have>=need?Green:Amber,x+89,-50,123,42);
             }

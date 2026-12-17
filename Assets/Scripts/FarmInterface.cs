@@ -19,8 +19,8 @@ public sealed partial class FarmInterface : MonoBehaviour
     static readonly Color Green = new Color32(48,108,79,255);
     static readonly Color Amber = new Color32(179,80,36,255);
 
-    static readonly string[] items = {"萝卜","苹果","盐","湖鱼","炒萝卜  普通","钓竿","铁锅","背包扩容","番茄","土豆","卷心菜","南瓜","萝卜种子","番茄种子","卷心菜种子","南瓜种子",
-        "炒萝卜  良好","炒萝卜  完美","清汤鱼  普通","清汤鱼  良好","清汤鱼  完美",
+    static readonly string[] items = {"萝卜","苹果","盐","湖鱼","盐炒萝卜  普通","钓竿","旧版工具","背包扩容","番茄","土豆","卷心菜","南瓜","萝卜种子","番茄种子","卷心菜种子","南瓜种子",
+        "盐炒萝卜  良好","盐炒萝卜  完美","清汤鱼  普通","清汤鱼  良好","清汤鱼  完美",
         "鸡蛋","牛奶","牧场饲料","田园煎蛋  普通","田园煎蛋  良好","田园煎蛋  完美",
         "鲜奶蒸蛋  普通","鲜奶蒸蛋  良好","鲜奶蒸蛋  完美","奶香南瓜羹  普通","奶香南瓜羹  良好","奶香南瓜羹  完美",
         "林地蘑菇","野猪肉","山菌炖肉  普通","山菌炖肉  良好","山菌炖肉  完美",
@@ -76,7 +76,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     Text balance, order, experience, message;
     Image experienceFill;
     readonly Text[] beltCounts = new Text[6];
-    readonly int[] beltItems = {6,5,0,1,2,4};
+    readonly int[] beltItems = {0,1,2,KitchenOrders.Feed,5,4};
     RectTransform mapMarker;
     CanvasGroup toast;
     float toastUntil, soundVolume;
@@ -331,7 +331,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         coins=resume?PlayerPrefs.GetInt(Save+"Coins"):60;
         capacity=resume?PlayerPrefs.GetInt(Save+"Capacity",8):8;
         for(int i=0;i<counts.Length;i++)
-            counts[i]=resume?Mathf.Max(0,PlayerPrefs.GetInt(Save+"Item"+i)):i==0?4:i==1?2:i==2?2:i==6?1:0;
+            counts[i]=resume?Mathf.Max(0,PlayerPrefs.GetInt(Save+"Item"+i)):i==0?4:i==1?2:i==2?2:0;
         inventorySelection=-1;
         inventoryQuality=-1;
         category=0;
@@ -445,7 +445,7 @@ public sealed partial class FarmInterface : MonoBehaviour
     {
         RememberPage(name);
         if(stationHint)stationHint.gameObject.SetActive(false);
-        if(name!="商店")trading=false;
+        if(name!="商店" && name!="升级工坊")trading=false;
         EndAim();
         LeaveConversation();
         if(menu) menu.gameObject.SetActive(false);
@@ -463,13 +463,13 @@ public sealed partial class FarmInterface : MonoBehaviour
         {
             modal=layout.Copy(layout.Module,font);
             card=FarmSceneUi.Find<RectTransform>(modal,"模块面板");
-            Bind(card,"×",ReturnLayer);
+            Bind(card,"×",CloseModule);
         }
         else card=BuildModuleLayout(name);
         FarmSceneUi.Find<Text>(card,"模块标题").text=name=="任务"?"我的委托":name;
         DecorateTitle(card,name);
         PopulateModule(name,card);
-        if(card.gameObject.activeSelf && (history.Count>0 || !playing || name=="村庄庆典" || name=="设置" || name=="任务" || name=="背包" || name=="村庄手册"))
+        if(card.gameObject.activeSelf && (history.Count>0 || !playing || name=="村庄庆典" || name=="设置" || name=="任务" || name=="背包" || name=="村庄手册" || name=="林中手记"))
             Action(card,"返回",-308,245,108,42,ReturnLayer,Green);
     }
 
@@ -504,6 +504,13 @@ public sealed partial class FarmInterface : MonoBehaviour
             case "任务": Tasks(card); break;
             case "商店": Shop(card); break;
         }
+    }
+
+    // The corner cross dismisses the whole modal stack. Back/Esc pop one page.
+    void CloseModule()
+    {
+        if(screen=="设置")PlayerPrefs.Save();
+        Back();
     }
 
     void Back()
@@ -612,9 +619,10 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Shop(RectTransform card)
     {
-        Action(card,"杂货",-310,175,128,46,()=>SelectShopTab(false),seedShop || pantryShop?Paper:Green);
-        Action(card,"种子",-176,175,128,46,()=>SelectShopTab(true),seedShop?Green:Paper);
-        Action(card,"食材",-42,175,128,46,()=>{pantryShop=true;seedShop=false;Open("商店");},pantryShop?Green:Paper);
+        Action(card,"杂货",-328,175,92,46,()=>SelectShopTab(false),seedShop || pantryShop?Paper:Green);
+        Action(card,"种子",-231,175,92,46,()=>SelectShopTab(true),seedShop?Green:Paper);
+        Action(card,"食材",-134,175,92,46,()=>{pantryShop=true;seedShop=false;Open("商店");},pantryShop?Green:Paper);
+        Action(card,"工坊",-37,175,92,46,()=>Open("升级工坊"),Gold);
         int[] stock=pantryShop?PantryStock:seedShop?SeedStock:GeneralStock;
         if (Array.IndexOf(stock,selected)<0) selected=stock[0];
         for(int slot=0;slot<stock.Length;slot++)

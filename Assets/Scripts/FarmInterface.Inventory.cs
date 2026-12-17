@@ -40,11 +40,13 @@ public sealed partial class FarmInterface
         }
     }
 
+    static string CutName(int item) => items[item]+(item==9?"丁":item==10?"丝":item==34?"块":"片");
+
     static string StockName(int item,int quality)
     {
         if(item==WaterCan) return "浇水壶";
         if(quality<0) return items[item];
-        return items[item]+(item==9?"丁":"片")+"  "+QualityName((ChopQuality)quality);
+        return CutName(item)+"  "+QualityName((ChopQuality)quality);
     }
 
     int StockCount(int item,int quality)
@@ -73,7 +75,7 @@ public sealed partial class FarmInterface
         foreach(int k in sorted)
         {
             int i=Item(k),q=Grade(k);
-            int tab=i==5 || i==6 || i==WaterCan ? 3 : i>=FirstSeed && i<FirstSeed+SeedStock.Length ? 4 : 1;
+            int tab=i==5 || i==WaterCan ? 3 : i>=FirstSeed && i<FirstSeed+SeedStock.Length ? 4 : 1;
             if(binMode && (tab!=1 || i==KitchenOrders.Feed || i==40 || i==54 || i==55)) continue;
             if(category==2) { if(CleanInPart(k)==0) continue; }
             else if(category!=0 && category!=tab) continue;
@@ -172,6 +174,8 @@ public sealed partial class FarmInterface
         string note=can?"常备工具  不占背包格":q>=0 ? (q==0?"切配受损，无法烹饪":"切配完成，可用于烹饪"):
             item>=FirstSeed && item<FirstSeed+SeedStock.Length?"到空菜地按 E 播种":
             binMode?"厨余处理  丢弃后无法恢复":
+            VillageLife.Prep(item)==VillageLife.Preparation.Trim?"做土豆炖肉前，到砧板切块":
+            VillageLife.Prep(item)==VillageLife.Preparation.Rinse?(WashedCount(item)>0?"已洗的可以在灶台用来做菜":"先到水槽清洗"):
             WashedCount(item)>0 ? $"本组已洗 {CleanInPart(bagKey)}  未洗 {PartCount(bagKey)-CleanInPart(bagKey)}\n到砧板按 E 切配":
             item==40?"带两份羊毛去林中修桥":
             item==45?"在牧场手账中堆肥":
@@ -181,7 +185,7 @@ public sealed partial class FarmInterface
             item==KitchenOrders.Feed?"靠近家畜按 E 投喂":
             item==KitchenOrders.Egg?"可做田园煎蛋、鲜奶蒸蛋":
             item==KitchenOrders.Milk?"可做鲜奶蒸蛋、奶香南瓜羹":
-            food?$"食用可恢复 {FoodEnergy(item)} 点体力":item==5 || item==6?"常备工具  可在工坊升级":"烹饪食材";
+            food?$"食用可恢复 {FoodEnergy(item)} 点体力":item==5?"常备工具  可在工坊升级":"烹饪食材";
         Label(panel,Controls.Caption(note)+(can || (!binMode && q<0 && WashedCount(item)>0)?"":$"\n本组 {PartCount(bagKey)}  共 {StockCount(item,q)}"+(q<0?WashedLabel(item):"")),
             17,Wood,0,-23,265,76);
         if(can)
@@ -190,7 +194,7 @@ public sealed partial class FarmInterface
             return;
         }
         if(food)Action(panel,"食用 ×1",0,-91,228,45,()=>UseStock(bagKey,true),Green);
-        if(item==5 || item==6)
+        if(item==5)
         {
             Action(panel,"装备到快捷栏",0,-122,228,44,()=>UseStock(bagKey,true),Green);
             return;

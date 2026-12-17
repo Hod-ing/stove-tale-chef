@@ -87,15 +87,17 @@ public sealed class KitchenOrders
     public int Prepared(int item) => chopped[item, 1] + chopped[item, 2] + chopped[item, 3];
     public int Dishes(Recipe recipe) => stock[recipe.Dish(1)] + stock[recipe.Dish(2)] + stock[recipe.Dish(3)];
 
+    public int Available(int id) => stock[id]+(id==Mushroom || id==BoarMeat?Prepared(id):0);
+
     public bool CanCook(Recipe recipe)
     {
         if (!Unlocked(recipe)) return false;
-        if (recipe.Direct) return stock[recipe.First] > 0 && stock[recipe.Second] > 0;
+        if (recipe.Direct) return Available(recipe.First) > 0 && Available(recipe.Second) > 0;
         return Prepared(Carrot) >= recipe.Carrots && Prepared(Fish) >= recipe.FishFillets && stock[Salt] >= 1;
     }
 
     // Use the best cuts first. Grade 0 is damaged and never goes into a dish.
-    static int TakeCuts(int[,] cuts, int item, int required)
+    internal static int TakeCuts(int[,] cuts, int item, int required)
     {
         int points = 0;
         for (int grade = 3; grade > 0 && required > 0; grade--)
@@ -111,7 +113,7 @@ public sealed class KitchenOrders
     public static int UsedSlots(int[] stock, int[,] cuts)
     {
         int slots = 0;
-        // The cooking pot and rod have permanent tool mounts.
+        // The rod has a permanent mount. Slot 6 is retired.
         for(int i=0;i<stock.Length;i++)if(i!=5 && i!=6)slots+=(stock[i]+4)/5;
         foreach (int count in cuts) slots += (count + 4) / 5;
         return slots;
@@ -138,8 +140,12 @@ public sealed class KitchenOrders
         var after = (int[])stock.Clone();
         if (recipe.Direct)
         {
-            after[recipe.First]--;
-            after[recipe.Second]--;
+            void Take(int id)
+            {
+                if(after[id]>0)after[id]--;
+                else TakeCuts(cuts,id,1);
+            }
+            Take(recipe.First);Take(recipe.Second);
         }
         else after[Salt]--;
         after[recipe.Dish(grade)]++;

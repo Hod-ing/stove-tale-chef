@@ -130,12 +130,23 @@ public static class KitchenOrderChecks
             Check(VillageLife.Pair(dish.b,dish.a)==i,"Ambiguous dish");
             stock=new int[ItemCount];
             cuts=new int[ItemCount,4];
-            stock[dish.a]=stock[dish.b]=2;
             int result=VillageLife.Result(i,3);
-            Check(!village.Exchange(stock,cuts,2,dish.a,dish.b,result) &&
-                stock[dish.a]==2 && stock[dish.b]==2 && stock[result]==0,"Lost ingredients on a full backpack");
-            Check(village.Exchange(stock,cuts,3,dish.a,dish.b,result) && stock[result]==1 &&
-                stock[dish.a]==1 && stock[dish.b]==1 && IsDish(result),"Failed experiment exchange");
+            var washed=new int[ItemCount];
+            stock[dish.a]=stock[dish.b]=2;
+            bool station=VillageLife.Prep(dish.a)!=VillageLife.Preparation.Ready ||
+                         VillageLife.Prep(dish.b)!=VillageLife.Preparation.Ready;
+            Check(station || !string.IsNullOrEmpty(dish.setup),"Missing preparation for "+dish.name);
+            if(station)Check(!village.Exchange(stock,washed,cuts,5,dish.a,dish.b,result),"Unprepared ingredients accepted");
+            foreach(int id in new[]{dish.a,dish.b})
+            {
+                if(VillageLife.NeedsCut(id)){stock[id]=0;cuts[id,3]=2;}
+                else if(VillageLife.Prep(id)==VillageLife.Preparation.Rinse)washed[id]=2;
+            }
+            int Ready(int id)=>VillageLife.ReadyCount(stock,washed,cuts,id);
+            Check(!village.Exchange(stock,washed,cuts,2,dish.a,dish.b,result) &&
+                Ready(dish.a)==2 && Ready(dish.b)==2 && stock[result]==0,"Lost ingredients on a full backpack");
+            Check(village.Exchange(stock,washed,cuts,3,dish.b,dish.a,result) && stock[result]==1 &&
+                Ready(dish.a)==1 && Ready(dish.b)==1 && IsDish(result),"Failed experiment exchange");
         }
         Check(VillageLife.Pair(38,41)==-1 && !IsDish(38),"Unknown combination");
         foreach (int fps in new[] { 15, 30, 60, 120 })

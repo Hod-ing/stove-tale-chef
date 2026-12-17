@@ -83,7 +83,7 @@ public sealed partial class FarmInterface
         string[] effects={"等待咬钩缩短 36%","采集体力消耗降到 1","研发操作评分增加 6 分","客人点单后多等 65 秒","储藏上限增至 90"};
         int[] cost={70,50,125,95,75};
         int[] icons={5,12,6,40,7};
-        Heading(card,$"铜扣的工坊  持有 {coins} 金币",21,Wood,0,170,651,40);
+        Heading(card,$"已升级 {Enumerable.Range(0,5).Count(Improved)} / 5    持有 {coins} 金币",21,Wood,0,170,651,40);
         for(int j=0;j<5;j++)
         {
             int i=j;

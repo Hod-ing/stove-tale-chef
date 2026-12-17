@@ -139,7 +139,6 @@ public sealed partial class FarmInterface
             Back();Notice("已装备 "+StockName(item,Grade(key)));return;
         }
         if(item==WaterCan && garden){garden.ToggleCan();Notice(garden.HasCan?"拿出浇水壶":"收起浇水壶");}
-        else if(item==6)Open("菜谱");
         else if(item==5)Notice("走到西边栈桥再抛竿");
         else if(item==23)Notice("靠近饥饿的动物后喂食");
         else if(item>=12 && item<=15)Notice("在空地上播种 "+items[item]);

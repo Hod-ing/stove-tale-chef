@@ -16,10 +16,11 @@ public sealed partial class FarmInterface
     void StoryTabs(RectTransform card,bool awards)
     {
         int pending=PendingLevels;
-        Action(card,"当前委托",-233,180,209,48,()=>Open("任务"),awards?Paper:Green);
-        var tab=Action(card,pending>0?"等级奖励   "+pending+" 份可领":"等级奖励",0,180,237,48,()=>Open("等级奖励"),awards?Green:pending>0?Gold:Paper);
-        if(pending==0)Model(tab.transform,"CoinStack",-87,0,43);
-        Action(card,life.challenge<0?"活动报名":"活动进度",233,180,209,48,()=>Open("村庄庆典"),life.challenge<0?Paper:Gold);
+        Action(card,"当前委托",-269,180,158,48,()=>Open("任务"),awards?Paper:Green);
+        var tab=Action(card,pending>0?"等级奖励  ("+pending+")":"等级奖励",-88,180,191,48,()=>Open("等级奖励"),awards?Green:pending>0?Gold:Paper);
+        if(pending==0)Model(tab.transform,"CoinStack",-69,0,43);
+        Action(card,life.challenge<0?"活动报名":"活动进度",96,180,162,48,()=>Open("村庄庆典"),life.challenge<0?Paper:Gold);
+        Action(card,"升级工坊",268,180,163,48,()=>Open("升级工坊"),Paper);
     }
     void Rewards(RectTransform card)
     {

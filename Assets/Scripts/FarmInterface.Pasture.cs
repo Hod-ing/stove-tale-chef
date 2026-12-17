@@ -121,6 +121,9 @@ public sealed partial class FarmInterface
             float distance=to.magnitude-a.Size*.55f;
             float dot=Vector3.Dot(hero.forward,to.normalized);
             if (distance>2.03f || (dot<-.35f && distance>1.15f)) continue;
+            // A second hen can wander closer during the hold. Keep the
+            // original target while it is still in interaction range.
+            if(a==heldAnimal){nearest=a;break;}
             float score=distance-dot*.48f;
             if (score<best) { best=score; nearest=a; }
         }

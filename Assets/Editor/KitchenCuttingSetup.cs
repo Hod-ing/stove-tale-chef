@@ -134,7 +134,15 @@ public static class KitchenCuttingSetup
             Ingredient("胡萝卜",0,"胡萝卜",8,.35f,.40f,.47f),
             Ingredient("番茄",8,"番茄",8,.35f,.40f,.47f),
             Ingredient("土豆",9,"土豆",7,.43f,.43f,.48f),
-            Ingredient("鱼肉",3,"鱼",6,.56f,.455f,.486f)
+            Ingredient("鱼肉",3,"鱼",6,.56f,.455f,.486f),
+            Ingredient("苹果",1,"苹果",8,.35f,.40f,.47f),
+            Ingredient("卷心菜",10,"卷心菜",8,.35f,.40f,.47f),
+            Ingredient("林地蘑菇",33,"香菇",8,.35f,.40f,.47f),
+            Ingredient("野猪肉",34,"猪肉",8,.35f,.40f,.47f),
+            Ingredient("野莓",43,"蓝莓",8,.35f,.40f,.47f),
+            Ingredient("香草",44,"WildHerb",8,.35f,.40f,.47f),
+            Ingredient("河虾",52,"虾",8,.35f,.40f,.47f),
+            Ingredient("河蟹",53,"螃蟹",8,.35f,.40f,.47f)
         };
         var scene=EditorSceneManager.OpenScene(ScenePath);
         var player=UnityEngine.Object.FindObjectOfType<FarmhouseWalkthrough>();
@@ -209,7 +217,7 @@ public static class KitchenCuttingSetup
         }
         asset.displayName=name;
         asset.inventoryIndex=index;
-        asset.model=Model(file);
+        asset.model=index==44?Resources.Load<GameObject>("Pasture/WildHerb"):Model(file);
         asset.seconds=time;
         asset.speed=speed;
         asset.green=new Vector2(green,1-green);

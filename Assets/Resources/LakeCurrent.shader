@@ -68,7 +68,7 @@ Shader "Kitchen Story/Orchard lake"
                     float ring=length((p-float2(-16.5,25.65))*float2(.62,1));
                     float splash=(1-smoothstep(.35,2.28,ring+.62*b))*(.36+1.26*d);
                     float arcs=smoothstep(.86,1,sin(8*ring-3*time+3*a))*(1-smoothstep(1,4.5,ring))*b;
-                    float lip=smoothstep(.959,.985,shore+.025*b)*(.41+.26*a);
+                    float lip=smoothstep(.927,.964,shore+.015*b)*(.19+.22*a);
                     water=lerp(water,half3(.82,.968,.96),saturate(splash+arcs+lip));
                     col=half4(water,(1-.27*smoothstep(.83,1,shore))*(1-smoothstep(.978,1,shore)));
                 }

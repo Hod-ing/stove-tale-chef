@@ -71,7 +71,11 @@ public sealed partial class FarmInterface
         if(pasture) foreach(var a in pasture.Herd)a.ReturnHome();
         cookPage=0;first=second=serving=-1;
         if(life.tables.Length<4)Array.Resize(ref life.tables,4);
-        for(int j=0;j<4;j++)if(life.tables[j]==null)life.tables[j]=new Ticket();
+        for(int j=0;j<4;j++)
+        {
+            if(life.tables[j]==null)life.tables[j]=new Ticket();
+            life.tables[j].portions=Mathf.Max(1,life.tables[j].portions);
+        }
         tables[3].gameObject.SetActive(life.expanded);
         careerTab=0;Furnish();pricePage=0;
         arrival=2;
@@ -160,9 +164,19 @@ public sealed partial class FarmInterface
 
     int DishId(int recipe,int grade)=>recipe<6?classics[recipe].Dish(grade):VillageLife.Result(recipe-6,grade);
     string DishTitle(int recipe)=>recipe<6?classics[recipe].Name:VillageLife.Menu[recipe-6].name;
+    int Servings(int dish) => counts[DishId(dish,1)]+counts[DishId(dish,2)]+counts[DishId(dish,3)];
+
+    // Pick the best available plates. A double order can combine two grades.
+    // Only debit after proving that every portion is present.
     int BestFood(Ticket t)
     {
-        for(int g=3;g>=1;g--) if(counts[DishId(t.dish,g)]>=t.portions)return g;
+        if(t.portions<1)return 0;
+        int left=t.portions;
+        for(int g=3;g>=1;g--)
+        {
+            left-=counts[DishId(t.dish,g)];
+            if(left<=0)return g;
+        }
         return 0;
     }
     bool Near(Transform target,float range=2f)=>target && Vector3.Distance(player.transform.position,target.position)<range;
@@ -216,7 +230,9 @@ public sealed partial class FarmInterface
             case Stage.Free:return "等待开席";
             case Stage.Walking:return "客人正在入座";
             case Stage.Arrived:return Controls.Caption("走近按 E 接单")+"   "+Mathf.CeilToInt(96-t.elapsed)+" 秒";
-            case Stage.Waiting:return DishTitle(t.dish)+" ×"+t.portions+"    还剩 "+Mathf.CeilToInt(t.patience)+" 秒";
+            case Stage.Waiting:
+                int ready=Mathf.Min(Servings(t.dish),t.portions);
+                return DishTitle(t.dish)+"  "+ready+"/"+t.portions+" 份   还剩 "+Mathf.CeilToInt(t.patience)+" 秒";
             case Stage.Eating:return "正在享用  "+t.rating+" 星";
             case Stage.Leaving:return t.rating==0?"等太久了，客人离开了":"已付款 "+t.bill+" 金币";
             default:return "清理餐具  "+t.rating+" 星";
@@ -233,22 +249,38 @@ public sealed partial class FarmInterface
         if(near && guests[focusTable] && t.state==Stage.Arrived)
             PlayVoice(request,guests[focusTable].GetComponent<FarmVillager>());
         bool accept=t.state==Stage.Arrived;
-        Action(card,!near?"请走到桌旁":accept?"接下点单":BestFood(t)==0?"请先制作料理":"端给客人",0,-141,237,52,()=>{
+        Action(card,!near?"请走到桌旁":accept?"接下点单":BestFood(t)==0?$"还缺 {t.portions-Servings(t.dish)} 份":"端给客人",0,-141,237,52,()=>{
             if(accept){t.state=Stage.Waiting; t.patience=Patience(t);Persist();Back();}
             else Serve(focusTable);
         },Green).interactable=near && (accept || (t.state==Stage.Waiting && BestFood(t)>0));
-        Label(card,Controls.Caption("优先端出最高品质的同款料理，按 Tab 查看已接点单。"),16,Wood,0,-214,663,36);
+        Label(card,Controls.Caption($"背包有 {Servings(t.dish)} 份{DishTitle(t.dish)}。同一道菜可以搭配不同品质上桌。"),16,Wood,0,-214,663,36);
+    }
+
+    int PlateOrder(Ticket t)
+    {
+        int grade=BestFood(t);
+        if(grade==0)return 0;
+        int left=t.portions,qualitySum=0;
+        for(int g=3;g>=grade;g--)
+        {
+            int id=DishId(t.dish,g),take=Mathf.Min(counts[id],left);
+            counts[id]-=take;
+            left-=take;
+            qualitySum+=take*g;
+        }
+        return qualitySum;
     }
 
     void Serve(int i)
     {
         var t=life.tables[i];
-        int grade=BestFood(t);
-        if(!Near(tables[i],2.26f)||t.state!=Stage.Waiting || grade==0)return;
-        counts[DishId(t.dish,grade)]-=t.portions;
+        if(!Near(tables[i],2.26f)||t.state!=Stage.Waiting)return;
+        int qualitySum=PlateOrder(t);
+        if(qualitySum==0)return;
+        int grade=(qualitySum+t.portions/2)/t.portions;
         t.rating=Mathf.Clamp(grade+2+(t.patience>110?1:0)-(t.guest==5?1:0),1,5);
         t.tip=t.rating>=4?3*Skill(4)+(t.guest==3?16:7)+Mathf.Min(8,DecorationCount):0;
-        t.bill=((t.quoted>0?t.quoted:Fair(t.dish))+grade*8+(t.dish==life.signature+6 && life.signature>=0?16:0))*t.portions+t.tip;
+        t.bill=((t.quoted>0?t.quoted:Fair(t.dish))+(t.dish==life.signature+6 && life.signature>=0?16:0))*t.portions+8*qualitySum+t.tip;
         life.portionsSold[t.dish]+=t.portions;
         t.state=Stage.Eating;t.elapsed=0;
         serving=-1;
@@ -386,8 +418,8 @@ public sealed partial class FarmInterface
             if(!active || !visible || !Near(tables[i],2.22f)) continue;
             if(t.state==Stage.Dirty)Offer(point,"清理餐桌",()=>{t.state=Stage.Free;SyncGuest(i);Persist();});
             else if(t.state!=Stage.Eating)
-                Offer(point,serving==i?"端菜给客人":"查看 "+(i+1)+" 号桌",()=>{
-                    if(serving==i && BestFood(t)>0)Serve(i);
+                Offer(point,t.state==Stage.Waiting && BestFood(t)>0?"端菜给客人":"查看 "+(i+1)+" 号桌",()=>{
+                    if(t.state==Stage.Waiting && BestFood(t)>0)Serve(i);
                     else {focusTable=i;Open("点餐");}
                 });
         }
