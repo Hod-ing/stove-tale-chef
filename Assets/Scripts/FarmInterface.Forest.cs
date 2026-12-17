@@ -80,6 +80,10 @@ public sealed partial class FarmInterface
             life.boxX=1;life.boxZ=1;Back();Persist();
         }).interactable=!life.solved;
         Action(card,"回到林间",145,-147,227,50,Back,Green);
+        if(life.legacy)Action(card,Near(scroll)?"提灯进矿洞":"指路到旧矿洞",0,-207,230,40,()=>{
+            if(Near(scroll))EnterMine();
+            else {waypoint=scroll;waypointName="旧矿洞";Back();}
+        },Gold);
     }
 
     void Ignite(int i)
@@ -172,6 +176,8 @@ public sealed partial class FarmInterface
         if(!life.solved && Near(crate,1.74f) && crate.position==goal)
             Offer(goal,life.lightOrder==3?"推动木箱 · 目标是花丛":"查看机关",()=>{if(life.lightOrder==3)PushBox();else Open("林中手记");},-.46f);
         if(Near(bridgeEnd))Offer(bridgeEnd.position,life.bridge?"前往遗迹 · 线索":"修复木桥",RestoreBridge);
-        if(Near(scroll))Offer(scroll.position,"打开石拱下的旧书",ReadJournal);
+        if(Near(scroll))Offer(scroll.position,life.legacy?"提灯进旧矿洞":"打开石拱下的旧书",()=>{
+            if(life.legacy)EnterMine();else ReadJournal();
+        });
     }
 }

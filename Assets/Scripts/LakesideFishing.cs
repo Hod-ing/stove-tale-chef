@@ -177,7 +177,8 @@ public sealed class LakesideFishing : MonoBehaviour
                     elapsed=0;
                     if(held)chargeStarted=true;
                 }
-                ui.SetFishingStatus(chargeStarted?"松开抛竿":"长按左键或空格蓄力",elapsed/chargeSeconds);
+                float aim=elapsed/chargeSeconds;
+                ui.SetFishingStatus(chargeStarted?(aim<.34f?"浅滩":aim>.74f?"深水":"湖湾")+" · 松开抛竿":"长按左键或空格蓄力",elapsed/chargeSeconds);
                 if(chargeStarted && !held)
                 {
                     if(elapsed>=.14f)Cast();
@@ -216,12 +217,13 @@ public sealed class LakesideFishing : MonoBehaviour
 
     void Reel(float dt,bool held)
     {
-        tension=Mathf.Clamp01(tension+((held?.52f:-.64f)+(species==51 || species==50?.25f:.096f)*Mathf.Sin(5*elapsed))*dt);
+        float pull=species==49?.17f*Mathf.Sin(2.8f*elapsed):species==51?.14f*Mathf.Cos(elapsed*7):0;
+        tension=Mathf.Clamp01(tension+(pull+((held?.52f:-.64f)+(species==51 || species==50?.25f:.096f)*Mathf.Sin(5*elapsed)))*dt);
         bool good=tension>.24f && tension<.81f;
         strain=good?0:strain+dt;
         landed=Mathf.Clamp01(landed+dt*(good?(held?.42f:.17f):-.09f));
         ui.SetTension(tension,landed,good?tension>.63f?"松开缓一缓":"按住收线":tension>.8f?"线太紧了 · 松开":"按住加力");
-        if (strain>1.42f || elapsed>15) {Finish("鱼挣脱了 · 让张力保持在绿色段"); return;}
+        if (strain>ui.BreakDelay || elapsed>15) {Finish("鱼挣脱了 · 让张力保持在绿色段"); return;}
         if (landed<1) return;
         launchPoint=bobber.position;
         fish=catches[species-46];
@@ -319,7 +321,7 @@ public sealed class LakesideFishing : MonoBehaviour
         bobber.position = tip;
         bobber.gameObject.SetActive(true);
         line.enabled = true;
-        species=ui.RollFish();
+        species=ui.RollFish(Mathf.Clamp01(elapsed/chargeSeconds));
         wait = Random.Range(biteDelay.x, biteDelay.y)*ui.WaitScale;
         SetPhase(Phase.Cast);
         ui.SetFishingStatus("抛竿", 1);

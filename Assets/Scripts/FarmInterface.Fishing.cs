@@ -29,7 +29,8 @@ public sealed partial class FarmInterface
     internal float WaitScale=>(Trusted(1)?.8f:1)*(Improved(0)?.64f:1)*(Today==Weather.Rain?.6f:Today==Weather.Wind?1.2f:1);
     static readonly int[] fishSize={24,53,39,73,62,92,14,19};
     internal int FishLength(int id)=>id>=54?0:Mathf.RoundToInt(fishSize[id-46]*Random.Range(.44f,1.12f));
-    internal int RollFish()
+    internal float BreakDelay=>life.braid?1.92f:1.42f;
+    internal int RollFish(float cast)
     {
         bool bait=life.bait>0;
         if(bait){life.bait--;Persist();}
@@ -37,10 +38,11 @@ public sealed partial class FarmInterface
             return Random.Range(46,49);
         float r=Random.value;
         if(!bait && r<.12f)return Random.value<.5f?54:55;
-        if(r>.99f-(bait?.075f:0)-(Today==Weather.Rainbow?.12f:0))return 51;
+        if(cast<.34f && r<.72f)return Random.Range(52,54);
+        if(r>.99f-(cast>.74f?.05f:0)-(bait?.075f:0)-(Today==Weather.Rainbow?.12f:0))return 51;
         if(Dark && r<.57f)return 49;
         if((Today==Weather.Rain || Today==Weather.Rainbow || bait) && r>.62f)return 50;
-        if(r<.42f)return Random.Range(52,54);
+        if(r<.42f && cast<.75f)return Random.Range(52,54);
         return Random.Range(46,49);
     }
 
@@ -53,8 +55,9 @@ public sealed partial class FarmInterface
             var cell=Surface(card,items[46+i],Middle,(i%4-1.5f)*171,84-i/4*138,159,129,Paper,15);
             ItemIcon(cell,46+i,0,28,61);
             Heading(cell,items[46+i],18,Ink,0,-13,142,32);
-            Label(cell,life.lengths[i]==0?hint[i]:"纪录 "+life.lengths[i]+" 厘米",16,Wood,0,-43,148,29);
+            Label(cell,life.lengths[i]==0?hint[i]:life.lengths[i]+" 厘米 · "+life.fishCounts[i]+" 次",16,Wood,0,-43,148,29);
         }
+        Label(card,"轻抛钓虾蟹，远投更易遇见锦鲤。长度为历史最大值，次数从本版起计。",15,Wood,0,-209,706,27);
         Action(card,"用一份面粉制作三份鱼饵",0,-161,347,48,()=>{
             if(!TryRemoveItem(38,1)){Back();Notice("商店可以买到面粉");return;}
             life.bait+=3;Persist();Open("鱼类图鉴");
@@ -108,7 +111,7 @@ public sealed partial class FarmInterface
         bool living=id<54;
         bool record=living && life.lengths[id-46]<length;
         if(record)life.lengths[id-46]=length;
-        if(living){life.catches++;AdvanceFestival(0);}
+        if(living){life.fishCounts[id-46]++;life.catches++;AdvanceFestival(0);}
         Persist();
         feedback.PlayOneShot(bell,soundVolume*.6f);
         fishingPanel=Frame(canvas,"本次渔获",new Vector2(1,.5f),-198,0,351,528);
