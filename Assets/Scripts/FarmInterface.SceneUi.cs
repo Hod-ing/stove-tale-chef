@@ -54,6 +54,10 @@ public sealed partial class FarmInterface
 
             foreach(string id in new[]{"Porcini","TrailChest","ChestTop","AcornCaster","OrchardShelter","GroomingBrush","WoolComb","HarvestBanquet","GoldenChef","FestivalLights","GoldBand","Footbridge","GardenFlowers","Picket","LoreBook","AppleCrate","Pathstone","OldMine","Pantry","WildHerb","BerryBush","RiverPerch","Compost","Apiary","Chick","Duck","Lamplight","Butterfly","Honeybee","RiverPrawn","RedCrab","FishingBoot","DriftBottle","Freshwater0","Freshwater1","Freshwater2","Freshwater3","Freshwater4","Freshwater5"})
                 Check(Resources.Load<GameObject>("Pasture/"+id),id+" 缺少模型");
+            for(int i=0;i<26;i++){
+                var plated=Resources.Load<GameObject>("Pasture/"+PlateName(i));
+                Check(plated && plated.GetComponentInChildren<MeshFilter>().sharedMesh.vertexCount>300,"料理模型缺失 "+i);
+            }
             Check(SlotKey(0)=="KitchenStory.UI." && SlotKey(0)!=SlotKey(1) && SlotKey(1)!=SlotKey(2),"存档键冲突");
             Check(events.Length==targets.Length && events.Length==duration.Length,"庆典配置有遗漏");
             var story=new VillageLife{chapters=5,accepted=true,signature=0};

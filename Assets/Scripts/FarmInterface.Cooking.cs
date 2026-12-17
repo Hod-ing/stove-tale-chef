@@ -159,6 +159,7 @@ public sealed partial class FarmInterface
         greenProgress.pivot = new Vector2(0,.5f);
         heatControls = Label(panel, "", 20, Ink, 0, -72, 504, 66);
         Label(panel, "Esc 取消并保留食材", 16, Wood, 0, -123, 406, 26);
+        ServePreview(modal,System.Array.IndexOf(classics,selectedRecipe),false);
         DisplayHeat();
     }
 
@@ -185,12 +186,14 @@ public sealed partial class FarmInterface
             return;
         }
         var round = stoveRound;
+        Taste(round.Elapsed/round.Duration,round.Heat);
+        round.Season(Flavoured);
         bool ready = round.Ready;
         bool inZone = round.InZone;
-        bool serve = ready && (Input.GetMouseButtonDown(0) || Controls.Activated);
+        bool serve = ready && (Input.GetMouseButtonDown(0) && !OverFlavour || Controls.Activated);
         if (!serve)
         {
-            round.Advance(Time.unscaledDeltaTime, Input.GetMouseButton(0) || Controls.HeldAction);
+            round.Advance(Time.unscaledDeltaTime, Input.GetMouseButton(0) && !OverFlavour || Controls.HeldAction);
             if (!ready && round.Ready) feedback.PlayOneShot(bell, soundVolume * .65f);
             else if (inZone != round.InZone) feedback.PlayOneShot(feedback.clip, soundVolume);
             DisplayHeat();

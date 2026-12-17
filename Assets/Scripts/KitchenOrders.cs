@@ -131,6 +131,7 @@ public sealed class KitchenOrders
         int prep = TakeCuts(cuts, Carrot, recipe.Carrots) + TakeCuts(cuts, Fish, recipe.FishFillets);
         score = recipe.Direct ? (int)Math.Round(round.GreenTime * 100 / round.Duration)
             : prep / (recipe.Carrots + recipe.FishFillets) + round.HeatPoints;
+        score = Math.Min(100,score+round.Flavour);
         grade = score >= 85 ? 3 : score >= 65 ? 2 : score >= 40 ? 1 : 0;
         if (grade == 0) return Result.PoorHeat;
 
@@ -173,6 +174,8 @@ public sealed class StoveRound
     public bool Ready => Elapsed >= Duration;
     public bool Expired => Elapsed >= Duration + ServeSeconds;
     public int HeatPoints => (int)Math.Round(70 * GreenTime / Duration);
+    public int Flavour {get;private set;}
+    public void Season(bool matched){if(!closed)Flavour=matched?6:0;}
     bool closed;
 
     public StoveRound(KitchenOrders.Recipe recipe)

@@ -105,7 +105,8 @@ public sealed partial class FarmInterface
         var round=lesson=new Lesson{index=index};
         Remove(ref modal);
         modal=Full("烹饪",new Color(.04f,.08f,.05f,.52f));
-        var panel=Frame(modal,"料理台",Middle,0,0,674,535);
+        var panel=Frame(modal,"料理台",Middle,-140,0,674,535);
+        ServePreview(modal,index+6,true);
         Heading(panel,methods[(int)recipe.technique]+"   ·   "+recipe.name,28,Ink,0,209,524,48);
         var dish=Plate(panel,"菜肴",Middle,0,95,152,152,Color.white);
         round.food=dish.GetComponent<Image>();round.food.sprite=skin[iconNames[VillageLife.Result(index,1)]];
@@ -136,7 +137,7 @@ public sealed partial class FarmInterface
         if(++r.step<3) return;
         lesson=null;
         var dish=VillageLife.Menu[r.index];
-        FinishExperiment(dish.a,dish.b,r.index,r.points/3);
+        FinishExperiment(dish.a,dish.b,r.index,Mathf.Min(100,r.points/3+(Flavoured?6:0)));
     }
 
     void UpdateLesson()
@@ -149,7 +150,8 @@ public sealed partial class FarmInterface
         var m=recipe.technique;
         int sign=r.step%2==0?1:-1;
         float target=.42f+((r.index+r.step)%3)*.16f;
-        bool down=Input.GetMouseButtonDown(0) || Controls.Activated,hold=Input.GetMouseButton(0) || Controls.HeldAction;
+        Taste((r.step+Mathf.Clamp01(r.time/6))/3,.45f+r.gauge*.45f);
+        bool down=Input.GetMouseButtonDown(0) && !OverFlavour || Controls.Activated,hold=Input.GetMouseButton(0) && !OverFlavour || Controls.HeldAction;
         bool submit=false;
         string text=directions[(int)m].Replace("A / D",Controls.Name(FarmKey.Left)+" / "+Controls.Name(FarmKey.Right)), label=$"第 {r.step+1} 步   /   3";
         float move=Input.GetAxisRaw("Mouse X")*.044f;

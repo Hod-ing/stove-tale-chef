@@ -39,7 +39,7 @@ public sealed partial class FarmInterface
             l.transform.SetParent(feast,false);
             l.transform.localPosition=new Vector3((j-1)*1.74f,2.65f,-.12f);
             l.color=new Color(1,.7f,.4f);l.range=4.3f;l.intensity=1.7f;
-            foreach(float side in new[]{-1,1})Prop("Supper",(j-1)*1.23f,side*.354f,.83f);
+            foreach(float side in new[]{-1,1})Prop(PlateName(j==0?0:j==1?3:6+life.signature),(j-1)*1.23f,side*.354f,.83f);
         }
         for(int i=0;i<company.Length;i++)
         {

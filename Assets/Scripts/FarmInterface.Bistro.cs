@@ -50,11 +50,13 @@ public sealed partial class FarmInterface
             var chair=Outdoor("BistroChair",x,z+.734f,1,180,.52f,.49f,.91f);
             chair.position=tables[j].position+Vector3.forward*.734f;
             Outdoor("Parasol",x+.76f,z+.33f,1,15*j,.12f,.12f,2.5f);
-            meals[j]=PastureVisit.Prop("Supper",tables[j]);
+            meals[j]=new GameObject("餐桌料理").transform;
+            meals[j].SetParent(tables[j],false);
             meals[j].localPosition=Vector3.up*.82f;
             meals[j].gameObject.SetActive(false);
         }
-        tray=PastureVisit.Prop("Supper",transform);
+        tray=new GameObject("端菜").transform;
+        tray.SetParent(transform,false);
         tray.gameObject.SetActive(false);
     }
 
@@ -248,6 +250,7 @@ public sealed partial class FarmInterface
     void SyncGuest(int i)
     {
         var t=life.tables[i];
+        if(t.rating>0)SetPlates(meals[i],t.dish,t.portions);
         meals[i].gameObject.SetActive(t.rating>0 && (int)t.state>=(int)Stage.Eating);
         if(t.state==Stage.Free || t.state==Stage.Dirty)
         {
@@ -352,6 +355,7 @@ public sealed partial class FarmInterface
         }
         bool carrying=serving>=0 && active && !aiming && BestFood(life.tables[serving])>0;
         avatar.Carrying=carrying;
+        if(carrying)SetPlates(tray,life.tables[serving].dish,1);
         tray.gameObject.SetActive(carrying);
     }
 }
