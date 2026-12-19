@@ -21,9 +21,10 @@ public sealed class PastureVisit
     readonly Camera camera;
     readonly Vector3 eyeStart, destination, face, focus;
     readonly Quaternion eyeRotation;
-    readonly float fov, duration;
+    readonly float fov;
+    float duration=1;
     readonly PastureMotion motion;
-    Vector3 view;
+    PastureSequence sequence;
     float elapsed, approach, blend, speed, stalled;
     bool arrived;
 
@@ -49,7 +50,7 @@ public sealed class PastureVisit
         eyeStart=camera.transform.localPosition;
         eyeRotation=camera.transform.localRotation;
         fov=camera.fieldOfView;
-        duration=job==Action.Milk?4.85f:job==Action.Feed?3.38f:2.78f;
+
         if (animal) animal.Attend(true,job==Action.Feed);
         if (job==Action.Milk || job==Action.Shear || job==Action.Brush)
         {
@@ -136,14 +137,17 @@ public sealed class PastureVisit
                 {Interruption="请绕到动物这一侧再喂食";return false;}
                 arrived=true;
                 Stepping=false;
-                view=ChooseView();
+                var center=hero.position+face*(Job==Action.Feed?.69f:.45f)
+                    +Vector3.up*(Job==Action.Shear || Job==Action.Brush?.91f:Job==Action.Milk?.91f:Job==Action.Feed?.87f:1.02f);
+                sequence=new PastureSequence(Job,camera,center,ChooseView(),Job==Action.Collect?37:Job==Action.Milk?43:44);
+                duration=sequence.Duration;
             }
             else if (approach>4.2f || stalled>.68f)
                 Interruption=Job==Action.Feed && Blocked(hero,Animal)?"请绕到动物这一侧再喂食":
                     distance>reach?"这里站不下，试试从侧面靠近":"还没站稳，请再试一次";
             return false;
         }
-        elapsed+=dt;
+        elapsed=sequence.Time;
         blend=Ease(0,.67f,elapsed)*(1-Ease(duration-.66f,duration,elapsed));
         if (Job==Action.Feed)
         {
@@ -152,7 +156,7 @@ public sealed class PastureVisit
             if (peck) dip*=1-.53f*Ease(.15f,.95f,Mathf.Cos((elapsed-1.71f)*12));
             Animal.Feeding=dip;
         }
-        return elapsed>=duration;
+        return elapsed>=duration-.001f;
     }
 
     static float Ease(float a,float b,float t) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));
@@ -198,17 +202,11 @@ public sealed class PastureVisit
     {
         if (!arrived) return;
         motion.Sample(elapsed,blend,Interruption!=null);
-        var center=hero.position+face*(Job==Action.Feed?.69f:.45f)
-            +Vector3.up*(Job==Action.Shear || Job==Action.Brush?.73f:Job==Action.Milk?.761f:Job==Action.Feed?.798f:1.071f);
-        var start=hero.TransformPoint(eyeStart);
-        var eye=camera.transform;
-        eye.position=center+Vector3.Slerp(start-center,view,blend);
-        eye.rotation=Quaternion.Slerp(hero.rotation*eyeRotation,Quaternion.LookRotation(-view),blend);
-        camera.fieldOfView=Mathf.Lerp(fov,Job==Action.Collect?37:Job==Action.Milk?43:44,blend);
     }
 
     public void Release()
     {
+        sequence?.Stop();
         actor.Visit=null;
         motion.Release();
         if (Animal) Animal.Attend(false,Job==Action.Feed && Interruption==null);
@@ -216,3 +214,5 @@ public sealed class PastureVisit
         camera.fieldOfView=fov;
     }
 }
+
+
