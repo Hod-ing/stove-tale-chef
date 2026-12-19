@@ -16,6 +16,7 @@ public sealed partial class FarmInterface
             StartGame(false);
             waypoint=villagers[0].transform;
             waypointName=villagers[0].name;
+            Open("任务");
         }
         Action(card,"去找萝卜婶",138,-118,243,54,()=>{
             if(PlayerPrefs.HasKey(Save+"Game"))
@@ -71,14 +72,13 @@ public sealed partial class FarmInterface
         {
             life.bridge=life.solved=life.legacy=true;
             life.lightOrder=3;
-            footbridge.gameObject.SetActive(true);
-            player.Relocate(scroll.position+Vector3.forward*1.45f,Quaternion.Euler(0,180,0));
+            Travel(true,mine:true);return;
         }
         else if(mode==1)
             player.Relocate(new Vector3(-12.9f,.35f,1.35f),Quaternion.identity);
         else player.Relocate(sign.position+Vector3.left*1.65f,Quaternion.Euler(0,90,0));
         Persist();
-        if(mode==2)EnterMine();
-        else Open(mode==0?"庭院餐厅":mode==1?"村庄庆典":"任务");
+        Open(mode==0?"庭院餐厅":mode==1?"村庄庆典":"任务");
     }
 }
+

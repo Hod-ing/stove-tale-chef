@@ -10,7 +10,7 @@ public sealed partial class FarmInterface
     Text choppingClock, choppingFeedback, hintText;
     bool chopping;
     public bool ChoppingActive { get=>chopping; set {if(chopping!=value)BlockFrame();chopping=value;} }
-    public bool CanApproachBoard => playing && !modal && care == null && !restPanel && !ChoppingActive && player.IsWalking && !player.Jumping;
+    public bool CanApproachBoard => !crossing && playing && !modal && care == null && !restPanel && !ChoppingActive && player.IsWalking && !player.Jumping;
     public int IngredientCount(int index) => counts[index];
 
     void LoadChopping(bool resume)

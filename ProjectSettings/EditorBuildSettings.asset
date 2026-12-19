@@ -8,5 +8,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/HarvestFarm.unity
     guid: 734a67d7665e95740a6c450a3a2fe797
+  - enabled: 1
+    path: Assets/Scenes/ForestValley.unity
+    guid: 7b032e59606ab0545bd57dbf12f36f4a
   m_configObjects: {}
-

@@ -14,6 +14,7 @@ public sealed partial class FarmInterface
     Text clock;
     Image dusk;
     Light sunshine;
+    FarmLightCycle bakedCycle;
     readonly Light[] lights=new Light[6];
     ParticleSystem weatherFx,fireflies,stars;
     Transform beeYard,duck,duckNest,petChick;
@@ -71,6 +72,7 @@ public sealed partial class FarmInterface
         dusk.raycastTarget=false;
         dusk.transform.SetAsFirstSibling();
         sunshine=RenderSettings.sun;
+        bakedCycle=FindObjectOfType<FarmLightCycle>();
         if(!sunshine)sunshine=FindObjectsOfType<Light>().FirstOrDefault(l=>l.type==LightType.Directional);
         var points=new[]{new Vector3(4.7f,2.77f,3.1f),new Vector3(5.81f,2.7f,.29f),new Vector3(-12,2,1),
             tables[0].position+Vector3.up*1.91f,tables[1].position+Vector3.up*1.91f,tables[2].position+Vector3.up*1.91f};
@@ -133,9 +135,10 @@ public sealed partial class FarmInterface
         Shader.SetGlobalFloat("_VillageSeason",Season);
         bool rain=Today==Weather.Rain, mist=Today==Weather.Mist;
         float daylight=Mathf.SmoothStep(0,1,Mathf.Clamp01((Mathf.Cos((life.hour-12.3f)*Mathf.PI/12)+.19f)*3));
+        if(bakedCycle)bakedCycle.Apply(daylight);
         float sunset=Mathf.Clamp01(1-Mathf.Min(Mathf.Abs(life.hour-17.65f),Mathf.Abs(life.hour-6.1f))*.59f);
         float blend=immediate?1:Time.deltaTime*1.8f;
-        dusk.color=Color.Lerp(dusk.color,new Color(.052f,.116f,.29f,(1-daylight)*.28f+(rain?.094f:0)),blend);
+        dusk.color=Color.Lerp(dusk.color,new Color(.052f,.116f,.29f,(1-daylight)*.06f+(rain?.094f:0)),blend);
         var sky=Color.Lerp(new Color(.065f,.11f,.205f),rain || mist?new Color(.56f,.65f,.72f):Color.Lerp(new Color(.37f,.67f,.89f),new Color(1,.61f,.42f),sunset),daylight);
         var eye=player.eyes;
         eye.clearFlags=CameraClearFlags.SolidColor;
@@ -152,7 +155,7 @@ public sealed partial class FarmInterface
             sunshine.color=Color.Lerp(new Color(.58f,.72f,1),Color.Lerp(seasonLight[Season],new Color(1,.57f,.32f),sunset),daylight);
             sunshine.transform.rotation=Quaternion.Euler(23+Mathf.Max(0,Mathf.Sin((life.hour-6)*Mathf.PI/12))*32,life.hour*15-217,0);
         }
-        for(int j=0;j<lights.Length;j++)lights[j].intensity=(1-daylight)*(j==0?2.4f:1.66f);
+        for(int j=0;j<lights.Length;j++)lights[j].intensity=(1-daylight)*(j==0?1.85f:j==1?.86f:1.66f);
         var pos=player.transform.position;
         void WeatherEffect(ParticleSystem e,bool on,Vector3 delta)
         {
@@ -250,3 +253,5 @@ public sealed partial class FarmInterface
         Notice($"第 {life.day} 天  新的一天开始了");
     }
 }
+
+

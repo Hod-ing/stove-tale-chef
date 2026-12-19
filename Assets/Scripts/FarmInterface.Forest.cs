@@ -10,7 +10,7 @@ public sealed partial class FarmInterface
     readonly Light[] lanternGlow=new Light[3];
     static readonly int[] orderOfLight={1,2,0};
     static readonly string[] runes={"日","月","星"};
-    Vector3 BoxPoint(int x,int z)=>FloorPoint(-.6f+x*1.05f,-30.1f+z*1.05f);
+    Vector3 BoxPoint(int x,int z)=>new Vector3(-.6f+x*1.05f,ValleyWorld.Base,-30.1f+z*1.05f);
     Vector3[] homes;
     Quaternion[] homeYaw;
     BistroGuest[] neighbours;
@@ -20,48 +20,14 @@ public sealed partial class FarmInterface
         if(!cupboard)
         {
             cupboard=Outdoor("Pantry",2.08f,-.48f,1,180,1.18f,.97f,.83f);
-            archive=Outdoor("LoreBook",.9f,-21.4f,1,8,.8f,.8f,1.1f);
-            for(int j=0;j<6;j++)
-            {
-                float z=-22.5f-j*4.54f;
-                herbs[j]=Outdoor(j%2==0?"BerryBush":"WildHerb",2+5*Mathf.Sin((z+18)*.084f)+(j%2==0?-2.21f:2.22f),z,1,j*47);
-            }
-            for(int i=0;i<3;i++)
-            {
-                var pos=lanterns[i]=Outdoor("Lamplight",-3.5f+i*1.92f,-26.18f,1.68f,0,.32f,.32f,.58f);
-                var l=lanternGlow[i]=new GameObject(runes[i]).AddComponent<Light>();
-                l.transform.SetParent(pos,false);l.transform.localPosition=Vector3.up*.51f;
-                l.range=2.5f;l.color=Gold;l.intensity=1.2f;
-            }
-            for(int x=0;x<4;x++)for(int z=0;z<3;z++)
-            {
-                var p=BoxPoint(x,z);
-                Outdoor("Pathstone",p.x,p.z,.96f,15*x);
-            }
-            boxFlowers=Outdoor("GardenFlowers",2.55f,-30.1f,.69f);
-            footprints=BoxFootprints.Create(transform);
-            crate=Outdoor("AppleCrate",0,0,.93f,0,.79f,.83f,.77f);
-            footbridge=Outdoor("Footbridge",-3.73f,-33.43f);
-            var deck=footbridge.gameObject.AddComponent<BoxCollider>();
-            deck.center=Vector3.up*.039f;deck.size=new Vector3(1.6f,.141f,3.19f);
-            foreach(int side in new[]{-1,1})
-            {
-                var rail=footbridge.gameObject.AddComponent<BoxCollider>();
-                rail.center=new Vector3(.86f*side,.48f,0);rail.size=new Vector3(.13f,.85f,3);
-            }
-            bridgeEnd=Outdoor("BistroSign",-4.96f,-31.98f,.9f);
-            oldMine=Outdoor("OldMine",-5.9f,-49,1,0);
-            scroll=Outdoor("LoreBook",-5.9f,-49,1,180,.81f,.79f,1);
+            archive=GameObject.Find("LoreBook")?.transform ?? Outdoor("LoreBook",.9f,-21.4f,1,8,.8f,.8f,1.1f);
             homes=villagers.Select(a=>a.transform.position).ToArray();
             homeYaw=villagers.Select(a=>a.transform.rotation).ToArray();
             neighbours=villagers.Select(a=>a.gameObject.AddComponent<BistroGuest>()).ToArray();
         }
         for(int j=0;j<villagers.Length;j++)villagers[j].transform.SetPositionAndRotation(homes[j],homeYaw[j]);
         // Older saves already contain a permanent bit per opened chest.
-        life.clues=finds.Count(f=>f.Treasure && Opened(f));
-        crate.position=BoxPoint(life.boxX,life.boxZ)+Vector3.up*.114f;
-        footbridge.gameObject.SetActive(life.bridge);
-        MarkBoxStep();
+        life.clues=((opened>>1)&1)+((opened>>5)&1)+((opened>>7)&1);
         LoadFestival();
         waypoint=null;stockPage=0;withdraw=false;
         for(int i=0;i<life.decor.Length;i++)PlaceDecoration(i);
@@ -89,6 +55,11 @@ public sealed partial class FarmInterface
 
     void Journal(RectTransform card)
     {
+        if(!valley){
+            if(!ForestUnlocked){Label(card,ForestRequirement,20,Wood,0,0,610,90);return;}
+            Action(card,"指路到南路古书 · 前往青溪林谷",0,0,370,54,()=>GuideTo(archive,"林谷入口"),Green);
+            return;
+        }
         if(BoxStage){BoxGuide(card);return;}
         bool lamps=life.lightOrder<3;
         bool key=life.bridge && life.clues==0;
@@ -98,7 +69,7 @@ public sealed partial class FarmInterface
             lamps?$"从石台往南，按月亮、星星、太阳的顺序点灯。\n已点亮 {life.lightOrder} / 3 盏。灯亮齐后，去推木箱。":
             !life.bridge?$"带两份羊毛去西南边的路牌旁修桥。\n喂羊后可以剪毛。背包里有 {counts[40]} 份羊毛。":
             key?"钥匙藏在林间的宝箱里。\n沿着小路找一个还没打开的木箱。":
-            "穿过木桥，在深林右侧的石拱下翻开旧书。\n升到 4 级后才能进入深林。";
+            "穿过木桥，在深林西侧的石拱下翻开旧书。\n升到 4 级后才能进入深林。";
         Model(card,life.legacy?"LoreBook":lamps?"Lamplight":!life.bridge?"Footbridge":key?"TrailChest":"OldMine",-216,18,216);
         Heading(card,heading,25,Ink,133,116,427,48);
         Label(card,note,18,Wood,129,31,420,114);
@@ -230,7 +201,11 @@ public sealed partial class FarmInterface
             a.rotation=Quaternion.RotateTowards(a.rotation,look?Quaternion.LookRotation(visitor):walk?Quaternion.LookRotation(delta):homeYaw[j],150*Time.deltaTime);
         }
         if(Near(cupboard))Offer(cupboard.position,"储藏室  存取与出售",()=>Open("储藏室"));
-        if(Level<3)return;
+        if(!valley){
+            if(Near(archive,2.35f))Offer(archive.position,ForestUnlocked?"翻开古书 · 前往青溪林谷":ForestRequirement,()=>Travel(true),-.5f);
+            return;
+        }
+        if(Near(valley.gate,2.35f))Offer(valley.gate.position,"翻开古书 · 返回农场",()=>Travel(false),-.5f);
         for(int j=0;j<6;j++)
         {
             int i=j, id=i%2==0?43:44;
@@ -241,7 +216,7 @@ public sealed partial class FarmInterface
                 life.picked[i]=life.day;Persist();Notice(items[id]+" ×1 已入包");
             });
         }
-        if(Near(archive))Offer(archive.position,"翻看林中手记",()=>Open("林中手记"));
+
         for(int j=0;j<3;j++)
         {
             int i=j;

@@ -59,7 +59,7 @@ public sealed partial class FarmInterface
                     life.errandDay[i]=life.day;life.parcel[i]=id;Persist();Open("街坊来信");return;
                 }
                 if(close)Deliver(i);
-                else {waypoint=dest;waypointName=writers[i];Back();}
+                else {GuideTo(dest);}
             },Pending(i)?Gold:Green).interactable=!done && (i!=1||Level>=2);
         }
     }
@@ -76,3 +76,4 @@ public sealed partial class FarmInterface
         Notice(writers[i]+"收到"+items[id]+"  好感 +2   积分 +12   金币 +"+reward);
     }
 }
+

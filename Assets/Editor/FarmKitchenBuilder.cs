@@ -7,8 +7,7 @@ using Random = UnityEngine.Random;
 public static class FarmKitchenBuilder
 {
     const string ScenePath = "Assets/Scenes/FarmKitchen.unity";
-    const string Shared = "Assets/Scenery/HarvestFarm/";
-    const string Folder = "Assets/Scenery/FarmKitchen";
+    const string Folder = "Assets/Materials/FarmKitchen";
     static Transform root;
     static Mesh facets, tapered;
     static Material plaster, wood, oak, iron, sage, sageLight, brass, ceramic, apple, green, sunlit, flame, tile, charcoal;
@@ -43,11 +42,11 @@ public static class FarmKitchenBuilder
     }
 
     static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
-    static T SharedAsset<T>(string name) where T : Object => AssetDatabase.LoadAssetAtPath<T>(Shared + name);
+    static T SharedAsset<T>(string name) where T : Object => AssetDatabase.LoadAssetAtPath<T>((typeof(T)==typeof(Material) ? "Assets/Materials/HarvestFarm/" : "Assets/Models/Scenery/HarvestFarm/") + name);
 
     static void Palette()
     {
-        if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Scenery", "FarmKitchen");
+        if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Materials", "FarmKitchen");
         facets = SharedAsset<Mesh>("Faceted stone.asset");
         tapered = SharedAsset<Mesh>("Pine bough.asset");
         plaster = SharedAsset<Material>("Lime plaster.mat");

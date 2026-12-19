@@ -9,9 +9,11 @@ public sealed class FarmWildlife : MonoBehaviour
     readonly List<PastureAnimal> herd = new List<PastureAnimal>();
     readonly Dictionary<Material,Material> timber = new Dictionary<Material,Material>();
     public IReadOnlyList<PastureAnimal> Herd => herd;
-    public Transform Nest { get; private set; }
-    public Transform Manger { get; private set; }
+    [field:SerializeField] public Transform Nest { get; private set; }
+    [field:SerializeField] public Transform Manger { get; private set; }
 
+    [SerializeField] List<GameObject> placedAnimals=new List<GameObject>();
+    int nextAnimal;
     Terrain ground;
     Transform guest;
     Material shade;
@@ -21,8 +23,17 @@ public sealed class FarmWildlife : MonoBehaviour
         if (!terrain || herd.Count != 0) return;
         ground=terrain;
         guest=player;
-        shade=new Material(Resources.Load<Shader>("Villagers/ContactShade"));
-        DressGround();
+        if(Application.isPlaying) shade=new Material(Resources.Load<Shader>("Villagers/ContactShade"));
+        if(Application.isPlaying) DressGround();
+        if(!Nest){
+        BuildYard();
+        }
+        nextAnimal=0;
+        PopulateHerd(terrain);
+    }
+
+    void BuildYard()
+    {
         var house=Place("Coop",14.6f,-3.2f,0,2.42f,1.54f,2.07f);
         Nest=new GameObject("Straw nest").transform;
         Nest.SetParent(house,false);
@@ -42,6 +53,9 @@ public sealed class FarmWildlife : MonoBehaviour
         Place("Rails",-8.42f,-15.23f,7,3.5f,.2f,.96f);
         Place("Rails",-5.08f,-15.67f,8,3.5f,.2f,.96f);
 
+        }
+    void PopulateHerd(Terrain terrain)
+    {
         // Home ellipses provide free space for a full turn, including head and tail.
         Add(Species.Cow, -16.72f,-6.74f,2.42f,2.48f, -15.48f,-6.72f,119,.974f);
         Add(Species.Sheep,-6.35f,-12.24f,3.04f,1.75f, -5.93f,-11.87f,132,.555f);
@@ -50,13 +64,24 @@ public sealed class FarmWildlife : MonoBehaviour
         Add(Species.Hen,14.05f,-6.88f,1.98f,1.52f, 13.29f,-6.95f,127,.216f);
         Add(Species.Hen,14.05f,-6.88f,1.98f,1.52f, 14.63f,-7.32f,278,.201f);
         var pig=System.Array.Find(terrain.gameObject.scene.GetRootGameObjects(),go=>go.name=="小猪");
+        if (!pig && nextAnimal<placedAnimals.Count) pig=placedAnimals[nextAnimal];
         if (pig) Add(Species.Pig,-2.03f,-17.52f,1.18f,1.44f,
             pig.transform.position.x,pig.transform.position.z,pig.transform.eulerAngles.y,.647f,pig);
-        Add(Species.Boar,-2.42f,-41.5f,1.58f,2.65f, -2.31f,-40.87f,18,.718f);
+
     }
 
     void Add(Species kind,float x,float z,float rx,float rz,float px,float pz,float yaw,float size,GameObject existing=null)
     {
+        int index=nextAnimal++;
+        if(index<placedAnimals.Count && placedAnimals[index]){
+            var saved=placedAnimals[index];
+            var at=saved.transform.position;
+            var active=saved.AddComponent<PastureAnimal>();
+            active.Setup(kind,ground,saved.GetComponentInChildren<SkinnedMeshRenderer>(),new Vector2(x+at.x-px,z+at.z-pz),
+                new Vector2(rx,rz),new Vector2(at.x,at.z),saved.transform.eulerAngles.y,size,shade,herd.Count);
+            herd.Add(active);
+            return;
+        }
         var root=new GameObject(kind.ToString());
         root.transform.SetParent(transform,false);
         var model=existing ? existing : Instantiate(Resources.Load<GameObject>("Pasture/"+kind));
@@ -65,6 +90,11 @@ public sealed class FarmWildlife : MonoBehaviour
         model.transform.localScale=Vector3.one*size;
         var skin=model.GetComponentInChildren<SkinnedMeshRenderer>();
         skin.sharedMaterial=Resources.Load<Material>("Pasture/"+kind+"Coat");
+        if(!Application.isPlaying){
+            root.transform.SetPositionAndRotation(new Vector3(px,ground.SampleHeight(new Vector3(px,0,pz))+ground.transform.position.y,pz),Quaternion.Euler(0,yaw,0));
+            placedAnimals.Add(root);
+            return;
+        }
         var animal=root.AddComponent<PastureAnimal>();
         animal.Setup(kind,ground,skin,new Vector2(x,z),new Vector2(rx,rz),
             new Vector2(px,pz),yaw,size,shade,herd.Count);
@@ -181,6 +211,6 @@ public sealed class FarmWildlife : MonoBehaviour
         if (shade) Release(shade);
         if (earth) Release(earth);
         if (loam) Release(loam);
-        foreach(var m in timber.Values) Release(m);
+        if(Application.isPlaying) foreach(var m in timber.Values) Release(m);
     }
 }

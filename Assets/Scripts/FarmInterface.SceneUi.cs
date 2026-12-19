@@ -233,17 +233,19 @@ public sealed partial class FarmInterface
             layout.StyleVersion=3;
             builder.BuildMenuLayout();
             layout.MainMenu=builder.menu;
+            builder.ChooseSave();
             builder.BuildHudLayout();
             layout.Hud=builder.hud;
-            builder.RefreshHud();
+            builder.balance.text="60 金币"; builder.order.text="今日委托"; builder.experience.text="1 级厨师";
             builder.BuildModuleLayout("模块标题");
             layout.Module=builder.modal;
             layout.Module.name="模块通用外框";
             layout.Hud.gameObject.SetActive(false);
             layout.Module.gameObject.SetActive(false);
-            layout.GetComponent<Canvas>().enabled=false;
+            layout.ShowBesideFarm();
         }
         finally { DestroyImmediate(builder.gameObject); }
     }
 #endif
 }
+

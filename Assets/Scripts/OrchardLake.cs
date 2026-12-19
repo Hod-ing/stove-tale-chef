@@ -65,9 +65,11 @@ public sealed class OrchardLake : MonoBehaviour
         if(!original)return;
         root=new GameObject("青篱湖").transform;
         root.SetParent(shore.transform,true);
-        lake=new Material(shader);fall=new Material(shader);
+        lake=Resources.Load<Material>("OrchardWater");
+        if(!lake){lake=new Material(shader);created.Add(lake);}
+        fall=new Material(shader);
         fall.SetFloat("_Fall",1);
-        created.Add(lake);created.Add(fall);
+        created.Add(fall);
         original.GetComponent<Renderer>().enabled=false;
         foreach(var r in FindObjectsOfType<MeshRenderer>())
         {

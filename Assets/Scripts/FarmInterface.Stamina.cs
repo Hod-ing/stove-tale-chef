@@ -9,7 +9,7 @@ public sealed partial class FarmInterface
     int stamina, staminaLimit;
     Text staminaLabel;
     RectTransform staminaFill, staminaTrack;
-    Transform restBench;
+    [SerializeField] Transform restBench;
 
     int Experience => (orders?.Experience ?? 0) + choppingExperience + trailXP + (life?.chefXP??0);
     internal int Level => Mathf.Min(10,1+(orders?.Completed??0)+(orders!=null && orders.Chef?(life?.chapters??0):0));

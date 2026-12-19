@@ -4,22 +4,25 @@ using UnityEngine;
 public sealed class FarmVillager : MonoBehaviour
 {
     public enum Role { Aunt, Fisher, Merchant, Sage, Honey }
-    public Role Identity { get; private set; }
+    [field:SerializeField] public Role Identity { get; private set; }
     public Vector3 Face => head.position + Vector3.up * .09f;
     public Transform Listener { get; set; }
 
-    Transform chest, head;
-    Quaternion restChest, restHead;
+    [SerializeField] Transform chest, head;
+    [SerializeField] Quaternion restChest, restHead;
     public bool Speaking;
     internal float MouthOpen;
-    float phase, turn, gesture;
-    SkinnedMeshRenderer expression;
-    int mouth=-1;
+    [SerializeField] float phase;
+    float turn, gesture;
+    [SerializeField] SkinnedMeshRenderer expression;
+    [SerializeField] int mouth=-1;
 
     public static FarmVillager Spawn(Role role, Vector3 ground, float yaw, Transform listener)
     {
         string path = "Villagers/" + role;
-        var model = Resources.Load<GameObject>(path);
+        var model = role==Role.Sage || role==Role.Honey
+            ? Resources.Load<GameObject>(role+"Guest") : null;
+        if(!model)model=Resources.Load<GameObject>(path);
         var fabric = Resources.Load<Material>(path + "Fabric");
         if (!model || !fabric)
         {
@@ -34,6 +37,7 @@ public sealed class FarmVillager : MonoBehaviour
         actor.Listener = listener;
         actor.phase = (int)role * 2.1f;
         var body = Instantiate(model, actor.transform, false);
+        body.name=role+"(Clone)";
         var skin = body.GetComponentInChildren<SkinnedMeshRenderer>();
         if (!skin || !actor.Fit(body.transform, skin, height))
         {
@@ -48,7 +52,7 @@ public sealed class FarmVillager : MonoBehaviour
             var name=skin.sharedMesh.GetBlendShapeName(j).ToLowerInvariant();
             if(name.Contains("jawopen") || name.Contains("mouthopen")){actor.mouth=j;break;}
         }
-        if (body.TryGetComponent<Animator>(out var animator)) animator.enabled = false;
+        if(Application.isPlaying)actor.BindMotion();
         var capsule = actor.gameObject.AddComponent<CapsuleCollider>();
         capsule.height = height;
         capsule.radius = role == Role.Merchant ? .31f : .26f;
@@ -119,6 +123,55 @@ public sealed class FarmVillager : MonoBehaviour
         return true;
     }
 
+    Animator motion;
+    BistroGuest traveller;
+    internal bool HasMotion => motion && motion.isActiveAndEnabled && motion.isHuman && motion.runtimeAnimatorController;
+    void Start()
+    {
+        if(!HasMotion)BindMotion();
+        // Fisher's bind pose is centred at the hips. Humanoid playback already
+        // puts the soles at the animator origin. BistroGuest owns seated offsets.
+        if(Identity==Role.Fisher && HasMotion && !GetComponent<BistroGuest>())
+        {
+            var body=motion.transform;
+            var offset=body.localPosition;
+            offset.y=0;
+            body.localPosition=offset;
+        }
+    }
+    void BindMotion()
+    {
+        if(!expression)return;
+        var body=expression.transform;
+        while(body.parent && body.parent!=transform)body=body.parent;
+        var source=Resources.Load<GameObject>("Villagers/"+Identity);
+        var rig=source?source.GetComponent<Animator>():null;
+        var controller=Resources.Load<RuntimeAnimatorController>("VillageMotion");
+        if(!rig || !rig.avatar || !rig.avatar.isHuman || !controller)return;
+        motion=body.GetComponent<Animator>();
+        if(!motion)motion=body.gameObject.AddComponent<Animator>();
+        motion.avatar=rig.avatar;
+        motion.runtimeAnimatorController=controller;
+        motion.applyRootMotion=false;
+        motion.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+        motion.enabled=true;
+        motion.Rebind();
+        motion.Play("Idle",0,Mathf.Repeat(phase,1));
+    }
+    void Update()
+    {
+        if(!HasMotion)return;
+        if(!traveller)traveller=GetComponent<BistroGuest>();
+        float pace=traveller && traveller.seated<.1f?traveller.walking:0;
+        motion.SetBool("Seated",traveller && traveller.seated>.12f);
+        bool dine=traveller && traveller.seated>.5f && traveller.eating && !Speaking;
+        motion.SetFloat("BiteOffset",Mathf.Repeat((int)Identity*.37f,1));
+        motion.SetBool("Eating",dine);
+        float weight=motion.GetLayerWeight(1);
+        motion.SetLayerWeight(1,Mathf.MoveTowards(weight,dine?1:0,Time.deltaTime*4));
+        motion.SetFloat("Speed",pace);
+        motion.speed=pace>.12f?.63f:1;
+    }
     void LateUpdate()
     {
         float wave = Mathf.Sin(Time.unscaledTime * 1.85f + phase);
@@ -135,8 +188,11 @@ public sealed class FarmVillager : MonoBehaviour
         }
         turn = Mathf.MoveTowards(turn, target, 68 * Time.unscaledDeltaTime);
         Vector3 axis = chest.parent.InverseTransformDirection(transform.right);
-        chest.localRotation = Quaternion.AngleAxis(.8f * wave+nod*.44f, axis) * restChest;
+        chest.localRotation = Quaternion.AngleAxis(.8f * wave+nod*.44f, axis) * (HasMotion ? chest.localRotation : restChest);
         head.localRotation = Quaternion.AngleAxis(turn, head.parent.InverseTransformDirection(Vector3.up))
-            * Quaternion.AngleAxis((Identity == Role.Merchant ? 5f : 1.5f) - 1.3f * wave+nod, head.parent.InverseTransformDirection(transform.right)) * restHead;
+            * Quaternion.AngleAxis((Identity == Role.Merchant ? 5f : 1.5f) - 1.3f * wave+nod, head.parent.InverseTransformDirection(transform.right)) * (HasMotion ? head.localRotation : restHead);
     }
 }
+
+
+

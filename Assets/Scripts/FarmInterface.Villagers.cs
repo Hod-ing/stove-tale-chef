@@ -3,7 +3,7 @@ using Role = FarmVillager.Role;
 
 public sealed partial class FarmInterface
 {
-    FarmVillager[] villagers;
+    [SerializeField] FarmVillager[] villagers;
     FarmVillager speaker;
     bool trading;
     Transform Trader=>villagers[1].transform;
@@ -22,6 +22,10 @@ public sealed partial class FarmInterface
 
     void InstallVillagers()
     {
+        if(villagers!=null && villagers.Length==3){
+            foreach(var v in villagers)v.Listener=player.transform;
+            return;
+        }
         contactShade = new Material(Resources.Load<Shader>("Villagers/ContactShade"));
         FarmVillager Place(Role role, float x, float z, float yaw)
         {

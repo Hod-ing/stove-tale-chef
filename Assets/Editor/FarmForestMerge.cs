@@ -9,7 +9,6 @@ using UnityEngine.SceneManagement;
 public static class FarmForestMerge
 {
     const string Farm = "Assets/Scenes/HarvestFarm.unity";
-    const string Folder = "Assets/Scenery/HarvestFarm/";
     static readonly Vector3 ForestOffset = new Vector3(3,0,94.5f);
     static readonly Vector2[] RiverCourse = {
         new Vector2(-8,20),new Vector2(-2.6f,23),new Vector2(-1.9f,29),
@@ -50,7 +49,7 @@ public static class FarmForestMerge
         Debug.Log("Combined farm scene saved. Verified ground along the forest entrance.");
     }
 
-    static Material Mat(string name)=>AssetDatabase.LoadAssetAtPath<Material>(Folder+name+".mat");
+    static Material Mat(string name)=>AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/HarvestFarm/"+name+".mat");
 
     static void MakeConnection(Terrain terrain)
     {
@@ -95,7 +94,7 @@ public static class FarmForestMerge
         Ribbon(root,"Continuous flowing channel",0.80f,.051f,Mat("Running lake"));
         Ribbon(root,"Muddy river edge",1.04f,.020f,Mat("Garden soil"));
         Ribbon(root,"River gravel margin",1.20f,.006f,Mat("Dusty path"));
-        var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(Folder+"Faceted stone.asset");
+        var mesh=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Models/Scenery/HarvestFarm/Faceted stone.asset");
         for(int i=8;i<77;i+=3)
         {
             float t=i/80f;
@@ -158,7 +157,7 @@ public static class FarmForestMerge
         mesh.uv=vertices.Select(v=>new Vector2(v.x,v.z)).ToArray();
         mesh.RecalculateNormals();
         mesh.RecalculateTangents();
-        AssetDatabase.CreateAsset(mesh,Folder+name+".asset");
+        AssetDatabase.CreateAsset(mesh,"Assets/Models/Scenery/HarvestFarm/"+name+".asset");
         var surface=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
         surface.transform.SetParent(root,false);
         surface.GetComponent<MeshFilter>().sharedMesh=mesh;

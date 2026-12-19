@@ -102,9 +102,9 @@ public static class FarmFrontWoodland
     {
         var root=new GameObject("Southern woodland and rolling trail");
         var foliage=new List<Transform>();
-        var faceted=AssetDatabase.LoadAssetAtPath<Mesh>(AssetsPath+"Faceted stone.asset");
-        var pine=AssetDatabase.LoadAssetAtPath<Mesh>(AssetsPath+"Pine bough.asset");
-        Material Material(string key)=>AssetDatabase.LoadAssetAtPath<Material>(AssetsPath+key+".mat");
+        var faceted=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Models/Scenery/HarvestFarm/Faceted stone.asset");
+        var pine=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Models/Scenery/HarvestFarm/Pine bough.asset");
+        Material Material(string key)=>AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/HarvestFarm/"+key+".mat");
         var timber=Material("Honey oak");
         var leaf=Material("Orchard green");
         var gold=Material("Sunlit foliage");

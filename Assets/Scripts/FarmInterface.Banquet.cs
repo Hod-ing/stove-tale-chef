@@ -1,3 +1,6 @@
+using Cinemachine;
+using UnityEngine.Playables;
+using UnityEngine.Timeline;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,8 +10,11 @@ public sealed partial class FarmInterface
     readonly BistroGuest[] company=new BistroGuest[5];
     Vector3 beforeFeast;
     Quaternion feastRotation;
-    float film,dayTime,nextToast,lastToastStart;
-    int toastLine;
+    CinemachineBrain feastBrain;
+    bool brainWasEnabled;
+    CinemachineBrain.UpdateMethod formerUpdate;
+    PlayableDirector banquetDirector;
+    BanquetClip currentToast;
     Text subtitle;
 
     void BeginFeast()
@@ -17,7 +23,7 @@ public sealed partial class FarmInterface
         beforeFeast=player.transform.position;feastRotation=player.transform.rotation;
         var eye=player.eyes;
         cameraPos=eye.transform.localPosition;cameraLook=eye.transform.localRotation;savedFov=eye.fieldOfView;
-        dayTime=life.hour;life.hour=19.85f;SetWeather(true);life.hour=dayTime;
+        float dayTime=life.hour;life.hour=19.85f;SetWeather(true);life.hour=dayTime;
         market.gameObject.SetActive(false);
         cup.gameObject.SetActive(true);chefBand.gameObject.SetActive(true);
         player.MenusOpen=true;player.SetCursor();hud.gameObject.SetActive(false);
@@ -59,9 +65,41 @@ public sealed partial class FarmInterface
             guest.Seat=chair;guest.seated=1;guest.eating=true;
         }
         player.Relocate(feast.position+new Vector3(-2.38f,.013f,.15f),Quaternion.Euler(0,59,0));
-        film=nextToast=0;toastLine=0;TickFeast();
+        var rig=Instantiate(Resources.Load<GameObject>("Banquet/HarvestBanquetDirector"),feast);
+        banquetDirector=rig.GetComponent<PlayableDirector>();
+        feastBrain=eye.GetComponent<CinemachineBrain>();
+        brainWasEnabled=feastBrain && feastBrain.enabled;
+        if(!feastBrain)feastBrain=eye.gameObject.AddComponent<CinemachineBrain>();
+        formerUpdate=feastBrain.m_UpdateMethod;
+        feastBrain.m_UpdateMethod=CinemachineBrain.UpdateMethod.LateUpdate;
+        feastBrain.enabled=true;
+        foreach(var track in ((TimelineAsset)banquetDirector.playableAsset).GetOutputTracks())
+            banquetDirector.SetGenericBinding(track,track is CinemachineTrack ? (Object)feastBrain : this);
+        banquetDirector.stopped+=BanquetStopped;
+        banquetDirector.Play();
+        banquetDirector.Evaluate();
+        feastBrain.ManualUpdate();
     }
 
+    void BanquetStopped(PlayableDirector source)
+    {
+        if(source==banquetDirector)EndFeast();
+    }
+
+    internal void SampleBanquet(BanquetClip clip,float seconds)
+    {
+        if(!feast)return;
+        if(clip.cue!=BanquetClip.Cue.Shot)
+        {
+            if(currentToast==clip)return;
+            currentToast=clip;
+            var cue=VillageLine.Feast[(int)clip.cue-1];
+            int index=(int)cue.Actor;
+            subtitle.text=writers[index]+"    "+cue.Words;
+            PlayVoice(cue,company[index].GetComponent<FarmVillager>());
+            return;
+        }
+    }
     void Crown()
     {
         if(!playing || !Master || !chefBand)return;
@@ -76,32 +114,20 @@ public sealed partial class FarmInterface
         }
         chefBand.gameObject.SetActive(!framed);
     }
-    void TickFeast()
-    {
-        film+=Time.deltaTime;
-        if(Input.GetKeyDown(KeyCode.Escape)){EndFeast();return;}
-        float t=Mathf.SmoothStep(0,1,film/9);
-        var camera=player.eyes;
-        camera.fieldOfView=47;
-        var point=feast.position+Vector3.Lerp(new Vector3(2.87f,3.15f,5.67f),new Vector3(-2.54f,2.19f,4.67f),t);
-        // Settle on the empty seat when Aunt invites the chef to sit down.
-        float invite=toastLine==VillageLine.Feast.Length?
-            Mathf.SmoothStep(0,1,(film-lastToastStart)/3.1f):0;
-        camera.transform.position=Vector3.Lerp(point,feast.position+new Vector3(-1.47f,2.41f,3.65f),invite);
-        camera.transform.LookAt(Vector3.Lerp(feast.position+new Vector3(-.16f-t*.53f,.95f,0),
-            reservedSeat.position+new Vector3(-.24f,.79f,-.86f),invite));
-        if(film<nextToast)return;
-        if(toastLine>=VillageLine.Feast.Length){EndFeast();return;}
-        lastToastStart=film;
-        var cue=VillageLine.Feast[toastLine++];
-        int index=(int)cue.Actor;
-        subtitle.text=writers[index]+"    "+cue.Words;
-        PlayVoice(cue,company[index].GetComponent<FarmVillager>());
-        nextToast=film+Mathf.Max(4f,voice.clip?voice.clip.length+.42f:cue.Words.Length*.23f);
-    }
     void EndFeast()
     {
         if(!feast)return;
+        if(banquetDirector)
+        {
+            banquetDirector.stopped-=BanquetStopped;
+            if(banquetDirector.state==PlayState.Playing)banquetDirector.Stop();
+
+        }
+        banquetDirector=null;
+        feastBrain.enabled=brainWasEnabled;
+        feastBrain.m_UpdateMethod=formerUpdate;
+        feastBrain=null;
+        currentToast=null;
         StopVoice();
         Destroy(feast.gameObject);feast=reservedSeat=null;
         foreach(var local in villagers)local.gameObject.SetActive(true);
@@ -112,3 +138,6 @@ public sealed partial class FarmInterface
         Persist();Open("大厨授勋");
     }
 }
+
+
+

@@ -126,10 +126,9 @@ public static class HarvestFarmInterior
     static void AddSideWindows(Transform house)
     {
         var timber = house.Find("Left door jamb").GetComponent<Renderer>().sharedMaterial;
-        const string shared = "Assets/Scenery/HarvestFarm/";
-        var oak = AssetDatabase.LoadAssetAtPath<Material>(shared + "Honey oak.mat");
-        var iron = AssetDatabase.LoadAssetAtPath<Material>(shared + "Iron.mat");
-        var brass = AssetDatabase.LoadAssetAtPath<Material>("Assets/Scenery/FarmKitchen/Aged brass.mat");
+        var oak = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/HarvestFarm/Honey oak.mat");
+        var iron = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/HarvestFarm/Iron.mat");
+        var brass = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/FarmKitchen/Aged brass.mat");
         var decorative = house.Find("Side window frames");
         if (decorative != null) Object.DestroyImmediate(decorative.gameObject);
 

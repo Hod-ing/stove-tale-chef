@@ -9,6 +9,7 @@ public sealed class FarmDetail : MonoBehaviour
     readonly Dictionary<string,Mesh> forms=new Dictionary<string,Mesh>();
     readonly Dictionary<(Material,Finish),Material> palette=new Dictionary<(Material,Finish),Material>();
     Shader shader;
+    public GameObject cottageDecor, wellDecor;
 
     public static GameObject PlaceWell(GameObject well, Vector3 center, Transform parent)
     {
@@ -39,8 +40,8 @@ public sealed class FarmDetail : MonoBehaviour
         bool facade=cottage && gable;
         if(facade)
         {
-            var decor=Instantiate(cottage,transform,false);
-            decor.transform.position=gable.transform.position+new Vector3(0,-3.39f,-.33f);
+            var decor=cottageDecor ? cottageDecor : Instantiate(cottage,transform,false);
+            if(!cottageDecor) decor.transform.position=gable.transform.position+new Vector3(0,-3.39f,-.33f);
             var front=decor.GetComponentInChildren<MeshRenderer>();
             var paints=front.sharedMaterials;
             for(int i=0;i<paints.Length;i++)
@@ -57,7 +58,7 @@ public sealed class FarmDetail : MonoBehaviour
         if (water && well)
         {
             var center=water.transform.position;
-            var body=PlaceWell(well,center,transform);
+            var body=wellDecor ? wellDecor : PlaceWell(well,center,transform);
             var renderer=body.GetComponentInChildren<MeshRenderer>();
             var materials=renderer.sharedMaterials;
             for(int i=0;i<materials.Length;i++)
@@ -173,7 +174,8 @@ public sealed class FarmDetail : MonoBehaviour
                     }
                     break;
             }
-            if (shape!=null)
+            // Retain the UV2 layout of lightmapped roof boards and foundation.
+            if (shape!=null && (renderer.lightmapIndex<0 || renderer.lightmapIndex>=LightmapSettings.lightmaps.Length))
             {
                 part.sharedMesh=forms[shape];
                 if (shape=="Carrot") t.localRotation=Quaternion.identity;
@@ -246,3 +248,4 @@ public sealed class FarmDetail : MonoBehaviour
         foreach(var form in forms.Values) Destroy(form);
     }
 }
+

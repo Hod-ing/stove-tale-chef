@@ -8,7 +8,6 @@ using Random = UnityEngine.Random;
 public static class ForestValleyBuilder
 {
     const string Folder = "Assets/Scenery/ForestValley";
-    const string Shared = "Assets/Scenery/HarvestFarm/";
     static Transform group;
     static Mesh rock, fir;
     static Material grass, leaf, gold, wood, stone, dark, water, foam, amber;
@@ -22,8 +21,8 @@ public static class ForestValleyBuilder
     {
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         if(!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Scenery","ForestValley");
-        rock=AssetDatabase.LoadAssetAtPath<Mesh>(Shared+"Faceted stone.asset");
-        fir=AssetDatabase.LoadAssetAtPath<Mesh>(Shared+"Pine bough.asset");
+        rock=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Models/Scenery/HarvestFarm/Faceted stone.asset");
+        fir=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Models/Scenery/HarvestFarm/Pine bough.asset");
         grass=Mat("Meadow moss"); leaf=Mat("Orchard green"); gold=Mat("Sunlit foliage");
         wood=Mat("Honey oak"); stone=Mat("Warm limestone"); dark=Mat("Dark oak");
         water=Mat("Running lake"); foam=Mat("Water glints"); amber=Mat("Amber window");
@@ -43,7 +42,7 @@ public static class ForestValleyBuilder
         finally { Random.state=previous; }
     }
 
-    static Material Mat(string name)=>AssetDatabase.LoadAssetAtPath<Material>(Shared+name+".mat");
+    static Material Mat(string name)=>AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/HarvestFarm/"+name+".mat");
     static Vector3 V(float x,float y,float z)=>new Vector3(x,y,z);
     static void Group(string name)=>group=new GameObject(name).transform;
     static float R(float a,float b)=>Random.Range(a,b);
@@ -79,7 +78,7 @@ public static class ForestValleyBuilder
         for(int y=0;y<8;y++) for(int x=0;x<8;x++)
             tex.SetPixel(x,y,color*Mathf.Lerp(.91f,1.07f,Mathf.PerlinNoise(x*.42f+3,y*.44f+7)));
         tex.Apply();
-        AssetDatabase.CreateAsset(tex,Folder+"/"+name+" color.asset");
+        AssetDatabase.CreateAsset(tex,"Assets/Textures/ForestValley"+"/"+name+" color.asset");
         var layer=new TerrainLayer { diffuseTexture=tex,tileSize=new Vector2(5,5) };
         AssetDatabase.CreateAsset(layer,Folder+"/"+name+".terrainlayer");
         return layer;

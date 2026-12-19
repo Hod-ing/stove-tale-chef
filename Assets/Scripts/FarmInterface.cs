@@ -89,8 +89,10 @@ public sealed partial class FarmInterface : MonoBehaviour
     {
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "HarvestFarm") return;
         var walkthrough = FindObjectOfType<FarmhouseWalkthrough>();
-        if (!walkthrough || FindObjectOfType<FarmInterface>()) return;
-        var ui = new GameObject("Kitchen Story  Interface").AddComponent<FarmInterface>();
+        if (!walkthrough) return;
+        var ui=FindObjectOfType<FarmInterface>();
+        if(!ui) ui=new GameObject("Kitchen Story  Interface").AddComponent<FarmInterface>();
+        if(ui.player)return;
         ui.Initialize(walkthrough);
     }
 
@@ -121,11 +123,25 @@ public sealed partial class FarmInterface : MonoBehaviour
         InstallGarden();
         LocateKitchen();
         InstallVillagers();
-        InstallBench();
+        if(!restBench) InstallBench();
         InstallTrail();
-        BuildTerrace();
+        if(!sign) BuildTerrace();
+        else tables[3].gameObject.SetActive(false);
         ShowMenu();
     }
+
+    #if UNITY_EDITOR
+    public void PrepareSceneProps()
+    {
+        land=FindObjectOfType<Terrain>();
+        kitchen=GameObject.Find("Farmhouse interior")?.transform;
+        BuildTerrace();
+        tables[3].gameObject.SetActive(true);
+        InstallBench();
+        player=FindObjectOfType<FarmhouseWalkthrough>();
+        InstallVillagers();
+    }
+#endif
 
     void LoadStyle()
     {
@@ -152,11 +168,12 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Update()
     {
+        if(crossing)return;
         if(EventSystem.current && EventSystem.current.sendNavigationEvents)EventSystem.current.sendNavigationEvents=false;
         if(toast && toast.gameObject.activeSelf && Time.unscaledTime>=toastUntil)toast.gameObject.SetActive(false);
         UpdateVoice();
         UpdateSound();
-        if(feast){TickFeast();return;}
+        if(feast){if(Input.GetKeyDown(KeyCode.Escape))EndFeast();return;}
         EventTimer();
         if(lesson!=null) { UpdateLesson(); return; }
         if(playing && !modal && !restPanel && care==null && !ChoppingActive) TickVillage();
@@ -182,7 +199,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         {
             UpdateBelt();
             TickTrail();
-            if (CanApproachBoard) UpdateKitchenHint();
+            if (!valley && CanApproachBoard) UpdateKitchenHint();
         }
         if (mapMarker && playing)
         {
@@ -364,10 +381,16 @@ public sealed partial class FarmInterface : MonoBehaviour
             player.transform.SetPositionAndRotation(new Vector3(5.88f,.01f,-1.65f),Quaternion.identity);
             player.walker.enabled=true;
         }
+        bool resumeForest=resume && PlayerPrefs.GetInt(Save+"Valley")==1;
+        var savedPoint=player.transform.position;
+        if(resumeForest || savedPoint.z< -25.6f || savedPoint.y>100)
+            player.Relocate(FarmArrival,Quaternion.identity);
         CheckSpawn();
         player.MenusOpen=false;
         player.SetWalking(true);
         BuildHud();
+        if(resumeForest && ForestUnlocked){Travel(true,restore:savedPoint);return;}
+        if(resumeForest)Notice(ForestRequirement);
         Persist();
         if(!resume && slot!=DemoSlot)Notice("到厨房门口找萝卜婶，按 "+Controls.Name(FarmKey.Interact)+" 交谈");
     }
@@ -418,6 +441,7 @@ public sealed partial class FarmInterface : MonoBehaviour
         if (!playing) return;
         EnsureTools();
         PlayerPrefs.SetInt(Save+"Game",1);
+        PlayerPrefs.SetInt(Save+"Valley",valley?1:0);
         PlayerPrefs.SetInt(Save+"Coins",coins);
         PlayerPrefs.SetInt(Save+"Delivered",orders.Completed > 0 ? 1 : 0);
         PlayerPrefs.SetString(Save+"Summary",$"第 {life.day} 天  {Level} 级  {coins} 金币  {life.restaurant}");
@@ -487,7 +511,7 @@ public sealed partial class FarmInterface : MonoBehaviour
                 }
                 Action(card,"操作说明",0,-214,265,40,()=>Open("操作说明"));
                 Action(card,"设置",0,-73,265,48,()=>Open("设置"));
-                Action(card,"返回主菜单",0,-149,265,50,()=>Confirm("确定返回主菜单吗？",()=>{Persist();ShowMenu();}));
+                Action(card,"返回主菜单",0,-149,265,50,()=>Confirm("确定返回主菜单吗？",()=>{if(valley)Travel(false,menuReturn:true);else {Persist();ShowMenu();}}));
                 break;
             case "课堂演示": DemoPage(card);break;
             case "回到小屋": Homecoming(card);break;
@@ -693,9 +717,10 @@ public sealed partial class FarmInterface : MonoBehaviour
     void OnDestroy()
     {
         if (bell) Destroy(bell);
-        if(atlas)Destroy(atlas);
+        
         foreach(var texture in modelsUI.Values)if(texture){texture.Release();Destroy(texture);}
-        if (contactShade) Destroy(contactShade);
+        if (contactShade && Application.isPlaying) Destroy(contactShade);
         if(Application.isPlaying) Time.timeScale=1;
     }
 }
+

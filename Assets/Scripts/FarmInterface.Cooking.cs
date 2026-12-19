@@ -63,7 +63,7 @@ public sealed partial class FarmInterface
         if (orders.Dishes(recipe) > 0) return "去右窗交付  E";
         if (orders.CanCook(recipe)) return "去灶台开锅  E";
         if (recipe==KitchenOrders.Custard) return counts[KitchenOrders.Egg]==0?"东边鸡舍  取蛋":"西边草场  挤奶";
-        if (recipe==KitchenOrders.Stew) return orders.Available(KitchenOrders.Mushroom)==0?"南边林道  采菇":"深林  寻找野猪";
+        if (recipe==KitchenOrders.Stew) return orders.Available(KitchenOrders.Mushroom)==0?"南路古书  入林采菇":"深林  寻找野猪";
         int ingredient = orders.Prepared(KitchenOrders.Carrot) < recipe.Carrots ? KitchenOrders.Carrot :
             orders.Prepared(KitchenOrders.Fish) < recipe.FishFillets ? KitchenOrders.Fish : KitchenOrders.Salt;
         if (ingredient == KitchenOrders.Salt) return AidItem==ingredient ? "找铜扣领盐  E" : "找铜扣买盐  E";
@@ -128,7 +128,7 @@ public sealed partial class FarmInterface
         bool ready = orders.CanCook(recipe);
         bool near = At(cookpot);
         string advice = ready ? "按住左键或空格升温，松开降温。\n保持在绿区，听到提示后出锅。"
-            : recipe == KitchenOrders.Stew ? "沿南路采蘑菇，往深林寻找野猪。\n按住右键瞄准，左键发射果核弹。"
+            : recipe == KitchenOrders.Stew ? "南路古书进入林谷，采菇、修桥找野猪。\n按住右键瞄准，左键发射果核弹。"
             : recipe == KitchenOrders.FriedEgg ? "东边鸡舍按 E 喂鸡，到草窝收蛋。\n盐可在杂货店购买。"
             : recipe == KitchenOrders.Custard ? "按 E 喂鸡和奶牛，等它们吃饱。\n到鸡窝收蛋，在奶牛身侧挤奶。"
             : recipe == KitchenOrders.PumpkinSoup ? "菜地收南瓜，西边草场按 E 喂牛。\n待奶牛准备好，在它身侧按 E 挤奶。"

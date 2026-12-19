@@ -23,7 +23,7 @@ public sealed partial class FarmInterface
     Text aimHint;
     bool aiming;
     internal bool Aiming => aiming;
-    internal bool InDeepWoods => Level>=4 && player.transform.position.z< -34;
+    internal bool InDeepWoods => valley && Level>=4 && player.transform.position.z< -34;
     readonly List<Seed> seeds=new List<Seed>();
     sealed class Seed
     {
@@ -57,11 +57,11 @@ public sealed partial class FarmInterface
     internal Vector3 LimitMotion(Vector3 start,Vector3 motion)
     {
         Vector3 end=start+motion;
-        Vector3 result=Allowed(end,Level);
+        Vector3 result=WorldLimit(end,start);
         if ((end-result).sqrMagnitude>.000001f && Time.unscaledTime>boundaryHint)
         {
             boundaryHint=Time.unscaledTime+2.4f;
-            Notice(Level==1 && end.x>YardEast?"沿井边可以通行。交付盐炒萝卜升到 2 级后可进鸡舍。":
+            Notice(valley ? (!life.bridge?"在河岸路牌处修桥，沿桥过河":Level<4?"升至 4 级后开放深林":"请沿木桥过河") : end.z< -20?(ForestUnlocked?"到南路古书旁进入林谷":ForestRequirement):Level==1 && end.x>YardEast?"沿井边可以通行。交付盐炒萝卜升到 2 级后可进鸡舍。":
                 Level==1?"先完成第一单，升到 2 级就能去鱼塘和牧场。":
                 end.z<-18.6f && Level==2?"交付清汤鱼升到 3 级  开放南林":
                 end.z<-34 && Level==3?"交付鲜奶蒸蛋升到 4 级  开放深林":"已到可通行区域边缘");
@@ -78,17 +78,17 @@ public sealed partial class FarmInterface
         // height, heading and jump state when correcting that last bit of drift.
         Vector3 p=player.transform.position;
         if(NeedsRecovery(p)){CheckSpawn();return;}
-        Vector3 edge=Allowed(p,Level);
+        Vector3 edge=WorldLimit(p,start);
         if((p-edge).sqrMagnitude<.000001f)return;
         player.walker.Move(edge-p);
         p=player.transform.position;
-        if((Allowed(p,Level)-p).sqrMagnitude<.000001f)return;
+        if((WorldLimit(p,start)-p).sqrMagnitude<.000001f)return;
 
         // A collider occupies the projected point. Return only to the last
         // legal horizontal position, never to the door for an ordinary bump.
         start.y=p.y;
         player.walker.enabled=false;
-        player.transform.position=Allowed(start,Level);
+        player.transform.position=WorldLimit(start,start);
         player.walker.enabled=true;
     }
 
@@ -97,7 +97,7 @@ public sealed partial class FarmInterface
         Vector3 p=player.transform.position;
         if(NeedsRecovery(p))
             p=new Vector3(5.88f,.01f,-1.65f);
-        player.Relocate(Allowed(p,Level),player.transform.rotation);
+        player.Relocate(WorldLimit(p,p),player.transform.rotation);
     }
 
     void InstallTrail()
@@ -112,31 +112,6 @@ public sealed partial class FarmInterface
 
         land=FindObjectOfType<Terrain>();
         if (!land) return;
-        void Place(float z,float side,bool treasure)
-        {
-            float x=2+5*Mathf.Sin((z+18)*.084f)+side;
-            Vector3 point=new Vector3(x,0,z);
-            point.y=land.SampleHeight(point)+land.transform.position.y;
-            var item=new Find {number=finds.Count,root=PastureVisit.Prop(treasure?"TrailChest":"Porcini",transform)};
-            item.root.SetPositionAndRotation(point,Quaternion.Euler(0,180+side*17,0));
-            if(treasure)
-            {
-                item.lid=PastureVisit.Prop("ChestTop",item.root);
-                item.lid.localPosition=new Vector3(0,.435f,.275f);
-                var wall=item.root.gameObject.AddComponent<BoxCollider>();
-                wall.size=new Vector3(.88f,.68f,.56f);
-                wall.center=Vector3.up*.345f;
-            }
-            finds.Add(item);
-        }
-        Place(-21.5f,.93f,false);
-        Place(-24.6f,-1.2f,true);
-        Place(-27.8f,1.05f,false);
-        Place(-31.2f,-.95f,false);
-        Place(-38.6f,1.37f,false);
-        Place(-46,-1.21f,true);
-        Place(-53.8f,.8f,false);
-        Place(-59,1.34f,true);
         caster=PastureVisit.Prop("AcornCaster",transform);
         var rig=player.chef.GetComponentInChildren<Animator>();
         avatar=rig.GetComponent<PlayerAnim>();
@@ -158,6 +133,7 @@ public sealed partial class FarmInterface
     bool Opened(Find f) => (opened & (1<<f.number))!=0;
     void LoadTrail(bool resume)
     {
+        if(!resume) for(int i=0;i<8;i++)PlayerPrefs.DeleteKey(Save+"Patch"+i);
         opened=resume?PlayerPrefs.GetInt(Save+"Chests"):0;
         trailXP=resume?PlayerPrefs.GetInt(Save+"TrailXP"):0;
         respawn=resume?Mathf.Clamp(PlayerPrefs.GetFloat(Save+"Boar"),0,32):0;
@@ -170,8 +146,6 @@ public sealed partial class FarmInterface
                 f.root.gameObject.SetActive(f.cooldown<=0);
             }
         }
-        foreach(var a in FindObjectsOfType<PastureAnimal>(true))
-            if(a.Kind==FarmWildlife.Species.Boar) boar=a;
         if (boar) { boar.Hunting=false; boar.gameObject.SetActive(Level>=4 && respawn<=0); }
         strikeDelay=1;
         EndAim();
@@ -188,7 +162,7 @@ public sealed partial class FarmInterface
 
     void Gather(Find f)
     {
-        if(Level<3 || !f.root.gameObject.activeSelf || Opened(f)) return;
+        if(!valley || !f.root.gameObject.activeSelf || Opened(f)) return;
         if(f.Treasure)
         {
             life.clues++;
@@ -226,7 +200,7 @@ public sealed partial class FarmInterface
                 if(f.cooldown==0) f.root.gameObject.SetActive(true);
                 continue;
             }
-            if(Level>=3 && (Level>=4 || f.root.position.z>=-34) && Vector3.Distance(pos,f.root.position)<1.85f)
+            if(valley && (Level>=4 || f.root.position.z>=-34) && Vector3.Distance(pos,f.root.position)<1.85f)
                 Offer(f.root.position,f.Treasure?"打开林间宝箱":"采集林地蘑菇  体力 −"+GatherCost,()=>Gather(f));
         }
         if(!boar) return;

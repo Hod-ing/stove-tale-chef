@@ -61,7 +61,7 @@ public static class HarvestFarmBuilder
 
     static Material M(string title, string hex, float glow=0)
     {
-        string path = Folder+"/"+title+".mat";
+        string path = "Assets/Materials/HarvestFarm/"+title+".mat";
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material == null)
         {
@@ -101,7 +101,7 @@ public static class HarvestFarmBuilder
         for(int i=0;i<indices.Length;i++) indices[i]=i;
         mesh.triangles=indices;
         mesh.RecalculateNormals();
-        string path=Folder+"/"+title+".asset";
+        string path="Assets/Models/Scenery/HarvestFarm/"+title+".asset";
         var existing=AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if(existing==null) { AssetDatabase.CreateAsset(mesh,path); return mesh; }
         EditorUtility.CopySerialized(mesh,existing);
@@ -313,7 +313,7 @@ public static class HarvestFarmBuilder
 
     static Mesh GableMesh()
     {
-        const string path = Folder + "/Plaster gable.asset";
+        const string path = "Assets/Models/Scenery/HarvestFarm/Plaster gable.asset";
         var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         bool create = mesh == null;
         if (create) mesh = new Mesh { name = "Plaster gable" };

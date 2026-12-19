@@ -33,7 +33,7 @@ public static class KitchenCuttingSetup
         var dark=Mat("Dark oak");
         var stone=Mat("Warm limestone");
         var iron=Mat("Iron");
-        var brass=AssetDatabase.LoadAssetAtPath<Material>("Assets/Scenery/FarmKitchen/Aged brass.mat");
+        var brass=AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/FarmKitchen/Aged brass.mat");
         var water=Mat("Lake turquoise");
         var details=Point(station,"Detailed prep counter",work,Quaternion.identity);
         const float xHalf=.225f,zHalf=.285f;
@@ -106,7 +106,7 @@ public static class KitchenCuttingSetup
         Debug.Log($"Prep area verified: left sink {sink.position}; right board {work}; stance {stance.position}.");
     }
 
-    static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>("Assets/Scenery/HarvestFarm/"+name+".mat");
+    static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/HarvestFarm/"+name+".mat");
 
     static Transform Disc(Transform parent,string title,Vector3 pos,float radius,float height,Material mat)
     {
@@ -184,8 +184,8 @@ public static class KitchenCuttingSetup
         serialized.ApplyModifiedPropertiesWithoutUndo();
 
         var sink=Point(station.transform,"Prep sink",work+new Vector3(-.02f,-.025f,.90f),Quaternion.identity);
-        var edge=AssetDatabase.LoadAssetAtPath<Material>("Assets/Scenery/HarvestFarm/Warm limestone.mat");
-        var water=AssetDatabase.LoadAssetAtPath<Material>("Assets/Scenery/HarvestFarm/Lake turquoise.mat");
+        var edge=AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/HarvestFarm/Warm limestone.mat");
+        var water=AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/HarvestFarm/Lake turquoise.mat");
         Block(sink,"Inset water basin",new Vector3(0,-.035f,0),new Vector3(.41f,.034f,.47f),water);
         foreach(int side in new[]{-1,1})
         {

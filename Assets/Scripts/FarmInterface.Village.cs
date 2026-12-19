@@ -111,21 +111,25 @@ public sealed partial class FarmInterface
             var line=Plate(map,"标线",Middle,v.x+delta.x*.5f,v.y+delta.y*.5f,delta.magnitude,2,Pine);
             line.localEulerAngles=Vector3.forward*Vector2.SignedAngle(Vector2.right,delta);
             Diamond(map,v.x,v.y,11,Pine);Diamond(map,v.x,v.y,6,Gold);
-            bool allowed=level<=Level;
-            Action(map,allowed?title:title+" "+level+"级",x,y,102,36,()=>{
+            bool allowed=level<=Level && (obj!=archive || ForestUnlocked);
+            Action(map,level<=Level?title:title+" "+level+"级",x,y,102,36,()=>{
                 waypoint=obj;waypointName=title;Back();
             },allowed?Cream:Paper).interactable=allowed;
         }
-        Pin("栈桥",villagers[2].transform,2,-153,163);Pin("厨房",restBench,1,43,170);
-        Pin("牛场",pasture.Manger,2,-168,46);Pin("鸡舍",pasture.Nest,2,174,52);
-        Pin("餐厅",sign,2,72,49);Pin("手记",archive,3,-72,4);
-        Pin("木桥",bridgeEnd,3,57,-56);Pin(life.legacy?"矿洞":"遗迹",scroll,4,-125,-131);
+        if(valley){
+            Pin("返回农场",valley.gate,1,-72,4);
+            Pin("木桥",bridgeEnd,1,57,-56);Pin(life.legacy?"矿洞":"遗迹",scroll,4,-125,-131);
+        }else{
+            Pin("栈桥",villagers[2].transform,2,-153,163);Pin("厨房",restBench,1,43,170);
+            Pin("牛场",pasture.Manger,2,-168,46);Pin("鸡舍",pasture.Nest,2,174,52);
+            Pin("餐厅",sign,2,72,49);Pin(Level>=4 && !ForestUnlocked?"接山菌炖肉":"林谷入口",archive,4,-72,4);
+        }
         var mark=MapPoint(player.transform.position);
         Surface(map,"你在这里",Middle,mark.x,mark.y,17,17,Amber,9,3,3,Cream);
         Heading(card,"青篱村",26,Ink,242,154,196,46);
         Label(card,"上北下南  红点是你\n点击地名开启指路\n"+(waypoint?"前往"+waypointName:"金色菱形为地标"),17,Wood,242,73,201,114);
         Action(card,"储藏室",242,-21,168,45,()=>Open("储藏室")).interactable=Near(cupboard);
-        Action(card,"林中手记",242,-80,168,45,()=>Open("林中手记")).interactable=Level>=3;
+        Action(card,"林中手记",242,-80,168,45,()=>Open("林中手记")).interactable=valley || Level>=3;
         Action(card,"清除指路",242,-141,168,45,()=>{waypoint=null;Back();});
     }
     void FollowRoute()

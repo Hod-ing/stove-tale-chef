@@ -49,7 +49,7 @@ public sealed partial class FarmInterface
         Label(card,area,21,Wood,145,24,364,41);
         Label(card,"到跟前按 "+Controls.Name(FarmKey.Interact)+"，听听要做什么。",18,Ink,145,-25,386,42);
         Action(card,"带我去找"+npc.name,145,-98,260,56,()=>{
-            waypoint=npc.transform;waypointName=npc.name;Back();
+            GuideTo(npc.transform);
         },Green);
         Journey(card);
     }
@@ -60,3 +60,4 @@ public sealed partial class FarmInterface
         Label(card,$"厨师 {Level} 级        主线委托 {done} / 10        "+hint,17,Wood,0,-209,723,32);
     }
 }
+

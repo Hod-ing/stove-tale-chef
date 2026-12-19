@@ -66,12 +66,12 @@ public sealed class FarmSceneUi : MonoBehaviour
         canvas.renderMode=RenderMode.WorldSpace;
         canvas.enabled=true;
         var root=(RectTransform)transform;
-        root.SetPositionAndRotation(new Vector3(84,7,-8),Quaternion.identity);
+        root.SetPositionAndRotation(new Vector3(0,180,-180),Quaternion.identity);
         root.localScale=Vector3.one*.008f;
-        root.sizeDelta=new Vector2(1440,900);
-        PlacePreview(Module,-1510);
+        root.sizeDelta=new Vector2(4600,900);
+        PlacePreview(Module,-1580);
         PlacePreview(MainMenu,0);
-        PlacePreview(Hud,1510);
+        PlacePreview(Hud,1580);
     }
 
     static void PlacePreview(RectTransform page,float x)
@@ -91,4 +91,5 @@ public sealed class FarmSceneUi : MonoBehaviour
         Module.gameObject.SetActive(page==Module);
     }
 }
+
 

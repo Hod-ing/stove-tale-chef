@@ -8,7 +8,7 @@ using Ticket=VillageLife.Ticket;
 public sealed partial class FarmInterface
 {
     VillageLife life;
-    readonly Transform[] tables=new Transform[4], meals=new Transform[4];
+    [SerializeField] Transform[] tables=new Transform[4], meals=new Transform[4];
     readonly BistroGuest[] guests=new BistroGuest[4];
     readonly RectTransform[] bubbles=new RectTransform[4];
     readonly Text[] captions=new Text[4];
@@ -17,7 +17,7 @@ public sealed partial class FarmInterface
     static readonly int[] favourites={1,3,5,2,0,3};
     static readonly KitchenOrders.Recipe[] classics={KitchenOrders.StirFry,KitchenOrders.Soup,
         KitchenOrders.FriedEgg,KitchenOrders.Custard,KitchenOrders.PumpkinSoup,KitchenOrders.Stew};
-    Transform sign,tray;
+    [SerializeField] Transform sign,tray;
     int serving=-1,focusTable;
     Text sessionText;
     float arrival;

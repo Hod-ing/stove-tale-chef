@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public sealed class FarmhouseWalkthrough : MonoBehaviour
+public sealed partial class FarmhouseWalkthrough : MonoBehaviour
 {
     public Camera overview;
     public Camera eyes;
@@ -68,6 +68,7 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
 
     public void Relocate(Vector3 point, Quaternion facing)
     {
+        if(destination)StopRoute();
         walker.enabled=false;
         transform.SetPositionAndRotation(point,facing);
         walker.enabled=true;
@@ -80,12 +81,14 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
 
     void Update()
     {
+        if(destination && MenusOpen)StopRoute();
         if (MenusOpen || (World && World.InputBlocked)) return;
         var keys=World?World.Controls:fallback;
-        if (!Jumping && keys.Down(FarmKey.View))
+        if ((!World || !World.InValley) && !Jumping && keys.Down(FarmKey.View))
         {
             SetWalking(!walking);
         }
+        if(FollowRoute(keys.Direction))return;
         if (!walking) return;
 
         float sensitivity=World?World.Sensitivity:2.5f;
@@ -141,7 +144,7 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
         var p=transform.position;
         bool inside=p.x>.62f && p.x<8.18f && p.z>1.22f && p.z<6.18f && p.y>.32f;
         indoors=Mathf.MoveTowards(indoors,inside?1:0,Time.deltaTime*4);
-        float offset=World && World.InDeepWoods ? (World.Aiming?.74f:.59f) : p.z< -10.3f && p.z> -16 && p.x>2 && p.x<12.5f ? .91f : indoors*.74f;
+        float offset=World && World.InValley ? (World.Aiming?.74f:.76f) : p.z< -10.3f && p.z> -16 && p.x>2 && p.x<12.5f ? .91f : indoors*.74f;
         shoulder=Mathf.MoveTowards(shoulder,offset,Time.deltaTime*4);
         eyes.transform.localRotation=Quaternion.Euler(Mathf.Clamp(pitch+indoors*16+shoulder*12,-75,75),0,0);
         duck=Mathf.MoveTowards(duck,Sneaking?1:0,Time.deltaTime*5);
@@ -189,10 +192,16 @@ public sealed class FarmhouseWalkthrough : MonoBehaviour
 
     void OnDisable()
     {
+
         if (!walking) return;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
 }
+
+
+
+
+
 
 

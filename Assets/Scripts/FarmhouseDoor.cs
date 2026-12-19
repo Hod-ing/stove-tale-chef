@@ -13,6 +13,7 @@ public sealed class FarmhouseDoor : MonoBehaviour
         closed = body.rotation;
     }
 
+    internal void OpenForGuide()=>open=true;
     public void Toggle() => open = !open;
 
     void FixedUpdate()
@@ -21,3 +22,4 @@ public sealed class FarmhouseDoor : MonoBehaviour
         body.MoveRotation(Quaternion.RotateTowards(body.rotation, destination, 150 * Time.fixedDeltaTime));
     }
 }
+

@@ -8,8 +8,7 @@ using Object = UnityEngine.Object;
 
 public static class HarvestLandscapeUpdate
 {
-    const string AssetsPath = "Assets/Scenery/HarvestFarm/";
-    static Material Existing(string name) => AssetDatabase.LoadAssetAtPath<Material>(AssetsPath + name + ".mat");
+    static Material Existing(string name) => AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/HarvestFarm/" + name + ".mat");
 
     public static void Apply()
     {
@@ -54,7 +53,7 @@ public static class HarvestLandscapeUpdate
         var mat = new Material(shader);
         mat.color = color;
         mat.SetVector("_Flow", flow);
-        AssetDatabase.CreateAsset(mat, AssetsPath + name + ".mat");
+        AssetDatabase.CreateAsset(mat, "Assets/Materials/HarvestFarm/" + name + ".mat");
         return mat;
     }
 
@@ -96,7 +95,7 @@ public static class HarvestLandscapeUpdate
             rock.transform.SetParent(dock,false);
             rock.transform.position=p;
             rock.transform.localScale=new Vector3(.54f,.06f,.36f);
-            rock.GetComponent<MeshFilter>().sharedMesh=AssetDatabase.LoadAssetAtPath<Mesh>(AssetsPath+"Faceted stone.asset");
+            rock.GetComponent<MeshFilter>().sharedMesh=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Models/Scenery/HarvestFarm/Faceted stone.asset");
             rock.GetComponent<MeshRenderer>().sharedMaterial=Existing("Warm limestone");
         }
     }
@@ -136,7 +135,7 @@ public static class HarvestLandscapeUpdate
         var mesh=new Mesh {name="Eroded ridge terrain",vertices=vertices,subMeshCount=4};
         for(int i=0;i<4;i++) mesh.SetTriangles(indices[i],i);
         mesh.RecalculateNormals();
-        AssetDatabase.CreateAsset(mesh,AssetsPath+"Eroded ridge terrain.asset");
+        AssetDatabase.CreateAsset(mesh,"Assets/Models/Scenery/HarvestFarm/Eroded ridge terrain.asset");
         var terrain=new GameObject("Continuous mountain ridge",typeof(MeshFilter),typeof(MeshRenderer));
         terrain.transform.SetParent(parent,false);
         terrain.GetComponent<MeshFilter>().sharedMesh=mesh;

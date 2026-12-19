@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 
 public sealed class FarmAtmosphere : MonoBehaviour
 {
+    bool configured;
     Mesh vapour;
     Material skyMaterial;
 
@@ -18,14 +19,20 @@ public sealed class FarmAtmosphere : MonoBehaviour
 
     static void Install(Scene scene,LoadSceneMode mode)
     {
-        if(scene.name!="HarvestFarm" || scene.GetRootGameObjects().Any(r=>r.GetComponent<FarmAtmosphere>())) return;
+        if(scene.name!="HarvestFarm") return;
+        var host=scene.GetRootGameObjects().Select(r=>r.GetComponent<FarmAtmosphere>()).FirstOrDefault(h=>h);
+        if(!host){
+            var root=new GameObject("Farm atmosphere motion");
+            SceneManager.MoveGameObjectToScene(root,scene);
+            host=root.AddComponent<FarmAtmosphere>();
+        }
+        if(host.configured)return;
+        host.configured=true;
         var props=scene.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<Transform>()).ToArray();
         var clouds=props.Where(t=>t.name=="Cloud").ToArray();
         var smoke=props.Where(t=>t.name=="Chimney smoke").OrderBy(t=>t.position.y).ToArray();
 
-        var host=new GameObject("Farm atmosphere motion");
-        SceneManager.MoveGameObjectToScene(host,scene);
-        host.AddComponent<FarmAtmosphere>().Configure(clouds,smoke);
+        host.Configure(clouds,smoke);
     }
 
     void Configure(Transform[] cloudPieces,Transform[] smokePuffs)
@@ -37,12 +44,17 @@ public sealed class FarmAtmosphere : MonoBehaviour
             sun.intensity = .68f;
             sun.color = new Color(1f, .91f, .79f);
         }
-        gameObject.AddComponent<FarmDetail>().Dress();
+        (GetComponent<FarmDetail>() ?? gameObject.AddComponent<FarmDetail>()).Dress();
         var walker=FindObjectOfType<FarmhouseWalkthrough>();
-        if (walker) gameObject.AddComponent<FarmWildlife>().Populate(FindObjectOfType<Terrain>(),walker.transform);
+        if (walker) (GetComponent<FarmWildlife>() ?? gameObject.AddComponent<FarmWildlife>()).Populate(FindObjectOfType<Terrain>(),walker.transform);
         RenderSettings.fogStartDistance=16;
         RenderSettings.fogEndDistance=88;
         RenderSettings.fogColor=new Color(.71f,.801f,.822f);
+        if(!GetComponent<MeshFilter>()) BuildSky(cloudPieces,smokePuffs);
+    }
+
+    public void BuildSky(Transform[] cloudPieces, Transform[] smokePuffs)
+    {
         var shader=Resources.Load<Shader>("FarmSky");
         if (!shader || !shader.isSupported || cloudPieces.Length+smokePuffs.Length==0) return;
 
@@ -95,6 +107,7 @@ public sealed class FarmAtmosphere : MonoBehaviour
 
     void OnDestroy()
     {
+        if(!Application.isPlaying)return;
         if(vapour) Destroy(vapour);
         if(skyMaterial) Destroy(skyMaterial);
     }

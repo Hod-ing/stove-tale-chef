@@ -11,6 +11,7 @@ public sealed partial class FarmInterface
     // Draw once in the same coordinate space as the pins, the player and the HUD.
     Texture2D Atlas()
     {
+        if(!atlas) atlas=Resources.Load<Texture2D>("FarmMap/Village");
         if(atlas)return atlas;
         const int w=960,h=800;
         atlas=new Texture2D(w,h,TextureFormat.RGBA32,true){name="青篱村图",wrapMode=TextureWrapMode.Clamp};
@@ -67,7 +68,7 @@ public sealed partial class FarmInterface
             Path(x-11,y+7,x+11,y+7,6,Amber);
             Path(x,y-7,x,y,3,Wood);
         }
-        atlas.SetPixels32(pixels);atlas.Apply(true,true);
+        atlas.SetPixels32(pixels);atlas.Apply(true,Application.isPlaying);
         return atlas;
     }
     RectTransform Landscape(Transform panel)
@@ -99,3 +100,4 @@ public sealed partial class FarmInterface
         if(waypoint)goalMark.anchoredPosition=Vector2.ClampMagnitude((MapPoint(waypoint.position)-center)*.79f,44);
     }
 }
+

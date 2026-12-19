@@ -17,7 +17,7 @@ public static class VillagerChecks
             foreach (FarmVillager.Role role in Enum.GetValues(typeof(FarmVillager.Role)))
                 CheckModel(role, preview);
             CheckWell(preview);
-            var importer=AssetImporter.GetAtPath("Assets/chef/Walking.fbx") as ModelImporter;
+            var importer=AssetImporter.GetAtPath("Assets/Models/Characters/Chef/Walking.fbx") as ModelImporter;
             if (!importer || importer.clipAnimations.Length==0 ||
                 Array.Exists(importer.clipAnimations, c => c.lockRootPositionXZ))
                 throw new InvalidOperationException("行走动画不可将水平位移烘焙到髋部。");

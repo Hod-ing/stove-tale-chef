@@ -14,6 +14,7 @@ public sealed class BistroGuest : MonoBehaviour
     public bool eating;
     public Transform Seat;
     float phase;
+    FarmVillager villager;
     void Awake()
     {
         foreach(var t in GetComponentsInChildren<Transform>(true))
@@ -21,6 +22,7 @@ public sealed class BistroGuest : MonoBehaviour
             bones[t.name]=t;
             rest[t]=t.localRotation;
         }
+        villager=GetComponent<FarmVillager>();
         mesh=transform.GetChild(0);
         start=mesh.localPosition;
     }
@@ -34,11 +36,13 @@ public sealed class BistroGuest : MonoBehaviour
     void LateUpdate()
     {
         if(!mesh)return;
+        if(villager && villager.HasMotion && seated<=0){mesh.localPosition=start;return;}
         phase+=Time.deltaTime*7.1f;
         float bite=eating?Mathf.Pow(.5f-.5f*Mathf.Cos(phase*.37f),2):0;
         mesh.localPosition=start+Vector3.up*(.032f*walking*Mathf.Abs(Mathf.Cos(phase)));
         if(bones.TryGetValue("LeftUpLeg",out var hip))
             mesh.position+=Vector3.up*(transform.position.y+.54f+Mathf.Max(0,1-transform.localScale.y)*1.6f-hip.position.y)*seated;
+        if(villager && villager.HasMotion)return;
         for(int i=0;i<2;i++)
         {
             string s=i==0?"Left":"Right";
@@ -53,3 +57,4 @@ public sealed class BistroGuest : MonoBehaviour
         }
     }
 }
+

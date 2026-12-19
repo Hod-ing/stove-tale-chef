@@ -18,6 +18,7 @@ sealed class AnimalPose
     readonly float size, rhythm, seed;
     static readonly int Blink=Shader.PropertyToID("_Blink");
     static readonly int Tint=Shader.PropertyToID("_Color");
+    public bool Animated;
     public float Strength,Turning;
     bool Bird => kind==Species.Hen;
 
@@ -109,6 +110,14 @@ sealed class AnimalPose
         float look=glance+scan*(Bird?10:5.5f)*(1-alert)+Mathf.Clamp(Turning*.12f,-11,11);
         Rotate("Neck",dip*(Bird?34:19)+forage+1.67f*bob-6*alert,look*.54f);
         Rotate("Neck1",dip*(Bird?12:8),look*.27f);
+        if(!Animated) ApplyDetails(dip,breath,forage,look,scan,wave,t,swish,alert);
+        foreach(var leg in legs) leg.Step(dt,gait,Strength);
+        coat.SetFloat(Blink,blink);
+        skin.SetPropertyBlock(coat);
+    }
+
+    void ApplyDetails(float dip,float breath,float forage,float look,float scan,float wave,float t,float swish,float alert)
+    {
         head.rotation=root.rotation*Quaternion.Euler(5*dip-1.2f*breath+forage,look*.19f,2.47f*scan-1.77f*wave)
             *Quaternion.Inverse(root.rotation)*head.rotation;
         Rotate("Jaw",dip*(2+2*Mathf.Sin(t*8)));
@@ -129,9 +138,6 @@ sealed class AnimalPose
             Rotate("Tail2",2*breath,11*flick);
             Rotate("Tail3",0,9*Mathf.Sin(t*9.55f-.64f)*swish);
         }
-        foreach(var leg in legs) leg.Step(dt,gait,Strength);
-        coat.SetFloat(Blink,blink);
-        skin.SetPropertyBlock(coat);
     }
 
     // A planted hoof keeps a world-space target through turns. During swing, the

@@ -6,7 +6,7 @@ public sealed class FarmUiSpriteImporter : AssetPostprocessor
 {
     void OnPreprocessTexture()
     {
-        if (!assetPath.StartsWith("Assets/Resources/FarmUiSkin/")) return;
+        if (!assetPath.StartsWith("Assets/Textures/Resources/FarmUiSkin/")) return;
         var importer = (TextureImporter)assetImporter;
         importer.textureType = TextureImporterType.Sprite;
         var name = Path.GetFileNameWithoutExtension(assetPath);

@@ -36,12 +36,15 @@ public sealed class PastureAnimal : MonoBehaviour
 
     Terrain terrain;
     AnimalPose pose;
+    Animator motion;
+    static readonly int Activity = Animator.StringToHash("Activity");
     System.Random dice;
     Vector2 center, radius, position, goal, forward;
     float size, clearance, speedLimit, yaw, dwell, time, untilNextTrip, blinkIn;
     float curiosity, feedIn, feedTime, gait, glance, alertTime, responseDelay, calmTime;
     Vector2 lastGuest;
     bool going;
+    bool GrazingPet => Bird || Kind==Species.Cow;
     bool Bird => Kind==Species.Hen;
     bool Wild => Kind==Species.Boar;
     float Range(float a,float b) => Mathf.Lerp(a,b,(float)dice.NextDouble());
@@ -79,6 +82,12 @@ public sealed class PastureAnimal : MonoBehaviour
         hull.height=size*(Bird?1.32f:1.69f);
         hull.center=Vector3.up*(size*(Wild?.56f:.73f));
         SetGroundPose();
+        motion=GetComponent<Animator>();
+        if(!motion) motion=gameObject.AddComponent<Animator>();
+        if(!motion.runtimeAnimatorController)
+            motion.runtimeAnimatorController=Resources.Load<RuntimeAnimatorController>("AnimalMotion/"+kind+"/"+kind);
+        motion.applyRootMotion=false;
+        motion.cullingMode=AnimatorCullingMode.AlwaysAnimate;
         pose=new AnimalPose(kind,skin,size,transform,shade,land,index);
         Pose(0);
     }
@@ -124,7 +133,7 @@ public sealed class PastureAnimal : MonoBehaviour
     {
         going=false;
         untilNextTrip=Bird?Range(.91f,2.8f):Wild?Range(2,5):Range(3.4f,7.5f);
-        feedIn=Range(.21f,.72f);
+        feedIn=GrazingPet ? Mathf.Max(feedIn,Bird?Range(.45f,1f):Range(.9f,1.6f)) : Range(.21f,.72f);
         dwell=0;
     }
 
@@ -299,11 +308,16 @@ public sealed class PastureAnimal : MonoBehaviour
             Mathf.Clamp01(travel/(dt*speedLimit*.72f)),dt*5.6f);
         pose.Turning=turn/dt;
         feedIn-=dt;
-        if (going || (aware && !Calm)) feedTime=0;
+        // Direct tending is handled above. Rest under cover and watch nearby visitors.
+        if (going || (aware && !Calm) || (GrazingPet && (Shelter || aware)))
+        {
+            feedTime=0;
+            if(GrazingPet) feedIn=Mathf.Max(feedIn,Bird?.55f:1.1f);
+        }
         else if (feedIn<=0)
         {
-            feedTime=Bird?Range(.38f,.65f):Range(1.55f,3.8f);
-            feedIn=feedTime+(Bird?Range(.15f,.54f):Range(.85f,2.2f));
+            feedTime=Bird?Range(.55f,.85f):Kind==Species.Cow?Range(2.2f,3.4f):Range(1.55f,3.8f);
+            feedIn=feedTime+(Bird?Range(3f,5f):Kind==Species.Cow?Range(6f,10f):Range(.85f,2.2f));
         }
         feedTime-=dt;
         Foraging=Mathf.MoveTowards(Foraging,feedTime>0?1:0,dt*(Bird?6.35f:aware?4.47f:1.35f));
@@ -321,6 +335,9 @@ public sealed class PastureAnimal : MonoBehaviour
     {
         SetGroundPose();
         float blink=Mathf.Clamp01(1-Mathf.Abs(blinkIn+.077f)/.077f);
+        pose.Animated=motion && motion.isActiveAndEnabled && motion.runtimeAnimatorController;
+        if(pose.Animated)
+            motion.SetInteger(Activity,Wild && Hunting ? 3 : Foraging>.4f ? 2 : Mathf.Abs(Speed)>.04f ? 1 : 0);
         pose.Apply(time,dt,gait,Foraging,glance,Attention,blink);
     }
 }

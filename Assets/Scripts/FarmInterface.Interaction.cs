@@ -31,7 +31,7 @@ public sealed partial class FarmInterface
 
     void LateUpdate()
     {
-        if (!player) return;
+        if (!player || crossing) return;
         Crown();
         if ((aiming || (boar && boar.Hunting)) && !CanApproachBoard) EndAim();
         TrackVillager();
@@ -57,7 +57,7 @@ public sealed partial class FarmInterface
     void BeginRest(bool forced)
     {
         if (restPanel) return;
-        if(!forced && stamina>=staminaLimit) { Notice("体力已充沛"); return; }
+        if(forced && valley){Travel(false,rest:true);return;}
         if (toast) toast.gameObject.SetActive(false);
         if (garden && garden.HasCan) garden.ToggleCan();
         exhausted=forced;
