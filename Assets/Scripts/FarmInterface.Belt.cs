@@ -22,7 +22,7 @@ public sealed partial class FarmInterface
     {
         sorted.Clear();RestorePortions(resume);
         swapSource=-1;
-        int[] defaults={0,1,2,KitchenOrders.Feed,5,WaterCan};
+        int[] defaults={0,1,2,KitchenOrders.Feed,WaterCan,5};
         for(int i=0;i<belt.Length;i++)
             belt[i]=resume?PlayerPrefs.GetInt(Save+"Belt"+i,Key(defaults[i])):Key(defaults[i]);
         cursor=resume?Mathf.Clamp(PlayerPrefs.GetInt(Save+"Active"),0,5):0;
