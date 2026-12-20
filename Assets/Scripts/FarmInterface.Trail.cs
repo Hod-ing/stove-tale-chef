@@ -7,12 +7,13 @@ public sealed partial class FarmInterface
     sealed class Find
     {
         public Transform root, lid;
-        public float cooldown;
+
         public int number;
         public bool Treasure => lid;
     }
 
     readonly List<Find> finds=new List<Find>();
+    readonly float[] patchTimers=new float[8]; // Same indices as ValleyWorld.loot, also while unloaded.
     int opened,trailXP;
     float boundaryHint,respawn,strikeDelay;
     PastureAnimal boar;
@@ -137,27 +138,44 @@ public sealed partial class FarmInterface
         opened=resume?PlayerPrefs.GetInt(Save+"Chests"):0;
         trailXP=resume?PlayerPrefs.GetInt(Save+"TrailXP"):0;
         respawn=resume?Mathf.Clamp(PlayerPrefs.GetFloat(Save+"Boar"),0,32):0;
+        for(int i=0;i<patchTimers.Length;i++)
+            patchTimers[i]=resume?Mathf.Clamp(PlayerPrefs.GetFloat(Save+"Patch"+i),0,50):0;
+        ApplyTrailState();
+    }
+
+    void ApplyTrailState()
+    {
         foreach(var f in finds)
         {
             if(f.Treasure) f.lid.localRotation=Quaternion.Euler(Opened(f)?108:0,0,0);
-            else
-            {
-                f.cooldown=resume?Mathf.Clamp(PlayerPrefs.GetFloat(Save+"Patch"+f.number),0,50):0;
-                f.root.gameObject.SetActive(f.cooldown<=0);
-            }
+            else f.root.gameObject.SetActive(patchTimers[f.number]<=0);
         }
-        if (boar) { boar.Hunting=false; boar.gameObject.SetActive(Level>=4 && respawn<=0); }
+        if(boar){boar.Hunting=false;boar.gameObject.SetActive(Level>=4 && respawn<=0);}
         strikeDelay=1;
         EndAim();
     }
 
+    // Session time belongs to the player, not to the lifetime of a forest object.
+    void TickRecovery(float dt)
+    {
+        if(dt<=0)return;
+        respawn=Mathf.Max(0,respawn-dt);
+        for(int i=0;i<patchTimers.Length;i++)patchTimers[i]=Mathf.Max(0,patchTimers[i]-dt);
+        if(life.duckReady>0)life.duckReady=Mathf.Max(0,life.duckReady-dt);
+        life.honey=Mathf.Max(0,life.honey-dt);
+        if(life.hatch>0)life.hatch=Mathf.Min(160,life.hatch+dt);
+        TickPastureTimers(dt);
+        if(crossing || !valley)return;
+        if(boar && Level>=4 && respawn<=0 && !boar.gameObject.activeSelf)boar.gameObject.SetActive(true);
+        foreach(var f in finds)
+            if(!f.Treasure && patchTimers[f.number]<=0 && !f.root.gameObject.activeSelf)f.root.gameObject.SetActive(true);
+    }
     void SaveTrail()
     {
         PlayerPrefs.SetInt(Save+"Chests",opened);
         PlayerPrefs.SetInt(Save+"TrailXP",trailXP);
         PlayerPrefs.SetFloat(Save+"Boar",respawn);
-        foreach (var f in finds)
-            if(!f.Treasure) PlayerPrefs.SetFloat(Save+"Patch"+f.number,f.cooldown);
+        for(int i=0;i<patchTimers.Length;i++)PlayerPrefs.SetFloat(Save+"Patch"+i,patchTimers[i]);
     }
 
     void Gather(Find f)
@@ -176,7 +194,7 @@ public sealed partial class FarmInterface
         {
             if (!TryPickCrop(KitchenOrders.Mushroom)) return;
             f.root.gameObject.SetActive(false);
-            f.cooldown=50;
+            patchTimers[f.number]=50;
             Notice("林地蘑菇 ×1 已入包");
         }
         Persist();
@@ -194,23 +212,12 @@ public sealed partial class FarmInterface
                 f.lid.localRotation=Quaternion.RotateTowards(f.lid.localRotation,Quaternion.Euler(108,0,0),175*dt);
                 continue;
             }
-            if(f.cooldown>0)
-            {
-                f.cooldown=Mathf.Max(0,f.cooldown-dt);
-                if(f.cooldown==0) f.root.gameObject.SetActive(true);
-                continue;
-            }
+            if(patchTimers[f.number]>0)continue;
             if(valley && (Level>=4 || f.root.position.z>=-34) && Vector3.Distance(pos,f.root.position)<1.85f)
                 Offer(f.root.position,f.Treasure?"打开林间宝箱":"采集林地蘑菇  体力 −"+GatherCost,()=>Gather(f));
         }
         if(!boar) return;
         if(Level<4) return;
-        if(respawn>0)
-        {
-            respawn=Mathf.Max(0,respawn-dt);
-            if(respawn==0) boar.gameObject.SetActive(true);
-        }
-        if (respawn<=0 && !boar.gameObject.activeSelf) boar.gameObject.SetActive(true);
         bool deep=InDeepWoods;
         var distance=PastureVisit.Flat(boar.transform.position-pos).magnitude;
         boar.Hunting=deep && respawn<=0 && distance<(player.Sneaking && !boar.Hunting?5:10);
@@ -319,3 +326,4 @@ public sealed partial class FarmInterface
         seeds.Clear();
     }
 }
+

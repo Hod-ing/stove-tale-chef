@@ -5,9 +5,10 @@ using Kind=FarmWildlife.Species;
 
 public sealed partial class FarmInterface
 {
+    bool truffleAnnounced;
     void TrackCompanion()
     {
-        if(!pasture)return;
+        if(!pasture || InValley)return;
         foreach(var a in pasture.Herd)
         {
             if(a.Kind==Kind.Sheep && sheepRest>0 && life.sheared!=life.day && Near(a.transform,2.24f))
@@ -17,10 +18,21 @@ public sealed partial class FarmInterface
             if(Level<3 || life.foundTruffle==life.day)continue;
             if(!life.pigWalk && pigRest>0 && Near(a.transform,2.2f))
                 Offer(a.transform.position,"让小猪沿南路寻找松露",()=>{
-                    life.pigWalk=true;Persist();Notice("沿南路往林边走，留意低头嗅地的小猪");
+                    life.pigWalk=true;a.Guide=true;truffleAnnounced=false;waypoint=a.transform;waypointName="寻松露的小猪";Persist();Notice("跟随小猪往南走，停下后靠近它取黑松露");
                 },-.5f,animal:a);
-            if(life.pigWalk && a.transform.position.z< -24 && Near(a.transform,2.7f))
-                Offer(a.transform.position,"从小猪拱松的泥土中取走松露",()=>CollectFarm(41),-.9f);
+            if(!life.pigWalk){truffleAnnounced=false;continue;}
+            if(!a.AtTruffleSpot)continue;
+            if(!truffleAnnounced){
+                truffleAnnounced=true;
+                waypoint=a.transform;waypointName="黑松露";
+                Notice("小猪在南路找到了黑松露！靠近后按 "+Controls.Name(FarmKey.Interact)+" 拾取");
+            }
+            if(Near(a.transform,2.7f))
+                Offer(a.transform.position,"拾取黑松露",()=>{
+                    if(!life.pigWalk || life.foundTruffle==life.day)return;
+                    CollectFarm(41);
+                    if(!life.pigWalk){a.Guide=false;if(waypoint==a.transform)waypoint=null;}
+                },-4f);
         }
     }
 
@@ -86,3 +98,4 @@ public sealed partial class FarmInterface
             feedback.PlayOneShot(bell,soundVolume*.45f);
     }
 }
+

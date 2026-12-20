@@ -164,6 +164,8 @@ public sealed class PastureAnimal : MonoBehaviour
         gait=Mathf.Repeat(gait+(Mathf.Abs(Speed)*dt+Mathf.Abs(turn)*.003f)/.68f,1);
     }
 
+    public static readonly Vector2 TruffleSpot=new Vector2(-2.03f,-22.6f);
+    public bool AtTruffleSpot=>Guide && (position-TruffleSpot).sqrMagnitude<.36f;
     public bool Guide,Shelter,QuietVisitor;
     bool homing;
     public void ReturnHome()
@@ -190,7 +192,7 @@ public sealed class PastureAnimal : MonoBehaviour
         if(!Tending && (Guide || homing))
         {
             homing=true;
-            Vector2 trail=Guide?new Vector2(-2.03f,Mathf.Clamp(guest.y+1.24f,-25,-17.5f)):center;
+            Vector2 trail=Guide?TruffleSpot:center;
             var v=trail-position;
             if(!Guide && v.magnitude<.18f){homing=false;Rest();return;}
             float before=yaw;
@@ -341,3 +343,4 @@ public sealed class PastureAnimal : MonoBehaviour
         pose.Apply(time,dt,gait,Foraging,glance,Attention,blink);
     }
 }
+

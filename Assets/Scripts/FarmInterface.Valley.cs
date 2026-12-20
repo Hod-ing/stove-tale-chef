@@ -52,7 +52,7 @@ public sealed partial class FarmInterface
             finds.Add(new Find{number=i,root=t,lid=t.Find("ChestTop")});
         }
         boar=valley.Wake(player.transform);
-        LoadTrail(true);
+        ApplyTrailState();
     }
 
     void Travel(bool enter,bool mine=false,bool rest=false,bool menuReturn=false,Vector3? restore=null)
@@ -108,3 +108,4 @@ public sealed partial class FarmInterface
         else Notice(enter?"青溪林谷 · 身后的古书可返回农场":"已回到农场");
     }
 }
+

@@ -168,6 +168,7 @@ public sealed partial class FarmInterface : MonoBehaviour
 
     void Update()
     {
+        if(playing && life!=null)TickRecovery(Time.deltaTime);
         if(crossing)return;
         if(EventSystem.current && EventSystem.current.sendNavigationEvents)EventSystem.current.sendNavigationEvents=false;
         if(toast && toast.gameObject.activeSelf && Time.unscaledTime>=toastUntil)toast.gameObject.SetActive(false);
@@ -723,4 +724,5 @@ public sealed partial class FarmInterface : MonoBehaviour
         if(Application.isPlaying) Time.timeScale=1;
     }
 }
+
 

@@ -52,10 +52,9 @@ public sealed partial class FarmInterface
                 a.Kind==Kind.Sheep ? sheepRest>0 : a.Kind==Kind.Pig && pigRest>0;
     }
 
-    void TickPasture()
+    void TickPastureTimers(float dt)
     {
-        if (!pasture) return;
-        float dt=Time.deltaTime;
+        if(!pasture)return;
         bool Advance(ref float remaining)
         {
             if (remaining<=0) return false;
@@ -67,10 +66,15 @@ public sealed partial class FarmInterface
         if (laid || ready || rested)
         {
             if (care==null || care.Job!=Job.Collect) SyncPasture();
-            Persist();
+            if(!crossing)Persist();
             if (care==null && (laid || ready))
                 Notice(laid ? "草窝里有新鲜鸡蛋了  去鸡舍左侧收蛋" : "牛奶准备好了  到奶牛身侧按 E");
         }
+    }
+
+    void TickPasture()
+    {
+        float dt=Time.deltaTime;
         if (care==null) return;
         if (FarmControls.Cancel) care.Cancel();
         if (care.Step(dt))
@@ -240,3 +244,4 @@ public sealed partial class FarmInterface
         return "这次没有拿取或消耗物品";
     }
 }
+

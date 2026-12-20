@@ -209,13 +209,10 @@ public sealed partial class FarmInterface
         petChick.gameObject.SetActive(life.hatch>0);
         if(life.hatch>0)
         {
-            life.hatch=Mathf.Min(160,life.hatch+dt);
             petChick.localScale=Vector3.one*(.37f+life.hatch*.0036f);
             petChick.position=FloorPoint(12.71f+.35f*Mathf.Sin(t),-5+.33f*Mathf.Cos(t))+Vector3.up*.024f*Mathf.Abs(Mathf.Sin(6*t));
             petChick.rotation=Quaternion.Euler(0,t*57.3f+90,0);
         }
-        if(life.duckReady>0)life.duckReady=Mathf.Max(0,life.duckReady-dt);
-        life.honey=Mathf.Max(0,life.honey-dt);
         if(!CanApproachBoard)return;
         if(Near(beeYard))
             Offer(beeYard.position,life.honey>0?$"蜜蜂采蜜中  {Mathf.CeilToInt(life.honey)} 秒":"收蜂蜜",life.honey>0?null:(Action)(()=>CollectFarm(39)));
@@ -253,5 +250,6 @@ public sealed partial class FarmInterface
         Notice($"第 {life.day} 天  新的一天开始了");
     }
 }
+
 
 
